@@ -1205,31 +1205,30 @@ html:not(.theme-dark2) body .badge {
   font-weight: 600;
 }
 
-html:not(.theme-dark2) body .badge-primary,
+/* 只调背景，文字色沿用基础样式，避免覆盖页面自定义字色 */
+html:not(.theme-dark2) body .badge-primary {
+  background-color: #2f6bff;
+}
+
 html:not(.theme-dark2) body .badge-info {
-  background-color: #e8f2ff;
-  color: #0958d9;
+  background-color: #4f8dff;
 }
 
 html:not(.theme-dark2) body .badge-success {
-  background-color: #e8f8f2;
-  color: #00875a;
+  background-color: #12b76a;
 }
 
 html:not(.theme-dark2) body .badge-danger {
-  background-color: #fff1f0;
-  color: #cf1322;
+  background-color: #f04438;
 }
 
 html:not(.theme-dark2) body .badge-warning {
-  background-color: #fff8e6;
-  color: #b54708;
+  background-color: #f79009;
 }
 
 html:not(.theme-dark2) body .badge-secondary,
 html:not(.theme-dark2) body .badge-default {
   background-color: #f2f4f7;
-  color: #475467;
 }
 
 html:not(.theme-dark2) body .indicator {
