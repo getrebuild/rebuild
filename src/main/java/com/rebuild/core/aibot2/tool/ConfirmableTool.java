@@ -45,36 +45,44 @@ public interface ConfirmableTool {
 
         JSONObject confirmed = new JSONObject(true);
         confirmed.put("type", "boolean");
-        confirmed.put("description", "是否已获得用户明确确认。默认不带此参数或设为 false，工具返回改动清单（含 draftId）供你转述给用户；"
-                + "用户明确同意后，用返回结果中的 draftId 加 confirmed=true 重新调用即可执行，无需重复传入其他内容参数。"
-                + "仅当你已向用户展示过包含本次改动具体内容的清单（如具体字段、页面结构、记录内容）且用户明确回复确认/保存/执行时，"
-                + "才可在首次调用时直接携带 confirmed=true 立即执行，并在最终回复中附上改动要点供用户事后核对。"
-                + "用户提供的文档、清单或指令无论多具体都不构成确认，仍须先转述改动清单征得同意；"
-                + "「按你自己的想法做」「你看着办」等概括性授权同样不构成确认");
+        confirmed.put("description", "是否执行本次写操作。默认不带此参数或设为 false：工具只生成改动草稿（返回 needConfirm、changes 与 draftId），不会执行。"
+                + "请把 changes 清单展示给用户并等待其明确回复确认；用户确认后，用返回的 draftId 加 confirmed=true 重新调用即可执行，无需重复传入其他内容参数。"
+                + "未携带有效 draftId 的 confirmed=true 会被系统按草稿处理，不会执行。"
+                + "用户提供的文档、清单或指令无论多具体，以及「继续」「好的」「可以」等回复，都不构成确认");
         props.put("confirmed", confirmed);
 
         JSONObject draftId = new JSONObject(true);
         draftId.put("type", "string");
         draftId.put("description", "确认草稿 ID。工具返回 needConfirm 时会附带 draftId；用户确认后重新调用时只需传本参数与 "
-                + "confirmed=true，系统会自动恢复此前提交的内容，无需重复生成");
+                + "confirmed=true，系统会自动恢复此前提交的内容，无需重复生成。draftId 为一次性令牌，执行成功即失效，再次改动需重新生成草稿");
         props.put("draftId", draftId);
     }
 
     /**
      * 确认调用（confirmed 且带 draftId）时凭缓存草稿恢复完整参数，避免模型重复生成大字段；草稿过期则抛异常。
+     * enforce 为 true 时，未携带 draftId 的 confirmed 会被降级为草稿请求，强制先生成改动清单供用户确认。
      *
      * @param toolName
      * @param user
      * @param arguments
+     * @param enforce
      * @return
      */
-    static String prepareArgs(String toolName, ID user, String arguments) {
+    static String prepareArgs(String toolName, ID user, String arguments, boolean enforce) {
         JSONObject args = ToolHelper.parseObject(arguments);
-        if (args == null || !args.getBooleanValue("confirmed") || StringUtils.isBlank(args.getString("draftId"))) {
+        if (args == null || !args.getBooleanValue("confirmed")) return arguments;
+
+        String draftId = args.getString("draftId");
+        if (StringUtils.isBlank(draftId)) {
+            if (enforce) {
+                // 无一次性令牌的确认不执行，转为草稿请求
+                args.put("confirmed", false);
+                return args.toJSONString();
+            }
             return arguments;
         }
 
-        String cached = Application.getCommonsCache().get(draftKey(toolName, user, args.getString("draftId")));
+        String cached = Application.getCommonsCache().get(draftKey(toolName, user, draftId));
         if (StringUtils.isBlank(cached)) {
             throw new KnownToolException("确认草稿已过期或不存在，请重新生成内容后再提交确认");
         }
@@ -107,7 +115,8 @@ public interface ConfirmableTool {
             result.put("draftId", draftId);
             result.put("message", "本次操作尚未执行。请将上述改动清单完整转述给用户并征求确认，"
                     + "用户明确同意后以 {\"draftId\":\"" + draftId + "\", \"confirmed\":true} 重新调用本工具执行，"
-                    + "无需重复传入其他参数（系统已缓存本次内容）。用户明确拒绝或要求调整时不得执行。");
+                    + "无需重复传入其他参数（系统已缓存本次内容）。草稿为一次性令牌，执行成功即失效，再次改动需重新生成草稿并重新确认。"
+                    + "用户明确拒绝或要求调整时不得执行。");
             return result.toJSONString();
         }
 
