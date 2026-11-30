@@ -9,7 +9,6 @@ package com.rebuild.core.aibot2.vector;
 
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AiBotException;
-import com.rebuild.core.aibot2.ChatManager;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.integration.QiniuCloud;
@@ -18,18 +17,10 @@ import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.pdfbox.pdmodel.PDDocument;
-import org.apache.pdfbox.rendering.ImageType;
-import org.apache.pdfbox.rendering.PDFRenderer;
 
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * 文件
@@ -45,20 +36,32 @@ public class FileData implements VectorData {
      */
     private static final long MAX_FILE_SIZE = 50 * 1024 * 1024;
 
+    private static final String CACHE_KEY_PREFIX = "FileData:v2:";
+
     private final Object fileOrPath;
+    private final AibotFileSupport fileSupport;
+    private final DocumentContentParser documentParser;
+    private final AudioTranscriber audioTranscriber;
 
     public FileData(String filepath) {
-        this.fileOrPath = filepath;
+        this(filepath, new AibotFileSupport());
     }
 
     public FileData(File file) {
-        this.fileOrPath = file;
+        this(file, new AibotFileSupport());
+    }
+
+    private FileData(Object fileOrPath, AibotFileSupport fileSupport) {
+        this.fileOrPath = fileOrPath;
+        this.fileSupport = fileSupport;
+        this.documentParser = new DocumentContentParser(fileSupport);
+        this.audioTranscriber = new AudioTranscriber(fileSupport);
     }
 
     @Override
     public String toVector() {
         final String filePath = fileOrPath.toString();
-        final String fileKey = "FileData:" + filePath;
+        final String fileKey = CACHE_KEY_PREFIX + filePath;
         String cached = Application.getCommonsCache().get(fileKey);
         if (cached != null) return cached;
 
@@ -78,6 +81,11 @@ public class FileData implements VectorData {
             }
 
         } else {
+            // 任意路径读取防护：文件键须为相对键（如 rb/..），不接受绝对路径；未命中存储目录即视为不存在
+            if (filePath.contains(":") || filePath.startsWith("/") || filePath.startsWith("\\")) {
+                throw new AiBotException("无法读取文件:" + filePath);
+            }
+
             file = RebuildConfiguration.getFileOfTemp(filePath);
             if (!file.exists()) file = RebuildConfiguration.getFileOfData(filePath);
             if (!file.exists() && QiniuCloud.instance().available()) {
@@ -87,7 +95,6 @@ public class FileData implements VectorData {
                     log.warn("Cannot download file from cloud : {}", filePath);
                 }
             }
-            if (!file.exists()) file = new File(filePath);
         }
 
         if (file == null || !file.isFile()) {
@@ -99,19 +106,18 @@ public class FileData implements VectorData {
         }
 
         String content;
+        boolean cacheable = true;
         try {
             String mimeType = Config.TIKA.detect(file);
 
-            if (mimeType != null && mimeType.startsWith("image/") && Config.availableAiBot()) {
-                content = parseImageWithAI(file, mimeType);
+            if (mimeType != null && mimeType.startsWith("image/") && fileSupport.visionAvailable()) {
+                content = fileSupport.describeImage(file);
+            } else if (AudioTranscriber.isAudioFile(file, mimeType) && audioTranscriber.available()) {
+                content = audioTranscriber.transcribe(file, filePath);
             } else {
-                content = Config.TIKA.parseToString(file.toPath());
-                content = content.trim();
-
-                if (StringUtils.isBlank(content)
-                        && "application/pdf".equals(mimeType) && Config.availableAiBot()) {
-                    content = parseImageWithAI(file, mimeType);
-                }
+                DocumentContentParser.ParsedContent parsed = documentParser.parse(file, mimeType);
+                content = parsed.text;
+                cacheable = parsed.complete;
             }
             content = StringUtils.trim(content);
 
@@ -119,61 +125,14 @@ public class FileData implements VectorData {
             else content = VectorData.truncate(content);
 
         } catch (Throwable e) {
-            throw new AiBotException("无法识别文件:" + e.getLocalizedMessage());
+            throw new AiBotException("无法识别文件:" + CommonsUtils.getRootMessage(e));
         }
 
         String name = QiniuCloud.parseFileName(filePath);
         String res = String.format("文件（%s，fileKey=%s）内容如下：", name, filePath)
                 + NN + content + NN +
                 String.format("文件（%s，fileKey=%s）内容结束", name, filePath);
-        Application.getCommonsCache().put(fileKey, res);
+        if (cacheable) Application.getCommonsCache().put(fileKey, res);
         return res;
-    }
-
-    /**
-     * 通过 AI 视觉能力识别图片内容（需要模型支持）
-     *
-     * @param file
-     * @param mimeType
-     * @return
-     */
-    private String parseImageWithAI(File file, String mimeType) {
-        String askContent = "请详细描述这张图片中的内容，包括所有可见的文字、数据、表格、界面元素等信息";
-
-        if (mimeType.startsWith("image/")) {
-            return ChatManager.ask(askContent, null, Collections.singletonList(file), "FileData");
-        } else {
-            List<File> pageImages = renderPdfToImages(file);
-            if (pageImages.isEmpty()) return null;
-
-            try {
-                return ChatManager.ask(askContent, null, pageImages, "FileData");
-            } finally {
-                pageImages.forEach(FileUtils::deleteQuietly);
-            }
-        }
-    }
-
-    /**
-     * 将 PDF 页面渲染为图片文件
-     *
-     * @param pdfFile
-     * @return
-     */
-    private List<File> renderPdfToImages(File pdfFile) {
-        List<File> images = new ArrayList<>();
-        try (PDDocument document = PDDocument.load(pdfFile)) {
-            PDFRenderer renderer = new PDFRenderer(document);
-            for (int i = 0; i < document.getNumberOfPages(); i++) {
-                BufferedImage image = renderer.renderImageWithDPI(i, 150, ImageType.RGB);
-                File tempFile = RebuildConfiguration.getFileOfTemp(CommonsUtils.randomHex() + ".png");
-                ImageIO.write(image, "png", tempFile);
-                images.add(tempFile);
-            }
-
-        } catch (IOException e) {
-            log.warn("Failed to render PDF to images : {}", pdfFile.getName(), e);
-        }
-        return images;
     }
 }
