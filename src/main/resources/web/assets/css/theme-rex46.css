@@ -484,9 +484,23 @@ html:not(.theme-dark2) body .datalist-mode2 .main-content > .card.card-table {
   border-radius: 14px;
 }
 
+/* 列表查询面板与卡片同圆角（基线为 2px 方角） */
+html:not(.theme-dark2) body .quick-filter-pane {
+  border-radius: 14px;
+}
+
 /* 可折叠卡片的头部选中态 */
 html:not(.theme-dark2) body .card.active .header-title {
   background-color: var(--rex-neutral);
+}
+
+/* 动态页侧栏手风琴是白板上的扁平分段（基线特意压平），卡片描边/投影/圆角不适用于它 */
+html:not(.theme-dark2) body .side-wrapper .accordion .card {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
 }
 
 html:not(.theme-dark2) body .grid-stack .grid-stack-item .grid-stack-item-content {
@@ -565,26 +579,29 @@ html:not(.theme-dark2) body .btn-secondary {
   color: var(--rex-text);
 }
 
-html:not(.theme-dark2) body .btn-light.hover,
-html:not(.theme-dark2) body .btn-light:hover,
-html:not(.theme-dark2) body .btn-secondary.hover,
-html:not(.theme-dark2) body .btn-secondary:hover,
-html:not(.theme-dark2) body .btn-light:focus,
-html:not(.theme-dark2) body .btn-secondary:focus {
+/* 需与基线同特异性（.btn + :not 守卫），否则悬停态被压过 */
+html:not(.theme-dark2) body .btn.btn-light.hover,
+html:not(.theme-dark2) body .btn.btn-secondary.hover,
+html:not(.theme-dark2) body .btn.btn-light:not(:disabled):hover,
+html:not(.theme-dark2) body .btn.btn-secondary:not(:disabled):hover,
+html:not(.theme-dark2) body .btn.btn-light:not(:disabled):focus,
+html:not(.theme-dark2) body .btn.btn-secondary:not(:disabled):focus {
   background-color: #fafafa;
   border-color: var(--rex-bd-strong);
   color: var(--rex-text);
 }
 
-html:not(.theme-dark2) body .btn-light.active,
-html:not(.theme-dark2) body .btn-light:active,
-html:not(.theme-dark2) body .btn-secondary.active,
-html:not(.theme-dark2) body .btn-secondary:active,
+/* 同上：选中/按下态需带 :not 守卫，并显式清掉基线的按压硬边 */
+html:not(.theme-dark2) body .btn-light:not([disabled]):not(.disabled).active,
+html:not(.theme-dark2) body .btn-light:not([disabled]):not(.disabled):active,
+html:not(.theme-dark2) body .btn-secondary:not([disabled]):not(.disabled).active,
+html:not(.theme-dark2) body .btn-secondary:not([disabled]):not(.disabled):active,
 html:not(.theme-dark2) body .show > .btn-light.dropdown-toggle,
 html:not(.theme-dark2) body .show > .btn-secondary.dropdown-toggle {
   background-color: var(--rex-neutral);
   border-color: var(--rex-bd-strong);
   color: var(--rex-text);
+  box-shadow: none;
 }
 
 /* 排除禁用态，保留基线置灰 */
@@ -643,8 +660,8 @@ html:not(.theme-dark2) body .btn-primary:focus {
     0 1px 3px rgba(var(--rex-primary-rgb), 0.18);
 }
 
-/* 视图切换按钮组跟随按钮圆角 */
-html:not(.theme-dark2) body .switch-view-mode .btn {
+/* 无边框切换钮保留整颗圆角：基线的组内直角拼接选择器特异性更高，需借 .btn-group 提一级 */
+html:not(.theme-dark2) body .btn-group.switch-view-mode > .btn {
   border-radius: 9px;
 }
 
