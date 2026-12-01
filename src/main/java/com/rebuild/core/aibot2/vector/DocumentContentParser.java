@@ -10,6 +10,8 @@ package com.rebuild.core.aibot2.vector;
 import com.rebuild.core.aibot2.AiBotException;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.utils.CommonsUtils;
+import com.vladsch.flexmark.ast.Image;
+import com.vladsch.flexmark.util.ast.Node;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
@@ -37,18 +39,20 @@ import org.xml.sax.SAXException;
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
-import java.awt.Color;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.MalformedURLException;
+import java.net.URL;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 import static com.rebuild.core.aibot2.vector.VectorData.NN;
 
@@ -63,19 +67,21 @@ class DocumentContentParser {
 
     private static final int MAX_EMBEDDED_IMAGES = 20;
     private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
-    /**
-     * 图片落盘硬上限：允许超过视觉输入上限的图片先落盘再缩放，但防止异常文件无限写入临时目录
-     */
-    private static final int MAX_IMAGE_INPUT_BYTES = 16 * 1024 * 1024;
     private static final int MAX_BATCH_IMAGE_BYTES = 12 * 1024 * 1024;
     private static final int VISION_BATCH_SIZE = 4;
     private static final int MAX_IMAGE_PIXELS = 40_000_000;
     private static final int MAX_IMAGE_EDGE = 2048;
 
     private final AibotFileSupport fileSupport;
+    private final File imagesDir;
 
     DocumentContentParser(AibotFileSupport fileSupport) {
+        this(fileSupport, null);
+    }
+
+    DocumentContentParser(AibotFileSupport fileSupport, File imagesDir) {
         this.fileSupport = fileSupport;
+        this.imagesDir = imagesDir;
     }
 
     /**
@@ -89,23 +95,49 @@ class DocumentContentParser {
      * @throws SAXException
      */
     ParsedContent parse(File file, String mimeType) throws IOException, TikaException, SAXException {
-        if (!fileSupport.visionAvailable()) {
+        final boolean visionAvailable = fileSupport.visionAvailable();
+        if (!visionAvailable && imagesDir == null) {
             return new ParsedContent(Config.TIKA.parseToString(file.toPath()).trim(), true, 0);
         }
 
         EmbeddedImages embeddedImages = new EmbeddedImages();
         try {
             String body = parseDocument(file, mimeType, embeddedImages);
+            if (isMarkdown(file, mimeType)) {
+                captureMarkdownImages(body, embeddedImages);
+            }
+
+            normalizeEmbeddedImages(embeddedImages);
+            boolean persisted = persistImages(embeddedImages);
+
             if (embeddedImages.items.isEmpty() && embeddedImages.failures.isEmpty()) {
-                if (StringUtils.isBlank(body) && "application/pdf".equals(mimeType)) {
+                if (visionAvailable && StringUtils.isBlank(body) && "application/pdf".equals(mimeType)) {
                     return new ParsedContent(parsePdfWithAI(file), true, 0);
                 }
                 return new ParsedContent(body, true, 0);
             }
 
+            if (!visionAvailable) {
+                String content = body;
+                if (StringUtils.isBlank(content)) {
+                    content = "文档包含 " + embeddedImages.found
+                            + " 张图片（未配置视觉模型，未生成图片描述）";
+                    if (!embeddedImages.failures.isEmpty()) {
+                        content += "，其中 " + embeddedImages.failures.size() + " 张读取失败";
+                    }
+                    if (embeddedImages.skipped > 0) {
+                        content += "，另有 " + embeddedImages.skipped + " 张超过单文档上限未处理";
+                    }
+                    if (!persisted) {
+                        content += "，图片保存失败";
+                    }
+                }
+                return new ParsedContent(content, embeddedImages.complete && persisted, 0);
+            }
+
             ImageResult imageResult = describeEmbeddedImages(embeddedImages);
             String content = mergeContentAndImages(body, imageResult.text);
-            boolean complete = imageResult.complete;
+            boolean complete = imageResult.complete && persisted;
 
             if (StringUtils.isBlank(body)
                     && "application/pdf".equals(mimeType) && imageResult.successCount == 0) {
@@ -190,11 +222,12 @@ class DocumentContentParser {
                     metadata.get(TikaCoreProperties.RESOURCE_NAME_KEY));
             tempFile = fileSupport.createTempFile("kb-img-" + CommonsUtils.randomHex() + extension);
             try (OutputStream output = Files.newOutputStream(tempFile.toPath())) {
-                copyEmbeddedImage(input, output);
+                AibotFileSupport.copyWithLimit(input, output);
             }
             if (tempFile.length() == 0) throw new IOException("Empty embedded image");
             embeddedImages.tempFiles.add(tempFile);
-            embeddedImages.items.add(new EmbeddedImage(tempFile, label, embeddedImages.found));
+            String name = embeddedImageName(metadata);
+            embeddedImages.items.add(new EmbeddedImage(tempFile, label, embeddedImages.found, name));
         } catch (Exception e) {
             FileUtils.deleteQuietly(tempFile);
             embeddedImages.failures.add(label + "未识别，图片读取失败");
@@ -203,27 +236,135 @@ class DocumentContentParser {
         }
     }
 
-    private static void copyEmbeddedImage(InputStream input, OutputStream output) throws IOException {
-        byte[] buffer = new byte[8192];
-        long total = 0;
-        int read;
-        while ((read = input.read(buffer)) != -1) {
-            total += read;
-            if (total > MAX_IMAGE_INPUT_BYTES) {
-                throw new IOException("Embedded image exceeds size limit");
+    /**
+     * 将已归一化的图片复制到知识库图片目录，文件名为图片序号。
+     */
+    private boolean persistImages(EmbeddedImages embeddedImages) {
+        if (imagesDir == null || embeddedImages.items.isEmpty()) return true;
+
+        try {
+            FileUtils.forceMkdir(imagesDir);
+        } catch (IOException e) {
+            log.error("Failed to create knowledge images directory : {}", imagesDir, e);
+            return false;
+        }
+
+        boolean success = true;
+        for (EmbeddedImage item : embeddedImages.items) {
+            if (item.file == null || !item.file.isFile()) {
+                success = false;
+                continue;
             }
-            output.write(buffer, 0, read);
+            try {
+                String extension = imageExtension(Config.TIKA.detect(item.file), item.file.getName());
+                String name = AibotFileSupport.safeImageName(item.name);
+                String filename = item.index + (StringUtils.isBlank(name) ? "" : "_" + name);
+                FileUtils.copyFile(item.file, new File(imagesDir, filename + extension));
+            } catch (IOException e) {
+                success = false;
+                log.warn("Failed to persist image : {}", item.label, e);
+            }
+        }
+        return success;
+    }
+
+    private static boolean isMarkdown(File file, String mimeType) {
+        if (mimeType != null && mimeType.toLowerCase().contains("markdown")) return true;
+        String extension = FilenameUtils.getExtension(file.getName()).toLowerCase();
+        return "md".equals(extension) || "markdown".equals(extension);
+    }
+
+    /**
+     * Markdown 图片是外链而非内嵌资源，只处理可下载的绝对 HTTP(S) 地址。
+     */
+    private void captureMarkdownImages(String body, EmbeddedImages embeddedImages) {
+        if (StringUtils.isBlank(body)) return;
+
+        Node document = com.vladsch.flexmark.parser.Parser.builder().build().parse(body);
+        List<Image> imageNodes = new ArrayList<>();
+        collectMarkdownImages(document, imageNodes);
+        for (Image image : imageNodes) {
+            String url = image.getUrl().toString().trim();
+            if (!CommonsUtils.isExternalUrl(url)) continue;
+            captureMarkdownImage(url, image.getText().toString(), embeddedImages);
+        }
+    }
+
+    private static void collectMarkdownImages(Node parent, List<Image> result) {
+        for (Node child = parent.getFirstChild(); child != null; child = child.getNext()) {
+            if (child instanceof Image) result.add((Image) child);
+            collectMarkdownImages(child, result);
+        }
+    }
+
+    private void captureMarkdownImage(String url, String altText, EmbeddedImages embeddedImages) {
+        if (embeddedImages.markdownUrls.contains(url)) return;
+
+        embeddedImages.found++;
+        String name = markdownImageName(url, altText);
+        String label = "文档图片（" + name + "）";
+        if (embeddedImages.found > MAX_EMBEDDED_IMAGES) {
+            embeddedImages.skipped++;
+            embeddedImages.complete = false;
+            return;
+        }
+
+        File tempFile = null;
+        try {
+            String path = markdownImagePath(url);
+            tempFile = fileSupport.createTempFile("kb-img-" + CommonsUtils.randomHex()
+                    + imageExtension(null, path));
+            fileSupport.downloadImage(url, tempFile);
+            if (tempFile.length() == 0) throw new IOException("Empty markdown image");
+            embeddedImages.tempFiles.add(tempFile);
+            embeddedImages.items.add(new EmbeddedImage(tempFile, label, embeddedImages.found, name));
+            embeddedImages.markdownUrls.add(url);
+        } catch (Exception e) {
+            FileUtils.deleteQuietly(tempFile);
+            embeddedImages.failures.add(label + "未识别，图片下载失败");
+            embeddedImages.complete = false;
+            log.warn("Failed to download markdown image : {}", label, e);
+        }
+    }
+
+    private static String markdownImageName(String url, String altText) {
+        String name = StringUtils.trimToEmpty(altText);
+        if (StringUtils.isBlank(name)) {
+            String path = markdownImagePath(url);
+            name = FilenameUtils.getName(StringUtils.defaultString(path));
+        }
+        if (StringUtils.isBlank(name)) {
+            try {
+                name = new URL(url).getHost();
+            } catch (MalformedURLException ignored) {
+            }
+        }
+        if (StringUtils.isBlank(name)) name = "Markdown图片";
+        name = name.replaceAll("[\\r\\n\\t]+", " ");
+        if (name.length() > 120) name = name.substring(0, 120);
+        return name;
+    }
+
+    private static String markdownImagePath(String url) {
+        try {
+            return new URL(url).getPath();
+        } catch (MalformedURLException e) {
+            return null;
         }
     }
 
     private static String embeddedImageLabel(Metadata metadata, int index) {
-        String resourceName = metadata.get(TikaCoreProperties.RESOURCE_NAME_KEY);
+        String resourceName = embeddedImageName(metadata);
         if (StringUtils.isBlank(resourceName)) resourceName = "图片" + index;
         resourceName = resourceName.replaceAll("[\\r\\n\\t]+", " ");
         if (resourceName.length() > 120) resourceName = resourceName.substring(0, 120);
         Integer pageNumber = metadata.getInt(TikaPagedText.PAGE_NUMBER);
         if (pageNumber != null) return "第" + pageNumber + "页图片（" + resourceName + "）";
         return "文档图片（" + resourceName + "）";
+    }
+
+    private static String embeddedImageName(Metadata metadata) {
+        return StringUtils.trimToEmpty(metadata.get(TikaCoreProperties.RESOURCE_NAME_KEY));
     }
 
     private static String imageExtension(String contentType, String resourceName) {
@@ -250,6 +391,22 @@ class DocumentContentParser {
     }
 
     /**
+     * 归一化内嵌图片，失败项记录并标记结果不完整。
+     */
+    private void normalizeEmbeddedImages(EmbeddedImages embeddedImages) {
+        for (EmbeddedImage item : embeddedImages.items) {
+            File normalized = normalizeImage(item.file, embeddedImages);
+            if (normalized == null) {
+                embeddedImages.failures.add(item.label + "未识别，图片格式不受支持或压缩失败");
+                embeddedImages.complete = false;
+                item.file = null;
+            } else {
+                item.file = normalized;
+            }
+        }
+    }
+
+    /**
      * 将内嵌图片分批送视觉模型，并生成带来源标记的文本。
      */
     private ImageResult describeEmbeddedImages(EmbeddedImages embeddedImages) {
@@ -265,23 +422,16 @@ class DocumentContentParser {
         }
 
         for (EmbeddedImage item : embeddedImages.items) {
-            File normalized = normalizeImage(item.file, embeddedImages);
-            if (normalized == null) {
-                embeddedImages.failures.add(item.label + "未识别，图片格式不受支持或压缩失败");
-                complete = false;
-                continue;
-            }
-            item.file = normalized;
-
+            if (item.file == null) continue;
             if (!batch.isEmpty() && (batch.size() >= VISION_BATCH_SIZE
-                    || batchBytes + normalized.length() > MAX_BATCH_IMAGE_BYTES)) {
+                    || batchBytes + item.file.length() > MAX_BATCH_IMAGE_BYTES)) {
                 if (describeImageBatch(batch, section)) successCount += batch.size();
                 else complete = false;
                 batch.clear();
                 batchBytes = 0;
             }
             batch.add(item);
-            batchBytes += normalized.length();
+            batchBytes += item.file.length();
         }
         if (!batch.isEmpty()) {
             if (describeImageBatch(batch, section)) successCount += batch.size();
@@ -460,6 +610,7 @@ class DocumentContentParser {
         final List<EmbeddedImage> items = new ArrayList<>();
         final List<String> failures = new ArrayList<>();
         final List<File> tempFiles = new ArrayList<>();
+        final Set<String> markdownUrls = new HashSet<>();
         int found;
         int skipped;
         boolean complete = true;
@@ -473,11 +624,13 @@ class DocumentContentParser {
         File file;
         final String label;
         final int index;
+        final String name;
 
-        EmbeddedImage(File file, String label, int index) {
+        EmbeddedImage(File file, String label, int index, String name) {
             this.file = file;
             this.label = label;
             this.index = index;
+            this.name = name;
         }
     }
 

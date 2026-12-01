@@ -13,6 +13,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
+import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
 import com.rebuild.core.aibot2.knowledge.KnowledgeChunk;
 import com.rebuild.core.aibot2.knowledge.KnowledgeRetriever;
 import com.rebuild.core.aibot2.service.AibotConfigManager;
@@ -21,8 +22,12 @@ import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.io.File;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+
+import static com.rebuild.core.aibot2.knowledge.KnowledgeBuilder.IMAGES_ROOT;
 
 /**
  * @author devezhao
@@ -33,6 +38,7 @@ public class SearchKnowledge implements Tool {
 
     private static final int DEFAULT_TOP_K = 5;
     private static final int MAX_TOP_K = 20;
+    private static final int MAX_IMAGES = 3;
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -73,21 +79,45 @@ public class SearchKnowledge implements Tool {
         }
 
         JSONArray results = new JSONArray();
+        JSONArray images = new JSONArray();
+        Set<String> seenImageKeys = new HashSet<>();
         for (KnowledgeChunk chunk : chunks) {
+            if (images.size() < MAX_IMAGES) {
+                for (File image : KnowledgeBuilder.findImages(chunk.getKnowledgeId(), MAX_IMAGES)) {
+                    addImage(images, seenImageKeys, chunk, image);
+                    if (images.size() >= MAX_IMAGES) break;
+                }
+            }
+
             JSONObject item = new JSONObject();
             item.put("knowledgeName", chunk.getKnowledgeName());
             item.put("content", chunk.getContent());
             item.put("score", chunk.getScore());
-            
+
             if (StringUtils.isNotBlank(chunk.getSourceLink())) {
                 item.put("url", chunk.getSourceLink());
             }
             results.add(item);
         }
 
-        return JSONUtils.toJSONObject(
+        JSONObject data = JSONUtils.toJSONObject(
                 new String[]{"status", "results", "total"},
                 new Object[]{"ok", results, results.size()});
+        if (!images.isEmpty()) data.put("images", images);
+        return data;
+    }
+
+    private static void addImage(JSONArray images, Set<String> seenImageKeys, KnowledgeChunk chunk, File image) {
+        if (images.size() >= MAX_IMAGES) return;
+
+        String knowledgeId = chunk.getKnowledgeId().toLiteral();
+        String key = IMAGES_ROOT + knowledgeId + "/" + image.getName() + "?local=yes";
+        if (!seenImageKeys.add(key)) return;
+
+        JSONObject imageJson = new JSONObject();
+        imageJson.put("key", key);
+        imageJson.put("name", image.getName());
+        images.add(imageJson);
     }
 
     /**

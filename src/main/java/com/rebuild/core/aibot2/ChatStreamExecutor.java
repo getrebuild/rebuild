@@ -33,6 +33,7 @@ import java.util.Map;
 import static com.rebuild.core.aibot2.ChatExecutor.MAX_TOOL_ROUNDS;
 import static com.rebuild.core.aibot2.ChatExecutor.ROUNDS_LIMIT_NOTICE;
 import static com.rebuild.core.aibot2.ChatExecutor.TRUNCATED_NOTICE;
+import static com.rebuild.core.aibot2.ChatExecutor.collectToolImages;
 import static com.rebuild.core.aibot2.ChatExecutor.createChatStreaming;
 import static com.rebuild.core.aibot2.ChatExecutor.executeAndAppend;
 import static com.rebuild.core.aibot2.ChatExecutor.isLengthTruncated;
@@ -63,6 +64,7 @@ public class ChatStreamExecutor {
     private final StringBuilder fullContentAll = new StringBuilder();
     // 本轮回答的工具调用与结果，落库时随最终消息持久化
     private final JSONArray toolHistory = new JSONArray();
+    private JSONArray images;
     private ThinkTagParser thinkParser = new ThinkTagParser();
     private boolean reasoningFound;
     private boolean reasoningEchoStopped;
@@ -225,9 +227,21 @@ public class ChatStreamExecutor {
             content += TRUNCATED_NOTICE;
         }
 
+        echoImages();
+
         chat.completionAfter(content,
                 fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,
-                toolHistory.isEmpty() ? null : toolHistory);
+                toolHistory.isEmpty() ? null : toolHistory,
+                images == null || images.isEmpty() ? null : images);
+    }
+
+    private void echoImages() {
+        if (images == null || images.isEmpty() || clientGone || writer == null) return;
+        try {
+            StreamEcho.echo(images.toJSONString(), writer, "_images");
+        } catch (Exception e) {
+            clientGone = true;
+        }
     }
 
     /**
@@ -270,6 +284,7 @@ public class ChatStreamExecutor {
 
         List<String> results = executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool);
         recordToolHistory(toolHistory, fullContent.toString(), assembledToolCalls, results);
+        images = collectToolImages(images, results);
         return true;
     }
 

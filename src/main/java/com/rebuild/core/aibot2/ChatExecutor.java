@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -45,6 +46,7 @@ public class ChatExecutor {
 
     static final int MAX_TOOL_ROUNDS = 30;
     static final int MAX_TOOL_HISTORY_CHARS = 65535;
+    static final int MAX_TOOL_IMAGES = 3;
     static final String ROUNDS_LIMIT_NOTICE = "\n\n（本次对话的工具调用轮次已达上限，任务可能未完成。请发送\"继续\"以完成剩余步骤。）";
     static final String TRUNCATED_NOTICE = "\n\n（本次回答因达到长度上限被截断，内容可能不完整。请发送\"继续\"以接着输出。）";
 
@@ -56,6 +58,7 @@ public class ChatExecutor {
 
     private String lastFinishReason;
     private JSONArray toolHistory;
+    private JSONArray images;
 
     /**
      * @param chat
@@ -94,7 +97,7 @@ public class ChatExecutor {
         }
 
         content += roundsLimitNoticeIfNeed(ai) + truncatedNoticeIfNeed(ai);
-        return chat.completionAfter(content, reasoning, chatRequest, toolHistory);
+        return chat.completionAfter(content, reasoning, chatRequest, toolHistory, images);
     }
 
     /**
@@ -197,6 +200,7 @@ public class ChatExecutor {
 
             List<String> results = executeAndAppend(builder, toolCalls, chat.chatLogger());
             toolHistory = recordToolHistory(toolHistory, ai.content().orElse(null), toolCalls, results);
+            images = collectToolImages(images, results);
 
             ChatCompletion resp = createChat(builder.build(), chat.chatLogger(), chat.getAgent());
             accumulateUsage(resp);
@@ -307,6 +311,49 @@ public class ChatExecutor {
         if (s == null || s.length() <= MAX_TOOL_HISTORY_CHARS) return s;
         log.warn("Tool history truncated : {} ({} -> {} chars)", toolName, s.length(), MAX_TOOL_HISTORY_CHARS);
         return s.substring(0, MAX_TOOL_HISTORY_CHARS) + "…（内容过长已截断）";
+    }
+
+    /**
+     * 从工具结果中收集知识库图片，按 URL 去重。
+     *
+     * @param images
+     * @param results
+     * @return
+     */
+    static JSONArray collectToolImages(JSONArray images, List<String> results) {
+        if (results == null || results.isEmpty()) return images;
+
+        for (String result : results) {
+            if (StringUtils.isBlank(result) || !result.contains("\"images\"")) continue;
+
+            JSONArray found;
+            try {
+                found = JSON.parseObject(result).getJSONArray("images");
+            } catch (Exception e) {
+                continue;
+            }
+            if (found == null || found.isEmpty()) continue;
+
+            if (images == null) images = new JSONArray();
+            for (Object o : found) {
+                if (!(o instanceof JSONObject)) continue;
+                if (images.size() >= MAX_TOOL_IMAGES) return images;
+
+                JSONObject image = (JSONObject) o;
+                String key = image.getString("key");
+                if (StringUtils.isBlank(key)) continue;
+
+                boolean exists = false;
+                for (Object added : images) {
+                    if (key.equals(((JSONObject) added).getString("key"))) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) images.add(image);
+            }
+        }
+        return images;
     }
 
     /**

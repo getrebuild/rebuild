@@ -867,3 +867,60 @@ html.theme-dark2 .preview-modal.rich-preview .preview-body {
 html.theme-dark2 .chat-welcome .welcome-line {
   color: var(--rb-dark-text);
 }
+
+.chat-message .msg-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.chat-message .msg-images .msg-image {
+  display: block;
+  flex: 0 0 172px;
+  max-width: 45%;
+  overflow: hidden;
+  border: 1px solid #e6e8eb;
+  border-radius: 8px;
+  background-color: #f6f7f9;
+  box-shadow: 0 1px 3px rgba(20, 26, 36, 0.06);
+  cursor: zoom-in;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    border-color 0.18s ease;
+}
+
+.chat-message .msg-images .msg-image img {
+  display: block;
+  width: 100%;
+  height: 120px;
+  object-fit: cover;
+  object-position: top center;
+}
+
+.chat-message .msg-images .msg-image:only-child {
+  flex-basis: 280px;
+  max-width: 68%;
+}
+
+.chat-message .msg-images .msg-image:only-child img {
+  height: 180px;
+}
+
+.chat-message .msg-images .msg-image:hover {
+  transform: translateY(-1px);
+  border-color: #d5d9df;
+  box-shadow: 0 5px 14px rgba(20, 26, 36, 0.13);
+}
+
+html.theme-dark2 .chat-message .msg-images .msg-image {
+  border-color: #3a3a3a;
+  background-color: #262626;
+  box-shadow: none;
+}
+
+html.theme-dark2 .chat-message .msg-images .msg-image:hover {
+  border-color: #555;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
+}

@@ -13,6 +13,7 @@ import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
 import com.rebuild.core.configuration.BaseConfigurationService;
 import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.EntityHelper;
@@ -62,6 +63,18 @@ public class AibotConfigService extends BaseConfigurationService {
         record = keepStoredSecret(record);
         checkApiConnectivity(record);
         return super.update(record);
+    }
+
+    @Override
+    public int delete(ID recordId) {
+        Object type = QueryHelper.queryFieldValue(recordId, "type");
+        Object config = QueryHelper.queryFieldValue(recordId, "config");
+        int deleted = super.delete(recordId);
+        if (deleted > 0 && AibotConfigManager.TYPE_KNOWLEDGE.equals(String.valueOf(type))) {
+            KnowledgeBuilder.deleteImages(recordId);
+            KnowledgeBuilder.deleteSourceFile(config == null ? null : config.toString());
+        }
+        return deleted;
     }
 
     // 模型密钥不再下发浏览器，保存时未携带则沿用已存储的密钥
