@@ -20,6 +20,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.DataSpecificationException;
 import com.rebuild.core.service.query.QueryHelper;
+import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -53,6 +54,7 @@ public class AibotConfigService extends BaseConfigurationService {
                 && (AibotConfigManager.TYPE_AGENT.equals(type) || AibotConfigManager.TYPE_MINAPP.equals(type))) {
             record.setString("shareTo", ShareToManager.SHARE_ALL);
         }
+        encryptStoredSecret(record);
         return super.create(record);
     }
 
@@ -62,6 +64,7 @@ public class AibotConfigService extends BaseConfigurationService {
         checkPublishBindUser(record);
         record = keepStoredSecret(record);
         checkApiConnectivity(record);
+        encryptStoredSecret(record);
         return super.update(record);
     }
 
@@ -98,6 +101,23 @@ public class AibotConfigService extends BaseConfigurationService {
         return record;
     }
 
+    private void encryptStoredSecret(Record record) {
+        String config = record.getString("config");
+        if (StringUtils.isBlank(config)) return;
+
+        JSONObject conf = (JSONObject) JSONUtils.parseSafe(config);
+        if (conf == null) return;
+
+        String secret = conf.getString("AibotDSSecret");
+        if (StringUtils.isBlank(secret)) return;
+
+        String encrypted = AibotSecretCipher.encryptIfPlain(secret);
+        if (!encrypted.equals(secret)) {
+            conf.put("AibotDSSecret", encrypted);
+            record.setString("config", conf.toJSONString());
+        }
+    }
+
     // AGENT 的 API 配置（地址、秘钥、模型）有变更时测试连通性
     private void checkApiConnectivity(Record record) {
         JSONObject conf = (JSONObject) JSONUtils.parseSafe(record.getString("config"));
@@ -119,7 +139,9 @@ public class AibotConfigService extends BaseConfigurationService {
         if (sameApiConfig(conf, storedConf)) return;
 
         String error = Config.testApiConnectivity(
-                conf.getString("AibotDSUrl"), conf.getString("AibotDSSecret"), conf.getString("AibotBaseDefModel"));
+                conf.getString("AibotDSUrl"),
+                AibotSecretCipher.decryptIfCipher(conf.getString("AibotDSSecret")),
+                conf.getString("AibotBaseDefModel"));
         if (error != null) throw new DataSpecificationException(error);
     }
 
@@ -133,8 +155,8 @@ public class AibotConfigService extends BaseConfigurationService {
     private static boolean sameApiConfig(JSONObject conf, JSONObject stored) {
         String[] keys = {"AibotDSUrl", "AibotDSSecret", "AibotBaseDefModel"};
         for (String key : keys) {
-            String now = StringUtils.trimToEmpty(conf.getString(key));
-            String old = stored == null ? "" : StringUtils.trimToEmpty(stored.getString(key));
+            String now = StringUtils.trimToEmpty(AibotSecretCipher.decryptIfCipher(conf.getString(key)));
+            String old = stored == null ? "" : StringUtils.trimToEmpty(AibotSecretCipher.decryptIfCipher(stored.getString(key)));
             if (!now.equals(old)) return false;
         }
         return true;

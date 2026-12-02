@@ -230,7 +230,11 @@ public class RebuildConfiguration extends KVStorage {
      * @return
      */
     public static String get(ConfigurationItem name, boolean noCache) {
-        return getValue(name.name(), noCache, name.getDefaultValue());
+        String value = getValue(name.name(), noCache, name.getDefaultValue());
+        if (name == ConfigurationItem.AibotDSSecret) {
+            value = AibotSecretCipher.decryptIfCipher(value);
+        }
+        return value;
     }
 
     /**
@@ -277,6 +281,9 @@ public class RebuildConfiguration extends KVStorage {
             } else {
                 throw new SecurityException("Attack configuration detected : " + name + "=" + value);
             }
+        }
+        if (name == ConfigurationItem.AibotDSSecret && value instanceof String) {
+            value = AibotSecretCipher.encryptIfPlain((String) value);
         }
         setValue(name.name(), value);
     }
