@@ -3239,6 +3239,7 @@ form {
   clear: both;
   padding-top: 5px;
   padding-bottom: 5px;
+  min-height: 38.29px;
 }
 
 .user-selector .select2-results__option .zmdi {
@@ -3257,7 +3258,7 @@ form {
 
 .user-selector .select2-results__option span.text {
   display: inline-block;
-  padding: 3px 0;
+  padding-top: 4px;
 }
 
 .user-selector .select2-results__option img.avatar + span.text {
