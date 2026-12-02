@@ -188,7 +188,7 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .page-title {
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link {
-  color: var(--rex-sub);
+  color: var(--rex-text);
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:hover,

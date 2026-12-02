@@ -18,9 +18,15 @@ import com.rebuild.core.configuration.RebuildApiManager;
 import com.rebuild.core.privileges.bizz.User;
 import com.rebuild.core.privileges.bizz.ZeroEntry;
 import com.rebuild.core.support.RebuildConfiguration;
+import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.JSONUtils;
+import com.rebuild.utils.RateLimiters;
 import com.rebuild.web.user.signup.LoginAction;
 import org.apache.commons.lang.StringUtils;
+
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 
 /**
  * 获取登录 Token 可用于单点登录
@@ -43,16 +49,13 @@ public class LoginToken extends BaseApi {
         if (StringUtils.isBlank(password)) {
             hasError = checkWithoutPassword(context, user);
         } else {
-            // 兼容处理
             String salt = "iloverb" + LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.BASIC_ISO_DATE);
             String passwd45 = EncryptUtils.toSHA256Hex(password);
             passwd45 = EncryptUtils.toSHA256Hex(passwd45 + salt);
-
             hasError = LoginAction.checkUser(user, passwd45);
         }
-        if (hasError != null) {
-            return formatFailure(hasError);
-        }
+
+        if (hasError != null) return formatFailure(hasError);
 
         User loginUser = Application.getUserStore().getUser(user);
         String loginToken = AuthTokenManager.generateOnceToken(loginUser.getId());
