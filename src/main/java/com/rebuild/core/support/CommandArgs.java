@@ -83,7 +83,7 @@ public class CommandArgs {
     public static final String _BackupDirectory = "_BackupDirectory";
 
     // v4.6
-    public static final String _EnableSystemExport = "_EnableSystemExport";
+    public static final String _EnableSystemOps = "_EnableSystemOps";
 
     // --
 
