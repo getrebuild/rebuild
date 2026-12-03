@@ -578,15 +578,28 @@ class DocumentContentParser {
         List<File> images = new ArrayList<>();
         try (PDDocument document = PDDocument.load(pdfFile)) {
             PDFRenderer renderer = new PDFRenderer(document);
-            for (int i = 0; i < document.getNumberOfPages(); i++) {
-                BufferedImage image = renderer.renderImageWithDPI(i, 150, ImageType.RGB);
-                File tempFile = fileSupport.createTempFile(CommonsUtils.randomHex() + ".png");
-                ImageIO.write(image, "png", tempFile);
-                images.add(tempFile);
+            int pages = document.getNumberOfPages();
+            int failedPages = 0;
+            for (int i = 0; i < pages; i++) {
+                File tempFile = null;
+                try {
+                    BufferedImage image = renderer.renderImageWithDPI(i, 150, ImageType.RGB);
+                    tempFile = fileSupport.createTempFile(CommonsUtils.randomHex() + ".png");
+                    ImageIO.write(image, "png", tempFile);
+                    images.add(tempFile);
+                } catch (Exception e) {
+                    failedPages++;
+                    FileUtils.deleteQuietly(tempFile);
+                    log.warn("Failed to render PDF page : {} page {}/{} : {}",
+                            pdfFile.getName(), i + 1, pages, CommonsUtils.getRootMessage(e));
+                }
+            }
+            if (failedPages > 0) {
+                log.warn("PDF rendered with failed pages : {} {}/{}", pdfFile.getName(), failedPages, pages);
             }
 
         } catch (IOException e) {
-            log.warn("Failed to render PDF to images : {}", pdfFile.getName(), e);
+            log.warn("Failed to load PDF for render : {}", pdfFile.getName(), e);
         }
         return images;
     }
