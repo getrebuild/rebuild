@@ -330,8 +330,10 @@ public class ToolDefs {
             if (chatLogger != null) chatLogger.log("TOOL_CALL " + toolName, arguments);
 
             try {
+                // 仅聊天工具执行强制确认令牌；MCP 与内部嵌套调用（无 chatLogger）保持直接执行
+                boolean enforceConfirm = chatLogger != null;
                 String execArgs = tool instanceof ConfirmableTool
-                        ? ConfirmableTool.prepareArgs(toolName, user, arguments)
+                        ? ConfirmableTool.prepareArgs(toolName, user, arguments, enforceConfirm)
                         : arguments;
 
                 Object res = tool.tool(execArgs);

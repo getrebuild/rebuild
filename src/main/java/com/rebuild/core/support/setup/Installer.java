@@ -443,7 +443,7 @@ public class Installer implements InstallState {
      * @throws Exception
      */
     public static void resetSystem() throws Exception {
-        if (!CommandArgs.getBoolean("_ResetConfirm46")) throw new RebuildSetupException("Not allowed");
+        if (!CommandArgs.getBoolean(CommandArgs._EnableSystemOps)) throw new RebuildSetupException("Not allowed");
 
         // 1.备份
         if (!isUseH2()) new DatabaseBackup().backup();

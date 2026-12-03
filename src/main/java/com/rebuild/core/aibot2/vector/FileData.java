@@ -16,6 +16,7 @@ import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
+import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -42,19 +43,29 @@ public class FileData implements VectorData {
     private final AibotFileSupport fileSupport;
     private final DocumentContentParser documentParser;
     private final AudioTranscriber audioTranscriber;
+    private final File imagesDir;
 
     public FileData(String filepath) {
-        this(filepath, new AibotFileSupport());
+        this(filepath, null);
     }
 
     public FileData(File file) {
-        this(file, new AibotFileSupport());
+        this(file, null);
     }
 
-    private FileData(Object fileOrPath, AibotFileSupport fileSupport) {
+    public FileData(String filepath, File imagesDir) {
+        this(filepath, new AibotFileSupport(), imagesDir);
+    }
+
+    public FileData(File file, File imagesDir) {
+        this(file, new AibotFileSupport(), imagesDir);
+    }
+
+    private FileData(Object fileOrPath, AibotFileSupport fileSupport, File imagesDir) {
         this.fileOrPath = fileOrPath;
         this.fileSupport = fileSupport;
-        this.documentParser = new DocumentContentParser(fileSupport);
+        this.imagesDir = imagesDir;
+        this.documentParser = new DocumentContentParser(fileSupport, imagesDir);
         this.audioTranscriber = new AudioTranscriber(fileSupport);
     }
 
@@ -62,7 +73,8 @@ public class FileData implements VectorData {
     public String toVector() {
         final String filePath = fileOrPath.toString();
         final String fileKey = CACHE_KEY_PREFIX + filePath;
-        String cached = Application.getCommonsCache().get(fileKey);
+        // 知识库重建需要重新落图，不能复用仅含文本的旧缓存
+        String cached = imagesDir == null ? Application.getCommonsCache().get(fileKey) : null;
         if (cached != null) return cached;
 
         File file = null;
@@ -110,8 +122,13 @@ public class FileData implements VectorData {
         try {
             String mimeType = Config.TIKA.detect(file);
 
-            if (mimeType != null && mimeType.startsWith("image/") && fileSupport.visionAvailable()) {
-                content = fileSupport.describeImage(file);
+            if (mimeType != null && mimeType.startsWith("image/")) {
+                if (fileSupport.visionAvailable()) {
+                    content = fileSupport.describeImage(file);
+                } else {
+                    content = imagesDir == null ? null : "图片文件（未配置视觉模型，未生成图片描述）";
+                }
+                persistStandaloneImage(file, mimeType);
             } else if (AudioTranscriber.isAudioFile(file, mimeType) && audioTranscriber.available()) {
                 content = audioTranscriber.transcribe(file, filePath);
             } else {
@@ -132,7 +149,41 @@ public class FileData implements VectorData {
         String res = String.format("文件（%s，fileKey=%s）内容如下：", name, filePath)
                 + NN + content + NN +
                 String.format("文件（%s，fileKey=%s）内容结束", name, filePath);
-        if (cacheable) Application.getCommonsCache().put(fileKey, res);
+        if (cacheable && imagesDir == null) Application.getCommonsCache().put(fileKey, res);
         return res;
+    }
+
+    private void persistStandaloneImage(File file, String mimeType) {
+        if (imagesDir == null) return;
+        try {
+            String extension = imageExtension(mimeType);
+            if (extension == null) {
+                extension = FilenameUtils.getExtension(file.getName()).toLowerCase();
+            }
+            if (!extension.matches("png|jpg|jpeg|gif|bmp|webp|tiff?")) {
+                log.warn("Skip unsupported image format : {} ({})", file.getName(), mimeType);
+                return;
+            }
+
+            FileUtils.forceMkdir(imagesDir);
+            String name = AibotFileSupport.safeImageName(file.getName());
+            String filename = "1" + (StringUtils.isBlank(name) ? "" : "_" + name);
+            FileUtils.copyFile(file, new File(imagesDir, filename + "." + extension));
+        } catch (Exception e) {
+            log.warn("Failed to persist image : {}", file.getName(), e);
+        }
+    }
+
+    private static String imageExtension(String mimeType) {
+        if (mimeType == null) return null;
+        switch (mimeType) {
+            case "image/png": return "png";
+            case "image/jpeg": return "jpg";
+            case "image/gif": return "gif";
+            case "image/bmp": return "bmp";
+            case "image/webp": return "webp";
+            case "image/tiff": return "tiff";
+            default: return null;
+        }
     }
 }

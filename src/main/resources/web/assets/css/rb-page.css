@@ -3239,6 +3239,7 @@ form {
   clear: both;
   padding-top: 5px;
   padding-bottom: 5px;
+  min-height: 38.29px;
 }
 
 .user-selector .select2-results__option .zmdi {
@@ -3257,7 +3258,7 @@ form {
 
 .user-selector .select2-results__option span.text {
   display: inline-block;
-  padding: 3px 0;
+  padding-top: 4px;
 }
 
 .user-selector .select2-results__option img.avatar + span.text {
@@ -3283,6 +3284,43 @@ form {
 }
 
 .user-selector .select2-results__option.subtext:hover span.text > em {
+  color: #fff;
+}
+
+.user-selector .select2-results__option .text > .dept-toggle {
+  float: none;
+  display: inline-block;
+  width: 24px;
+  height: 24px;
+  margin-left: -5px;
+  margin-right: 0;
+  color: #999;
+  cursor: pointer;
+  vertical-align: middle;
+  text-align: center;
+}
+
+.user-selector .select2-results__option .text > .dept-toggle .zmdi {
+  position: relative;
+  top: -1.5px;
+  float: none;
+  margin: 0;
+  font-size: 18px;
+  font-weight: normal;
+  line-height: 24px;
+  transition: transform 0.2s ease-in-out;
+}
+
+.user-selector .select2-results__option .text > .dept-toggle.open .zmdi {
+  transform: rotate(90deg);
+}
+
+.user-selector .select2-results__option .text > .dept-toggle.no-child {
+  visibility: hidden;
+}
+
+.user-selector .select2-results__option:hover .text > .dept-toggle,
+.user-selector .select2-results__option.active .text > .dept-toggle {
   color: #fff;
 }
 

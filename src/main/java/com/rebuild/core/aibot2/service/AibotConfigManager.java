@@ -8,6 +8,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.core.aibot2.service;
 
 import cn.devezhao.persist4j.engine.ID;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
@@ -16,6 +17,7 @@ import com.rebuild.core.configuration.ConfigManager;
 import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.query.QueryHelper;
+import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -309,9 +311,15 @@ public class AibotConfigManager implements ConfigManager {
 
         List<ConfigBean> list = new ArrayList<>();
         for (Object[] o : array) {
+            JSON config = o[1] != null ? JSONUtils.parseSafe((String) o[1]) : null;
+            if (config instanceof JSONObject && ((JSONObject) config).containsKey("AibotDSSecret")) {
+                ((JSONObject) config).put("AibotDSSecret",
+                        AibotSecretCipher.decryptIfCipher(((JSONObject) config).getString("AibotDSSecret")));
+            }
+
             ConfigBean cb = new ConfigBean()
                     .set("id", o[0])
-                    .set("config", o[1] != null ? JSONUtils.parseSafe((String) o[1]) : new JSONObject())
+                    .set("config", config != null ? config : new JSONObject())
                     .set("name", o[3])
                     .set("isDisabled", o[2] != null && (Boolean) o[2])
                     .set("shareTo", o[4])

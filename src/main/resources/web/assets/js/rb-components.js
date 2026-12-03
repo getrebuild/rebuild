@@ -726,7 +726,7 @@ class RbScroller extends React.Component {
 class UserSelector extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { selected: props.selected || [] }
+    this.state = { selected: props.selected || [], collapsedItems: [], treeMode: false }
 
     this._cached = {}
     this._useTabs = []
@@ -746,6 +746,8 @@ class UserSelector extends React.Component {
       inResult = <li className="select2-results__option un-hover text-muted">{$L('搜索中')}</li>
     } else if (this.state.items.length === 0) {
       inResult = <li className="select2-results__option un-hover">{$L('未找到结果')}</li>
+    } else if (this.state.treeMode && this.state.tabType === 'Department') {
+      inResult = this._renderDeptTree(this.state.items, 0)
     } else {
       inResult = this.state.items.map((item) => {
         return (
@@ -895,11 +897,14 @@ class UserSelector extends React.Component {
 
   switchTab(type) {
     type = type || this.state.tabType
-    const ckey = `${type}-${this.state.query}`
+    const q = this.state.query || ''
+    const treeMode = type === 'Department' && q.trim() === ''
+    const ckey = `${type}-${treeMode ? 'tree' : 'flat'}-${q}`
 
-    this.setState({ tabType: type, items: this._cached[ckey] }, () => {
+    this.setState({ tabType: type, items: this._cached[ckey], treeMode: treeMode }, () => {
       if (!this._cached[ckey]) {
-        let url = `/commons/search/users?type=${type}&q=${$encode(this.state.query)}`
+        let url = `/commons/search/users?type=${type}&q=${$encode(q)}`
+        if (treeMode) url += '&tree=true'
         if (this.props.requestAtAll) url += '&atall=true'
         if (this.props.requestAtAibot) url += '&aibot=true'
         $.get(url, (res) => {
@@ -907,6 +912,41 @@ class UserSelector extends React.Component {
           this.switchTab(type)
         })
       }
+      $(this._$scroller).perfectScrollbar('update')
+    })
+  }
+
+  _renderDeptTree(items, depth) {
+    const rows = []
+    items.forEach((item) => {
+      const hasChildren = item.children && item.children.length > 0
+      const collapsed = this.state.collapsedItems.contains(item.id)
+
+      rows.push(
+        <li key={item.id} className="select2-results__option" data-id={item.id} onClick={(e) => this.clickItem(e)}>
+          <i className={`zmdi ${!this.props.hideSelection && this.containsItem(item.id) ? ' zmdi-check' : ''}`} />
+          <span className="text" style={{ paddingLeft: 0 + Math.min(depth, 8) * 14 }}>
+            <span className={`dept-toggle ${collapsed ? '' : 'open'} ${hasChildren ? '' : 'no-child'}`} onClick={(e) => this.toggleDeptItem(e, item.id)}>
+              <i className="zmdi zmdi-chevron-right" />
+            </span>
+            {item.text}
+          </span>
+        </li>,
+      )
+
+      if (hasChildren && !collapsed) {
+        rows.push(this._renderDeptTree(item.children, depth + 1))
+      }
+    })
+    return rows
+  }
+
+  toggleDeptItem(e, id) {
+    $stopEvent(e)
+
+    const collapsedItems = this.state.collapsedItems.slice()
+    collapsedItems.toggle(id)
+    this.setState({ collapsedItems: collapsedItems }, () => {
       $(this._$scroller).perfectScrollbar('update')
     })
   }

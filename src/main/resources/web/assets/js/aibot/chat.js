@@ -925,6 +925,17 @@ class ChatMessage extends React.Component {
           return
         }
 
+        if (data.type === '_images') {
+          try {
+            this.setState({ images: JSON.parse(data.content) })
+          } catch (e) {
+            console.error('Invalid chat images', e)
+          }
+          return
+        }
+
+        if (data.images) this.setState({ images: data.images })
+
         // 工具执行中的进度提示，收到正文或思考内容后清除
         if (data.type === '_tool') {
           // waitResp 置 0 隐藏初始空转圈，避免与状态条重复
@@ -983,6 +994,7 @@ class ChatMessage extends React.Component {
         content: this.props.content,
         reasoning: this.props.reasoning,
         error: this.props.error,
+        images: this.props.images !== undefined ? this.props.images : this.state.images,
         waitResp: 0,
         reasoningOpen: false,
         stallHint: null,
@@ -992,6 +1004,38 @@ class ChatMessage extends React.Component {
 
     const contentChanged = prevState.content !== this.state.content || prevState.reasoning !== this.state.reasoning || prevState.error !== this.state.error
     if (contentChanged) this.props._ChatMessages.scrollToBottom()
+  }
+
+  renderImages() {
+    const images = (this.state.images || []).filter((image) => image.key)
+    if (images.length === 0) return null
+
+    return (
+      <div className="msg-images">
+        {images.map((image, idx) => {
+          const imageUrl = `${rb.baseUrl}/filex/img/${image.key}`
+          const thumbUrl = `${imageUrl}${image.key.includes('?') ? '&' : '?'}imageView2/2/w/400/interlace/1/q/90`
+          return (
+            <a
+              className="msg-image"
+              key={idx}
+              href={imageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={image.name || null}
+              onClick={(e) => {
+                e.preventDefault()
+                RbPreview.create(
+                  images.map((item) => item.key),
+                  idx,
+                )
+              }}>
+              <img src={thumbUrl} alt={image.name || $L('图片')} />
+            </a>
+          )
+        })}
+      </div>
+    )
   }
 
   _feedbackable() {
@@ -1153,6 +1197,7 @@ class ChatMessage extends React.Component {
             </div>
           )}
           <RichContent content={this.state.content} ready={ready} />
+          {this.renderImages()}
           {this.state.error && (
             <div className="msg-text">
               <span className="text-danger">

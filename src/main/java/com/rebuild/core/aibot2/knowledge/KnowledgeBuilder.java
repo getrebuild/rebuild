@@ -16,15 +16,22 @@ import com.rebuild.core.aibot2.vector.RecordData;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.TransactionManual;
+import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.general.RecordBuilder;
+import com.rebuild.core.support.integration.QiniuCloud;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.Jsoup;
 import org.springframework.transaction.TransactionStatus;
 
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -49,6 +56,7 @@ public class KnowledgeBuilder {
     public static final String SOURCE_TEXT = "TEXT";
 
     private static final int MAX_CHUNK_SIZE = 1200;
+    public static final String IMAGES_ROOT = "rb/AIBOT_KBS/";
 
     // 专用串行构建队列。单线程保证同一知识库不会并发构建（避免分片删插竞态），
     // 且不占用全局 TaskExecutors 单线程队列，避免长耗时构建（如 AI 关键词增强）阻塞系统日志等任务
@@ -111,7 +119,8 @@ public class KnowledgeBuilder {
      * @return
      */
     public static int build(ID knowledgeId, String sourceType, String sourceConfig, String knowledgeName) {
-        String content = extractContent(sourceType, sourceConfig, knowledgeName);
+        deleteImages(knowledgeId);
+        String content = extractContent(sourceType, sourceConfig, knowledgeName, getImagesDir(knowledgeId));
         if (StringUtils.isBlank(content)) {
             throw new IllegalStateException("未提取到内容");
         }
@@ -157,9 +166,10 @@ public class KnowledgeBuilder {
      * @param sourceType
      * @param sourceConfig
      * @param knowledgeName
+     * @param imagesDir
      * @return
      */
-    private static String extractContent(String sourceType, String sourceConfig, String knowledgeName) {
+    private static String extractContent(String sourceType, String sourceConfig, String knowledgeName, File imagesDir) {
         if (StringUtils.isBlank(sourceConfig)) {
             log.warn("Empty sourceConfig for knowledge: {}", knowledgeName);
             return null;
@@ -172,7 +182,7 @@ public class KnowledgeBuilder {
                 String filePath = config.getString("file");
                 if (StringUtils.isBlank(filePath)) return null;
                 try {
-                    return new FileData(filePath).toVector();
+                    return new FileData(filePath, imagesDir).toVector();
                 } catch (Exception e) {
                     log.error("Failed to extract file content: {}", filePath, e);
                     return null;
@@ -247,6 +257,85 @@ public class KnowledgeBuilder {
                 return new TextChunkStrategy();
             default:
                 return new TextChunkStrategy();
+        }
+    }
+
+    /**
+     * 知识库图片目录。
+     *
+     * @param knowledgeId
+     * @return
+     */
+    public static File getImagesDir(ID knowledgeId) {
+        return RebuildConfiguration.getFileOfData(IMAGES_ROOT + knowledgeId);
+    }
+
+    /**
+     * 删除知识库图片目录（重建前或知识库删除时）。
+     *
+     * @param knowledgeId
+     */
+    public static void deleteImages(ID knowledgeId) {
+        File dir = getImagesDir(knowledgeId);
+        if (dir.exists() && !FileUtils.deleteQuietly(dir)) {
+            log.warn("Failed to delete knowledge images directory : {}", dir);
+        }
+    }
+
+    /**
+     * 按图片序号取前 N 张。
+     *
+     * @param knowledgeId
+     * @param limit
+     * @return
+     */
+    public static List<File> findImages(ID knowledgeId, int limit) {
+        List<File> images = new ArrayList<>();
+        File dir = getImagesDir(knowledgeId);
+        File[] files = dir.isDirectory() ? dir.listFiles(File::isFile) : null;
+        if (files == null || files.length == 0 || limit <= 0) return images;
+
+        Arrays.sort(files, Comparator.comparingInt(KnowledgeBuilder::imageIndexOf));
+        for (File file : files) {
+            if (imageIndexOf(file) <= 0) continue;
+            images.add(file);
+            if (images.size() >= limit) break;
+        }
+        return images;
+    }
+
+    private static int imageIndexOf(File file) {
+        String name = file.getName();
+        int split = name.indexOf('_');
+        if (split < 0) split = name.indexOf('.');
+        if (split <= 0) return 0;
+        try {
+            return Integer.parseInt(name.substring(0, split));
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /**
+     * 删除知识库的源文件（仅文件型知识库）。
+     *
+     * @param configJson
+     */
+    public static void deleteSourceFile(String configJson) {
+        try {
+            Object parsed = JSONUtils.parseSafe(configJson);
+            if (!(parsed instanceof JSONObject)) return;
+            JSONObject config = (JSONObject) parsed;
+            if (!SOURCE_FILE.equals(config.getString("sourceType"))) return;
+
+            Object sourceParsed = JSONUtils.parseSafe(config.getString("sourceConfig"));
+            if (!(sourceParsed instanceof JSONObject)) return;
+            String fileKey = ((JSONObject) sourceParsed).getString("file");
+            if (StringUtils.isBlank(fileKey)) return;
+
+            QiniuCloud.deleteFiles(fileKey);
+        } catch (Exception e) {
+            log.warn("Failed to delete knowledge source file", e);
         }
     }
 

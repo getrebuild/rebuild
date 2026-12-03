@@ -39,6 +39,7 @@ import com.rebuild.core.support.CommonsLog;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.DataDesensitized;
 import com.rebuild.core.support.RebuildConfiguration;
+import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.CommonsUtils;
@@ -217,7 +218,7 @@ public class AiBot2AdminController extends BaseController {
             if (storedConf != null) {
                 if (StringUtils.isBlank(baseUrl) || StringUtils.equals(baseUrl, storedUrl)) {
                     baseUrl = storedUrl;
-                    apiKey = storedConf.getString("AibotDSSecret");
+                    apiKey = AibotSecretCipher.decryptIfCipher(storedConf.getString("AibotDSSecret"));
                 } else {
                     return RespBody.error(Language.L("修改服务地址后请重新填写秘钥"));
                 }
