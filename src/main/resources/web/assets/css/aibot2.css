@@ -77,6 +77,84 @@ td[data-id='AibotSuggestQuestions'] {
   white-space: pre-line;
 }
 
+/* 智能体编辑页 */
+
+.agent-editor .form-control-sm,
+.agent-editor .input-group-sm,
+.agent-editor .J_bindUser {
+  max-width: 400px;
+}
+
+.embed-code-dlg .code-viewport > pre {
+  max-height: 50vh;
+  overflow: auto;
+}
+
+.embed-code-dialog .modal-content .modal-header {
+  padding: 12px 16px;
+  background: linear-gradient(100deg, #fff3f6 0%, #f7f1ff 60%, #f2f4ff 100%);
+  color: #1f2329;
+  border-bottom: 1px solid #eef0f4;
+}
+
+.embed-code-dialog .modal-content .modal-header .modal-title {
+  display: flex;
+  align-items: center;
+  font-size: 1.51rem;
+}
+
+.embed-code-dialog .modal-content .modal-header .modal-title .rexai-ai-icon {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+}
+
+.embed-code-dialog .modal-content .modal-header .close {
+  margin-top: -10px;
+  color: #6b7280;
+}
+
+/* 能力扩展选择器 */
+
+.cap-picker-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 12px;
+  max-height: 360px;
+  overflow-y: auto;
+  background-color: var(--rex-bg, #f3f5f9);
+}
+
+.cap-picker-empty {
+  grid-column: 1 / -1;
+}
+
+.cap-picker-list > label.custom-control {
+  padding: 10px 10px 10px calc(10px + 1.38462rem + 10px);
+  border-radius: 8px;
+  background-color: var(--rex-card, #fff);
+}
+
+.cap-picker-list > label .custom-control-label::before,
+.cap-picker-list > label .custom-control-label::after {
+  top: 10px;
+  left: 10px;
+}
+
+html.theme-dark2 .cap-picker-list {
+  background-color: rgba(0, 0, 0, 0.12);
+}
+
+html.theme-dark2 .cap-picker-list > label {
+  background-color: var(--rb-dark-panel);
+}
+
+.cap-search {
+  width: 190px;
+  max-width: 42vw;
+}
+
 /* 弹窗 */
 
 .modal-body textarea.form-control {
