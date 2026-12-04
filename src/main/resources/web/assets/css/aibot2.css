@@ -85,11 +85,6 @@ td[data-id='AibotSuggestQuestions'] {
   max-width: 400px;
 }
 
-.embed-code-dlg .code-viewport > pre {
-  max-height: 50vh;
-  overflow: auto;
-}
-
 .embed-code-dialog .modal-content .modal-header {
   padding: 12px 16px;
   background: linear-gradient(100deg, #fff3f6 0%, #f7f1ff 60%, #f2f4ff 100%);
