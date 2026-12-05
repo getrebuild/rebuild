@@ -16,6 +16,7 @@ import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.core.aibot2.Prompts;
+import com.rebuild.core.aibot2.vector.VectorData;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.md.MarkdownUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -40,18 +41,20 @@ public class WikiCompiler {
     public static final String PAGE_TYPE_INDEX = "INDEX";
     public static final String PAGE_TYPE_PAGE = "PAGE";
 
-    /** 资料长度上限，超过部分会被截断 */
-    public static final int MAX_SOURCE_LENGTH = 200_000;
-    /** 超过此长度的资料不调用 AI，避免大纲和逐页编译覆盖不全 */
-    private static final int MAX_AI_SOURCE_LENGTH = 120_000;
+    /** 单份资料上限，与文档解析缓冲一致 */
+    public static final int MAX_SOURCE_LENGTH = VectorData.MAX_DOCUMENT_LENGTH;
 
-    private static final int MAX_PAGES = 20;
+    // 单批资料上限，只决定分批粒度，不是总量限制
+    private static final int MAX_BATCH_SOURCE = 120_000;
+    private static final int MAX_BATCH_SECTIONS = 60;
+    private static final int MAX_BATCH_PAGES = 20;
     private static final int SECTION_SIZE = 6000;
     private static final int MAX_OUTLINE_INPUT = 24_000;
     private static final int MAX_OUTLINE_EXCERPT = 120;
-    private static final int MAX_PAGE_INPUT = 12_000;
-    private static final int MAX_PAGE_CONTENT = 8_000;
-    private static final int MAX_FALLBACK_CONTENT = 12_000;
+    // 单页输入至少容纳两个满长资料段（2 × SECTION_SIZE）及页头
+    private static final int MAX_PAGE_INPUT = 16_000;
+    // 与页面读取上限一致，避免存了读不到
+    public static final int MAX_PAGE_CONTENT = 8_000;
     private static final int MAX_TITLE = 200;
     private static final int MAX_SUMMARY = 500;
     private static final int MAX_KEYWORDS = 1000;
@@ -63,20 +66,14 @@ public class WikiCompiler {
         List<ChunkStrategy.Chunk> sections = segment(sourceType, content);
         if (sections.isEmpty()) return new ArrayList<>();
 
-        List<WikiPageDraft> pages = null;
-        if (Config.availableAiBot() && content.length() <= MAX_AI_SOURCE_LENGTH) {
-            try {
-                pages = compileByAi(knowledgeName, sections);
-            } catch (Exception ex) {
-                log.warn("Wiki compile by AI failed, fallback to raw pages : {}",
-                        CommonsUtils.getRootMessage(ex));
-            }
-        } else if (content.length() > MAX_AI_SOURCE_LENGTH) {
-            log.warn("Wiki source too long for AI ({}), fallback to raw pages", content.length());
-        }
-
-        if (pages == null || pages.isEmpty()) {
-            pages = fallbackPages(sections);
+        List<List<ChunkStrategy.Chunk>> batches = splitBatches(sections);
+        Set<String> usedTitles = new LinkedHashSet<>();
+        List<WikiPageDraft> pages = new ArrayList<>();
+        for (int i = 0; i < batches.size(); i++) {
+            List<WikiPageDraft> batchPages = compileBatch(knowledgeName, batches.get(i), usedTitles);
+            pages.addAll(batchPages);
+            log.info("Wiki batch compiled: {}/{}, pages={}",
+                    i + 1, batches.size(), batchPages.size());
         }
         if (pages.isEmpty()) {
             return new ArrayList<>();
@@ -93,13 +90,49 @@ public class WikiCompiler {
         return all;
     }
 
+    /**
+     * 按字符数和段数分批，避免单批资料超过大纲和单页编译的请求预算。
+     */
+    private static List<List<ChunkStrategy.Chunk>> splitBatches(List<ChunkStrategy.Chunk> sections) {
+        List<List<ChunkStrategy.Chunk>> batches = new ArrayList<>();
+        List<ChunkStrategy.Chunk> current = new ArrayList<>();
+        int currentSize = 0;
+        for (ChunkStrategy.Chunk section : sections) {
+            int size = StringUtils.defaultString(section.getContent()).length();
+            if (!current.isEmpty()
+                    && (current.size() >= MAX_BATCH_SECTIONS || currentSize + size > MAX_BATCH_SOURCE)) {
+                batches.add(current);
+                current = new ArrayList<>();
+                currentSize = 0;
+            }
+            current.add(section);
+            currentSize += size;
+        }
+        if (!current.isEmpty()) batches.add(current);
+        return batches;
+    }
+
     private static List<ChunkStrategy.Chunk> segment(String sourceType, String content) {
         if (StringUtils.isBlank(content)) return new ArrayList<>();
         return KnowledgeBuilder.chooseStrategy(sourceType, content).chunk(content, SECTION_SIZE);
     }
 
-    private static List<WikiPageDraft> compileByAi(String knowledgeName, List<ChunkStrategy.Chunk> sections) {
-        List<OutlinePage> outline = buildOutline(knowledgeName, sections);
+    private static List<WikiPageDraft> compileBatch(String knowledgeName, List<ChunkStrategy.Chunk> sections,
+                                                    Set<String> usedTitles) {
+        if (Config.availableAiBot()) {
+            try {
+                return compileByAi(knowledgeName, sections, usedTitles);
+            } catch (Exception ex) {
+                log.warn("Wiki compile by AI failed, fallback to raw pages : {}",
+                        CommonsUtils.getRootMessage(ex));
+            }
+        }
+        return fallbackPages(sections, usedTitles);
+    }
+
+    private static List<WikiPageDraft> compileByAi(String knowledgeName, List<ChunkStrategy.Chunk> sections,
+                                                   Set<String> usedTitles) {
+        List<OutlinePage> outline = buildOutline(knowledgeName, sections, usedTitles);
         if (outline.isEmpty()) throw new IllegalStateException("Empty wiki outline");
 
         Set<String> pageTitles = new LinkedHashSet<>();
@@ -118,7 +151,7 @@ public class WikiCompiler {
 
             if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
                 log.warn("Wiki page compile skipped after failures, fallback to raw pages : {}", op.title);
-                pages.addAll(fallbackPagesFor(op, assigned));
+                pages.addAll(fallbackPagesFor(op, assigned, usedTitles));
                 continue;
             }
 
@@ -131,7 +164,7 @@ public class WikiCompiler {
                 consecutiveFailures++;
                 log.warn("Wiki page compile failed ({}), fallback : {}", op.title,
                         CommonsUtils.getRootMessage(ex));
-                pages.addAll(fallbackPagesFor(op, assigned));
+                pages.addAll(fallbackPagesFor(op, assigned, usedTitles));
             }
         }
 
@@ -139,7 +172,8 @@ public class WikiCompiler {
         return pages;
     }
 
-    private static List<OutlinePage> buildOutline(String knowledgeName, List<ChunkStrategy.Chunk> sections) {
+    private static List<OutlinePage> buildOutline(String knowledgeName, List<ChunkStrategy.Chunk> sections,
+                                                  Set<String> usedTitles) {
         String input = buildOutlineInput(knowledgeName, sections);
         String resp = chat(Prompts.get("wiki-outline"), input);
         JSONObject json = parseJson(resp);
@@ -148,11 +182,12 @@ public class WikiCompiler {
 
         Map<String, OutlinePage> pages = new LinkedHashMap<>();
         Set<Integer> assigned = new HashSet<>();
-        for (int i = 0; i < arr.size() && pages.size() < MAX_PAGES; i++) {
+        for (int i = 0; i < arr.size() && pages.size() < MAX_BATCH_PAGES; i++) {
             JSONObject item = arr.getJSONObject(i);
             if (item == null) continue;
 
-            String title = uniqueTitle(sanitizeTitle(item.getString("title"), "未命名页面"), pages.keySet());
+            String title = uniqueTitle(sanitizeTitle(item.getString("title"), "未命名页面"), usedTitles);
+            usedTitles.add(title);
             String summary = StringUtils.abbreviate(
                     MarkdownUtils.cleanMarks(StringUtils.defaultString(item.getString("summary"))), MAX_SUMMARY);
             List<Integer> idxs = new ArrayList<>();
@@ -177,8 +212,9 @@ public class WikiCompiler {
             if (!assigned.contains(i)) leftovers.add(i);
         }
         if (!leftovers.isEmpty()) {
-            if (outline.size() < MAX_PAGES) {
-                String title = uniqueTitle("补充资料", pages.keySet());
+            if (outline.size() < MAX_BATCH_PAGES) {
+                String title = uniqueTitle("补充资料", usedTitles);
+                usedTitles.add(title);
                 outline.add(new OutlinePage(title, "大纲未覆盖的资料补充",
                         new ArrayList<>(leftovers)));
             } else {
@@ -260,51 +296,54 @@ public class WikiCompiler {
         return sb.toString();
     }
 
-    private static List<WikiPageDraft> fallbackPages(List<ChunkStrategy.Chunk> sections) {
-        // 资料段不超过页面上限时直接一段一页，保留原标题
-        List<ChunkStrategy.Chunk> chunks = sections.size() <= MAX_PAGES
-                ? sections
-                : new TextChunkStrategy().chunk(joinSectionContents(sections), 1200);
-        if (chunks.isEmpty()) chunks = sections;
-
-        int groupSize = Math.max(1, (int) Math.ceil(chunks.size() / (double) MAX_PAGES));
-        Set<String> usedTitles = new LinkedHashSet<>();
+    private static List<WikiPageDraft> fallbackPages(List<ChunkStrategy.Chunk> sections,
+                                                     Set<String> usedTitles) {
         List<WikiPageDraft> pages = new ArrayList<>();
-
-        for (int start = 0; start < chunks.size(); start += groupSize) {
-            int end = Math.min(start + groupSize, chunks.size());
-            List<ChunkStrategy.Chunk> group = chunks.subList(start, end);
-
-            String title = StringUtils.defaultIfBlank(group.get(0).getTitle(), "资料 " + (start + 1));
-            title = uniqueTitle(sanitizeTitle(title, "资料 " + (start + 1)), usedTitles);
-
-            StringBuilder content = new StringBuilder();
-            for (ChunkStrategy.Chunk chunk : group) {
-                content.append(chunk.getContent()).append("\n\n");
-            }
-            String text = content.toString().trim();
-            if (text.length() > MAX_FALLBACK_CONTENT) {
-                text = StringUtils.abbreviate(text, MAX_FALLBACK_CONTENT) + "\n\n...";
-            }
+        StringBuilder content = new StringBuilder();
+        String title = null;
+        for (ChunkStrategy.Chunk section : sections) {
+            String text = StringUtils.defaultString(section.getContent()).trim();
             if (StringUtils.isBlank(text)) continue;
 
-            String summary = StringUtils.abbreviate(MarkdownUtils.cleanMarks(text), 120);
-            List<String> keywords = TextChunkStrategy.extractKeywords(title + "\n" + text);
-            pages.add(new WikiPageDraft(title, summary, text, keywords, new ArrayList<>(),
-                    PAGE_TYPE_PAGE, pages.size() + 1));
-            if (pages.size() >= MAX_PAGES) break;
+            if (content.length() > 0 && content.length() + text.length() + 2 > MAX_PAGE_CONTENT) {
+                addFallbackPage(pages, title, content.toString(), usedTitles);
+                content.setLength(0);
+                title = null;
+            }
+            if (title == null) title = StringUtils.trimToNull(section.getTitle());
+            content.append(text).append("\n\n");
+        }
+        if (content.length() > 0) {
+            addFallbackPage(pages, title, content.toString(), usedTitles);
         }
         return pages;
+    }
+
+    private static void addFallbackPage(List<WikiPageDraft> pages, String title,
+                                        String content, Set<String> usedTitles) {
+        String text = content.trim();
+        if (StringUtils.isBlank(text)) return;
+        if (text.length() > MAX_PAGE_CONTENT) {
+            text = StringUtils.abbreviate(text, MAX_PAGE_CONTENT) + "\n\n...";
+        }
+
+        String unique = uniqueTitle(sanitizeTitle(title, "资料 " + (pages.size() + 1)), usedTitles);
+        usedTitles.add(unique);
+        String summary = StringUtils.abbreviate(MarkdownUtils.cleanMarks(text), 120);
+        List<String> keywords = TextChunkStrategy.extractKeywords(unique + "\n" + text);
+        pages.add(new WikiPageDraft(unique, summary, text, keywords, new ArrayList<>(),
+                PAGE_TYPE_PAGE));
     }
 
     /**
      * 页面资料过多或 LLM 编译失败时，按原文分段生成页面，避免静默丢失资料。
      */
-    private static List<WikiPageDraft> fallbackPagesFor(OutlinePage plan, List<ChunkStrategy.Chunk> assigned) {
-        List<WikiPageDraft> rawPages = fallbackPages(assigned);
+    private static List<WikiPageDraft> fallbackPagesFor(OutlinePage plan,
+                                                        List<ChunkStrategy.Chunk> assigned,
+                                                        Set<String> usedTitles) {
+        List<WikiPageDraft> rawPages = fallbackPages(assigned, usedTitles);
         if (rawPages.isEmpty()) return rawPages;
 
-        Set<String> usedTitles = new LinkedHashSet<>();
         List<WikiPageDraft> pages = new ArrayList<>();
         for (int i = 0; i < rawPages.size(); i++) {
             WikiPageDraft raw = rawPages.get(i);
@@ -315,15 +354,6 @@ public class WikiCompiler {
                     raw.getKeywords(), raw.getLinks(), raw.getPageType()));
         }
         return pages;
-    }
-
-    private static String joinSectionContents(List<ChunkStrategy.Chunk> sections) {
-        StringBuilder sb = new StringBuilder();
-        for (ChunkStrategy.Chunk section : sections) {
-            if (sb.length() > 0) sb.append("\n\n");
-            sb.append(section.getContent());
-        }
-        return sb.toString();
     }
 
     private static WikiPageDraft buildIndexPage(String knowledgeName, List<WikiPageDraft> pages) {

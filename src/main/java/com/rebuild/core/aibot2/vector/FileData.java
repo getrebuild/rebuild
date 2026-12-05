@@ -139,7 +139,8 @@ public class FileData implements VectorData {
             content = StringUtils.trim(content);
 
             if (StringUtils.isBlank(content)) content = "无法识别文件";
-            else content = VectorData.truncate(content);
+            // 知识库构建由 KnowledgeBuilder 按资料上限截断，聊天推送仍限制在上下文范围内
+            else if (imagesDir == null) content = VectorData.truncate(content);
 
         } catch (Throwable e) {
             throw new AiBotException("无法识别文件:" + CommonsUtils.getRootMessage(e));

@@ -133,7 +133,7 @@ public class KnowledgeBuilder {
         if (content.length() > WikiCompiler.MAX_SOURCE_LENGTH) {
             log.warn("Knowledge content too long ({}), truncated to {} : {}",
                     content.length(), WikiCompiler.MAX_SOURCE_LENGTH, knowledgeName);
-            content = content.substring(0, WikiCompiler.MAX_SOURCE_LENGTH);
+            content = truncateSource(content);
         }
 
         List<WikiCompiler.WikiPageDraft> pages = WikiCompiler.compile(knowledgeName, sourceType, content);
@@ -186,6 +186,22 @@ public class KnowledgeBuilder {
         updateWikiStatus(knowledgeId, WIKI_READY, contentCount);
         log.info("Knowledge wiki compiled: name={}, pages={}, contents={}",
                 knowledgeName, pages.size(), contentCount);
+    }
+
+    /**
+     * 按节/行边界截断资料，避免切在表格中间或丢掉半个 sheet。
+     *
+     * @param content
+     * @return
+     */
+    private static String truncateSource(String content) {
+        int max = WikiCompiler.MAX_SOURCE_LENGTH;
+        String marker = "\n\n...（内容超出上限，已截断，原始长度 " + content.length() + " 字符）";
+        int limit = Math.max(1, max - marker.length());
+        int end = content.lastIndexOf("\n## ", limit);
+        if (end < limit / 2) end = content.lastIndexOf('\n', limit);
+        if (end < limit / 2) end = limit;
+        return content.substring(0, end).trim() + marker;
     }
 
     /**
@@ -258,7 +274,7 @@ public class KnowledgeBuilder {
     }
 
     /**
-     * 选择分片策略
+     * 选择分片策略。有标题时优先按标题切，避免文档中的单张表格导致全文按行切开。
      *
      * @param sourceType
      * @param content
@@ -271,21 +287,27 @@ public class KnowledgeBuilder {
                 return new TableChunkStrategy();
             case SOURCE_TEXT:
             case SOURCE_URL:
-                if (content.contains("\n## ") || content.contains("\n### ")) {
-                    return new MarkdownChunkStrategy();
-                }
-                return new TextChunkStrategy();
+                return isMarkdownContent(content) ? new MarkdownChunkStrategy() : new TextChunkStrategy();
             case SOURCE_FILE:
-                if (content.contains("|---") || content.contains("| ---")) {
-                    return new TableChunkStrategy();
-                }
-                if (content.contains("\n## ") || content.contains("\n### ")) {
-                    return new MarkdownChunkStrategy();
-                }
+                if (isMarkdownContent(content)) return new MarkdownChunkStrategy();
+                if (isTableContent(content)) return new TableChunkStrategy();
                 return new TextChunkStrategy();
             default:
                 return new TextChunkStrategy();
         }
+    }
+
+    private static boolean isMarkdownContent(String content) {
+        for (String mark : new String[]{"## ", "### ", "#### "}) {
+            if (content.startsWith(mark) || content.contains("\n" + mark)) return true;
+        }
+        return false;
+    }
+
+    private static boolean isTableContent(String content) {
+        String text = content.trim();
+        return text.startsWith("|")
+                && (text.contains("|---") || text.contains("| ---"));
     }
 
     /**

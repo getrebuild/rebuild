@@ -13,6 +13,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
+import com.rebuild.core.aibot2.knowledge.WikiCompiler;
 import com.rebuild.core.aibot2.knowledge.WikiPageResult;
 import com.rebuild.core.aibot2.knowledge.WikiRetriever;
 import com.rebuild.utils.JSONUtils;
@@ -63,8 +64,8 @@ public class ReadWikiPage implements Tool {
         JSONArray links = WikiPageResult.parseLinks(page.getLinks());
 
         String content = page.getContent();
-        if (content != null && content.length() > 8000) {
-            content = content.substring(0, 8000) + "...";
+        if (content != null && content.length() > WikiCompiler.MAX_PAGE_CONTENT) {
+            content = content.substring(0, WikiCompiler.MAX_PAGE_CONTENT) + "...";
         }
 
         JSONObject data = JSONUtils.toJSONObject(
