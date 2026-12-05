@@ -13,7 +13,9 @@ import cn.devezhao.persist4j.Field;
 import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
 import cn.devezhao.persist4j.util.support.QueryHelper;
+import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.MetadataSorter;
@@ -25,8 +27,10 @@ import com.rebuild.core.support.KVStorage;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.integration.QiniuCloud;
 import com.rebuild.utils.CommonsUtils;
+import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.BooleanUtils;
+import org.apache.commons.lang3.StringUtils;
 
 /**
  * 数据库修订
@@ -41,6 +45,7 @@ public class DatabaseFixer {
     private static final String KEY_346 = "DatabaseFixerV346";
     private static final String KEY_370 = "DatabaseFixerV370";
     private static final String KEY_433 = "DatabaseFixerV433";
+    private static final String KEY_46 = "DatabaseFixerV46";
 
     /**
      * 辅助数据库升级
@@ -97,6 +102,19 @@ public class DatabaseFixer {
                     log.info("Database fixed `{}` all succeeded", KEY_433);
                 } catch (Exception ex) {
                     log.error("Database fixing `{}` failed : {}", KEY_433, CommonsUtils.getRootMessage(ex));
+                }
+            });
+        }
+
+        if (dbVer <= 85 && !BooleanUtils.toBoolean(KVStorage.getCustomValue(KEY_46))) {
+            log.info("Database fixing `{}` ...", KEY_46);
+            ThreadPool.exec(() -> {
+                try {
+                    fixV46();
+                    KVStorage.setCustomValue(KEY_46, "true");
+                    log.info("Database fixed `{}` all succeeded", KEY_46);
+                } catch (Exception ex) {
+                    log.error("Database fixing `{}` failed : {}", KEY_46, CommonsUtils.getRootMessage(ex));
                 }
             });
         }
@@ -189,6 +207,29 @@ public class DatabaseFixer {
             String sql = String.format(
                     "update `%s` set `APPROVAL_STATE` = 1 where `APPROVAL_STATE` is null", e.getPhysicalName());
             Application.getSqlExecutor().execute(sql, 120);
+        }
+    }
+
+    // 旧版知识库重建为 LLM Wiki 索引
+    private static void fixV46() {
+        if (!MetadataHelper.containsEntity("AibotConfig")) return;
+
+        Object[][] knowledgeList = Application.createQueryNoFilter(
+                "select configId,config from AibotConfig where type = 'KNOWLEDGE'").array();
+
+        int count = 0;
+        for (Object[] o : knowledgeList) {
+            JSONObject config = (JSONObject) JSONUtils.parseSafe((String) o[1]);
+            if (config == null || StringUtils.isBlank(config.getString("sourceConfig"))) continue;
+            if (KnowledgeBuilder.WIKI_READY.equals(config.getString("wikiStatus"))) continue;
+
+            ID knowledgeId = (ID) o[0];
+            KnowledgeBuilder.updateWikiStatus(knowledgeId, KnowledgeBuilder.WIKI_BUILDING, null);
+            KnowledgeBuilder.buildAsync(knowledgeId);
+            count++;
+        }
+        if (count > 0) {
+            log.info("Database fixed `V46` : knowledge rebuild queued > {}", count);
         }
     }
 }
