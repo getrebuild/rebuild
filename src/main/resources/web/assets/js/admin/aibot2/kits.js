@@ -31,7 +31,8 @@ $(document).ready(() => {
         config: JSON.stringify({
           sourceType: 'FILE',
           sourceConfig: JSON.stringify({ file: res.key }),
-          chunkCount: 0,
+          wikiStatus: 'NONE',
+          pageCount: 0,
         }),
         metadata: { entity: 'AibotConfig', id: null },
       }
@@ -98,8 +99,8 @@ class KbList extends React.Component {
       $body.children('.list-nodata').toggleClass('hide', data.length > 0)
       renderRbcomp(<KbList data={data} />, 'kbList')
 
-      // 有构建中的知识库时自动刷新
-      if (data.some((item) => item.chunkCount === -1)) {
+      // 有索引中的知识库时自动刷新
+      if (data.some((item) => item.wikiStatus === 'BUILDING')) {
         $setTimeout(() => KbList.load(), 5000, 'KbList.load')
       }
     }).always(() => {
@@ -109,11 +110,16 @@ class KbList extends React.Component {
 
   render() {
     return this.props.data.map((item) => {
-      // -1 构建中，0 构建失败，>0 分片数
-      let chunk
-      if (item.chunkCount > 0) chunk = item.chunkCount
-      else if (item.chunkCount === -1) chunk = <span className="badge badge-warning">{$L('构建中')}</span>
-      else chunk = <span className="badge badge-danger">{$L('构建失败')}</span>
+      let pages
+      if (item.wikiStatus === 'BUILDING') {
+        pages = <span className="badge badge-warning">{$L('索引中')}</span>
+      } else if (item.wikiStatus === 'FAILED') {
+        pages = <span className="badge badge-danger">{$L('索引失败')}</span>
+      } else if (item.wikiStatus === 'READY') {
+        pages = item.pageCount || 0
+      } else {
+        pages = <span className="badge badge-secondary">{$L('未索引')}</span>
+      }
 
       let source = <NoValue />
       if (item.sourceType === 'FILE') source = $L('文件')
@@ -133,7 +139,7 @@ class KbList extends React.Component {
             </div>
           </td>
           <td className="text-muted">{source}</td>
-          <td>{chunk}</td>
+          <td>{pages}</td>
           <td className="actions kit-actions">
             {ShowEnable(item.isDisabled, item.id)}
             <a title={$L('编辑')} className="icon" onClick={() => _editKb(item)}>
@@ -306,7 +312,8 @@ class DlgKbEdit extends RbModalHandler {
       description: $(this._$desc).val(),
       sourceType: sourceType,
       sourceConfig: sourceConfig,
-      chunkCount: item.chunkCount || 0,
+      wikiStatus: item.wikiStatus || 'NONE',
+      pageCount: item.pageCount || 0,
     }
     const data = {
       name: name,

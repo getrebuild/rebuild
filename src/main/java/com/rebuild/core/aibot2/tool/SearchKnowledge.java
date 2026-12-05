@@ -14,12 +14,11 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
-import com.rebuild.core.aibot2.knowledge.KnowledgeChunk;
-import com.rebuild.core.aibot2.knowledge.KnowledgeRetriever;
+import com.rebuild.core.aibot2.knowledge.WikiPageResult;
+import com.rebuild.core.aibot2.knowledge.WikiRetriever;
 import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.utils.JSONUtils;
-import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -33,10 +32,9 @@ import static com.rebuild.core.aibot2.knowledge.KnowledgeBuilder.IMAGES_ROOT;
  * @author devezhao
  * @since 2026/8/5
  */
-@Slf4j
 public class SearchKnowledge implements Tool {
 
-    private static final int DEFAULT_TOP_K = 5;
+    private static final int DEFAULT_TOP_K = 4;
     private static final int MAX_TOP_K = 20;
     private static final int MAX_IMAGES = 3;
 
@@ -69,33 +67,38 @@ public class SearchKnowledge implements Tool {
         if (topK < 1) topK = DEFAULT_TOP_K;
         if (topK > MAX_TOP_K) topK = MAX_TOP_K;
 
-        List<KnowledgeChunk> chunks = KnowledgeRetriever.retrieve(query, topK, scope);
+        List<WikiPageResult> pages = WikiRetriever.retrieve(query, topK, scope);
 
         // 空结果附带引导，避免模型编造答案或盲目重试
-        if (chunks.isEmpty()) {
+        if (pages.isEmpty()) {
             return JSONUtils.toJSONObject(
                     new String[]{"status", "message", "total"},
-                    new Object[]{"ok", "未在知识库中检索到与查询相关的内容，请如实告知用户未找到，不要编造答案。可建议用户更换关键词后重试", 0});
+                    new Object[]{"ok", "未在知识库中检索到与查询相关的页面，请如实告知用户未找到，不要编造答案。可建议用户更换关键词后重试", 0});
         }
 
         JSONArray results = new JSONArray();
         JSONArray images = new JSONArray();
         Set<String> seenImageKeys = new HashSet<>();
-        for (KnowledgeChunk chunk : chunks) {
+        for (WikiPageResult page : pages) {
             if (images.size() < MAX_IMAGES) {
-                for (File image : KnowledgeBuilder.findImages(chunk.getKnowledgeId(), MAX_IMAGES)) {
-                    addImage(images, seenImageKeys, chunk, image);
+                for (File image : KnowledgeBuilder.findImages(page.getKnowledgeId(), MAX_IMAGES)) {
+                    addImage(images, seenImageKeys, page, image);
                     if (images.size() >= MAX_IMAGES) break;
                 }
             }
 
             JSONObject item = new JSONObject();
-            item.put("knowledgeName", chunk.getKnowledgeName());
-            item.put("content", chunk.getContent());
-            item.put("score", chunk.getScore());
+            item.put("knowledgeName", page.getKnowledgeName());
+            item.put("knowledgeId", page.getKnowledgeId() == null ? null : page.getKnowledgeId().toLiteral());
+            item.put("pageId", page.getPageId() == null ? null : page.getPageId().toLiteral());
+            item.put("title", page.getTitle());
+            item.put("summary", page.getSummary());
+            item.put("content", page.getContent());
+            item.put("score", page.getScore());
+            item.put("links", WikiPageResult.parseLinks(page.getLinks()));
 
-            if (StringUtils.isNotBlank(chunk.getSourceLink())) {
-                item.put("url", chunk.getSourceLink());
+            if (StringUtils.isNotBlank(page.getSourceLink())) {
+                item.put("url", page.getSourceLink());
             }
             results.add(item);
         }
@@ -107,10 +110,11 @@ public class SearchKnowledge implements Tool {
         return data;
     }
 
-    private static void addImage(JSONArray images, Set<String> seenImageKeys, KnowledgeChunk chunk, File image) {
+    private static void addImage(JSONArray images, Set<String> seenImageKeys,
+                                 WikiPageResult page, File image) {
         if (images.size() >= MAX_IMAGES) return;
 
-        String knowledgeId = chunk.getKnowledgeId().toLiteral();
+        String knowledgeId = page.getKnowledgeId().toLiteral();
         String key = IMAGES_ROOT + knowledgeId + "/" + image.getName() + "?local=yes";
         if (!seenImageKeys.add(key)) return;
 

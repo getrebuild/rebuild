@@ -1,6 +1,22 @@
 -- Database upgrade scripts for rebuild 1.x and 2.x
 -- Each upgraded starts with `-- #VERSION`
 
+-- #85 (v4.6)
+create table if not exists `aibot_wiki_page` (
+  `WIKI_PAGE_ID`       char(20) not null,
+  `KNOWLEDGE_ID`       char(20) not null,
+  `TITLE`              varchar(200) comment '页面标题',
+  `SUMMARY`            varchar(500) comment '页面摘要',
+  `CONTENT`            longtext comment '页面内容 (Markdown)',
+  `KEYWORDS`           varchar(1000) comment '关键词 (逗号分隔)',
+  `PAGE_TYPE`          varchar(20) comment '页面类型 (INDEX/PAGE)',
+  `PAGE_INDEX`         int(11) comment '排序',
+  `LINKS`              varchar(1000) comment '相关页面标题 (JSON)',
+  primary key  (`WIKI_PAGE_ID`),
+  index IX0_aibot_wiki_page (`KNOWLEDGE_ID`, `PAGE_TYPE`, `PAGE_INDEX`),
+  index IX1_aibot_wiki_page (`KNOWLEDGE_ID`, `TITLE`)
+)Engine=InnoDB;
+
 -- #84 (v4.6)
 alter table `aibot_chat`
   add column `SUMMARY` longtext comment '会话摘要';

@@ -55,6 +55,8 @@ public abstract class ChatManager {
 
     // 摘要输入上限（字符），只取最近内容避免超出模型上下文
     private static final int SUMMARY_MAX_CHARS = 12000;
+    // short 摘要最大字数
+    private static final int SHORT_MAX_CHARS = 40;
 
     /**
      * @param user
@@ -355,11 +357,7 @@ public abstract class ChatManager {
             conversationText.delete(0, conversationText.length() - SUMMARY_MAX_CHARS);
         }
 
-        String prompt = "你是对话压缩助手，请将以下对话历史压缩为两段摘要。"
-                + "short 是会话的核心描述，用一句话概括讨论的主题、诉求与结论，"
-                + "不要以“用户要求”“用户询问”“用户希望”等转述性套话开头（100 字以内）；"
-                + "long 会作为上下文提供给模型，需保留关键信息、数字、结论与待办，篇幅可以更长（1500 字以内）。"
-                + "输出格式：<short>核心描述</short><long>详细摘要</long>，除这两个标签外不要输出任何内容";
+        String prompt = Prompts.get("chat-summary");
         ChatCompletionCreateParams.Builder builder = Config.createBuilder(prompt, chat.getAgent())
                 .addUserMessage(conversationText.toString());
 
@@ -367,7 +365,7 @@ public abstract class ChatManager {
         if (resp.choices() == null || resp.choices().isEmpty()) return null;
 
         String content = resp.choices().get(0).message().content().orElse(null);
-        String shortText = StringUtils.trimToNull(StringUtils.substringBetween(content, "<short>", "</short>"));
+        String shortText = normalizeShortSummary(StringUtils.substringBetween(content, "<short>", "</short>"));
         String longText = StringUtils.trimToNull(StringUtils.substringBetween(content, "<long>", "</long>"));
         if (shortText == null || longText == null) {
             log.warn("Chat summary output missing tags : {}", chatid);
@@ -378,5 +376,21 @@ public abstract class ChatManager {
         summary.put("short", shortText);
         summary.put("long", longText);
         return summary;
+    }
+
+    /**
+     * 规整 short 摘要：去引号/前缀/结尾标点，并限制最大字数
+     *
+     * @param text
+     * @return
+     */
+    private static String normalizeShortSummary(String text) {
+        String s = StringUtils.trimToNull(text);
+        if (s == null) return null;
+        s = StringUtils.strip(s, "“”\"'‘’「」『』");
+        s = s.replaceFirst("^(会话摘要|摘要|核心描述)\\s*[:：]\\s*", "");
+        s = s.replaceAll("\\s+", " ");
+        s = StringUtils.stripEnd(s, "。．.!！?？,，;；、:：").trim();
+        return StringUtils.trimToNull(CommonsUtils.maxstr(s, SHORT_MAX_CHARS));
     }
 }

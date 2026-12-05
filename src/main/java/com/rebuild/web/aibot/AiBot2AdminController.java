@@ -35,11 +35,11 @@ import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.rbstore.RBStore;
 import com.rebuild.core.rbstore.SkillImporter;
+import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.core.support.CommonsLog;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.DataDesensitized;
 import com.rebuild.core.support.RebuildConfiguration;
-import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.CommonsUtils;
@@ -346,7 +346,12 @@ public class AiBot2AdminController extends BaseController {
                 item.put("description", conf.getString("description"));
                 item.put("sourceType", conf.getString("sourceType"));
                 if (!lite) item.put("sourceConfig", conf.getString("sourceConfig"));
-                item.put("chunkCount", conf.getIntValue("chunkCount"));
+                item.put("wikiStatus", StringUtils.defaultIfBlank(
+                        conf.getString("wikiStatus"), KnowledgeBuilder.WIKI_NONE));
+                item.put("pageCount", conf.getIntValue("pageCount"));
+            } else {
+                item.put("wikiStatus", KnowledgeBuilder.WIKI_NONE);
+                item.put("pageCount", 0);
             }
             item.put("isDisabled", o[3]);
             list.add(item);
@@ -366,8 +371,8 @@ public class AiBot2AdminController extends BaseController {
         // 已有排队中的构建任务（执行时会重读最新配置），无需重复提交
         if (KnowledgeBuilder.isBuildPending(knowledgeId)) return RespBody.ok();
 
-        // -1=构建中 0=构建失败。任务开始执行时会再次重置，避免被前一个任务完成状态覆盖
-        KnowledgeBuilder.updateChunkCount(knowledgeId, -1);
+        // 任务开始执行时会再次置为编译中，避免被前一个任务完成状态覆盖
+        KnowledgeBuilder.updateWikiStatus(knowledgeId, KnowledgeBuilder.WIKI_BUILDING, null);
         KnowledgeBuilder.buildAsync(knowledgeId);
         return RespBody.ok();
     }

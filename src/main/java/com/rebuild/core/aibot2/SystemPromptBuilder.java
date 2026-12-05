@@ -215,13 +215,23 @@ public class SystemPromptBuilder {
 
         if (!knowledgeEnabled && !helpEnabled) return null;
 
+        String guidance;
         if (knowledgeEnabled && helpEnabled) {
-            return Prompts.get("search-guidance-both");
+            guidance = Prompts.get("search-guidance-both");
         } else if (knowledgeEnabled) {
-            return Prompts.get("search-guidance-knowledge");
+            guidance = Prompts.get("search-guidance-knowledge");
         } else {
-            return Prompts.get("search-guidance-help");
+            guidance = Prompts.get("search-guidance-help");
         }
+
+        if (knowledgeEnabled && !ToolDefs.isToolDisabled("ReadWikiPage", agentTools)) {
+            String readGuidance = Prompts.get("search-guidance-read-wiki");
+            if (StringUtils.isNotBlank(readGuidance)) {
+                guidance = StringUtils.isBlank(guidance)
+                        ? readGuidance : guidance.trim() + "\n" + readGuidance;
+            }
+        }
+        return guidance;
     }
 
     /**

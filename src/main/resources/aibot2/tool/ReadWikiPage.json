@@ -1,0 +1,26 @@
+{
+  "type": "function",
+  "userDescription": "读取知识库 Wiki 页面全文。可跟随页面链接继续阅读",
+  "function": {
+    "name": "ReadWikiPage",
+    "description": "读取企业知识 Wiki 页面的完整内容。当 SearchKnowledge 返回的页面摘要或正文不足以回答，或需要跟随页面中的链接继续阅读时使用。pageId 与 title 至少提供一个，pageId 优先。",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "description": "页面 ID，由 SearchKnowledge 或 ReadWikiPage 返回"
+        },
+        "title": {
+          "type": "string",
+          "description": "页面标题。没有 pageId 时使用，必须与知识库中的页面标题一致"
+        },
+        "knowledgeId": {
+          "type": "string",
+          "description": "可选，限定在指定知识库内查找页面"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,496 @@
+/*!
+Copyright (c) REBUILD <https://getrebuild.com/> and/or its owners. All rights reserved.
+
+rebuild is dual-licensed under commercial and open source licenses (GPLv3).
+See LICENSE and COMMERCIAL in the project root for license information.
+*/
+
+package com.rebuild.core.aibot2.knowledge;
+
+import cn.devezhao.commons.ObjectUtils;
+import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.openai.models.chat.completions.ChatCompletion;
+import com.openai.models.chat.completions.ChatCompletionCreateParams;
+import com.rebuild.core.aibot2.AibotAgent;
+import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.Prompts;
+import com.rebuild.utils.CommonsUtils;
+import com.rebuild.utils.md.MarkdownUtils;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * @author devezhao
+ * @since 2026/12/5
+ */
+@Slf4j
+public class WikiCompiler {
+
+    public static final String PAGE_TYPE_INDEX = "INDEX";
+    public static final String PAGE_TYPE_PAGE = "PAGE";
+
+    /** 资料长度上限，超过部分会被截断 */
+    public static final int MAX_SOURCE_LENGTH = 200_000;
+    /** 超过此长度的资料不调用 AI，避免大纲和逐页编译覆盖不全 */
+    private static final int MAX_AI_SOURCE_LENGTH = 120_000;
+
+    private static final int MAX_PAGES = 20;
+    private static final int SECTION_SIZE = 6000;
+    private static final int MAX_OUTLINE_INPUT = 24_000;
+    private static final int MAX_OUTLINE_EXCERPT = 120;
+    private static final int MAX_PAGE_INPUT = 12_000;
+    private static final int MAX_PAGE_CONTENT = 8_000;
+    private static final int MAX_FALLBACK_CONTENT = 12_000;
+    private static final int MAX_TITLE = 200;
+    private static final int MAX_SUMMARY = 500;
+    private static final int MAX_KEYWORDS = 1000;
+    private static final int MAX_LINKS = 10;
+    private static final int MAX_LINK_LENGTH = 80;
+    private static final int MAX_CONSECUTIVE_FAILURES = 3;
+
+    public static List<WikiPageDraft> compile(String knowledgeName, String sourceType, String content) {
+        List<ChunkStrategy.Chunk> sections = segment(sourceType, content);
+        if (sections.isEmpty()) return new ArrayList<>();
+
+        List<WikiPageDraft> pages = null;
+        if (Config.availableAiBot() && content.length() <= MAX_AI_SOURCE_LENGTH) {
+            try {
+                pages = compileByAi(knowledgeName, sections);
+            } catch (Exception ex) {
+                log.warn("Wiki compile by AI failed, fallback to raw pages : {}",
+                        CommonsUtils.getRootMessage(ex));
+            }
+        } else if (content.length() > MAX_AI_SOURCE_LENGTH) {
+            log.warn("Wiki source too long for AI ({}), fallback to raw pages", content.length());
+        }
+
+        if (pages == null || pages.isEmpty()) {
+            pages = fallbackPages(sections);
+        }
+        if (pages.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        int pageIndex = 1;
+        for (WikiPageDraft page : pages) {
+            page.setPageIndex(pageIndex++);
+        }
+
+        List<WikiPageDraft> all = new ArrayList<>();
+        all.add(buildIndexPage(knowledgeName, pages));
+        all.addAll(pages);
+        return all;
+    }
+
+    private static List<ChunkStrategy.Chunk> segment(String sourceType, String content) {
+        if (StringUtils.isBlank(content)) return new ArrayList<>();
+        return KnowledgeBuilder.chooseStrategy(sourceType, content).chunk(content, SECTION_SIZE);
+    }
+
+    private static List<WikiPageDraft> compileByAi(String knowledgeName, List<ChunkStrategy.Chunk> sections) {
+        List<OutlinePage> outline = buildOutline(knowledgeName, sections);
+        if (outline.isEmpty()) throw new IllegalStateException("Empty wiki outline");
+
+        Set<String> pageTitles = new LinkedHashSet<>();
+        for (OutlinePage op : outline) pageTitles.add(op.title);
+
+        List<WikiPageDraft> pages = new ArrayList<>();
+        int consecutiveFailures = 0;
+        for (int i = 0; i < outline.size(); i++) {
+            OutlinePage op = outline.get(i);
+            int pageIndex = pages.size() + 1;
+            List<ChunkStrategy.Chunk> assigned = new ArrayList<>();
+            for (Integer idx : op.sections) {
+                if (idx >= 0 && idx < sections.size()) assigned.add(sections.get(idx));
+            }
+            if (assigned.isEmpty()) continue;
+
+            if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+                log.warn("Wiki page compile skipped after failures, fallback to raw pages : {}", op.title);
+                pages.addAll(fallbackPagesFor(op, assigned));
+                continue;
+            }
+
+            try {
+                WikiPageDraft page = compilePage(knowledgeName, op, assigned, pageTitles);
+                page.setPageIndex(pageIndex);
+                pages.add(page);
+                consecutiveFailures = 0;
+            } catch (Exception ex) {
+                consecutiveFailures++;
+                log.warn("Wiki page compile failed ({}), fallback : {}", op.title,
+                        CommonsUtils.getRootMessage(ex));
+                pages.addAll(fallbackPagesFor(op, assigned));
+            }
+        }
+
+        if (pages.isEmpty()) throw new IllegalStateException("No wiki page compiled");
+        return pages;
+    }
+
+    private static List<OutlinePage> buildOutline(String knowledgeName, List<ChunkStrategy.Chunk> sections) {
+        String input = buildOutlineInput(knowledgeName, sections);
+        String resp = chat(Prompts.get("wiki-outline"), input);
+        JSONObject json = parseJson(resp);
+        JSONArray arr = json.getJSONArray("pages");
+        if (arr == null || arr.isEmpty()) return new ArrayList<>();
+
+        Map<String, OutlinePage> pages = new LinkedHashMap<>();
+        Set<Integer> assigned = new HashSet<>();
+        for (int i = 0; i < arr.size() && pages.size() < MAX_PAGES; i++) {
+            JSONObject item = arr.getJSONObject(i);
+            if (item == null) continue;
+
+            String title = uniqueTitle(sanitizeTitle(item.getString("title"), "未命名页面"), pages.keySet());
+            String summary = StringUtils.abbreviate(
+                    MarkdownUtils.cleanMarks(StringUtils.defaultString(item.getString("summary"))), MAX_SUMMARY);
+            List<Integer> idxs = new ArrayList<>();
+            JSONArray sectionsArr = item.getJSONArray("sections");
+            if (sectionsArr != null) {
+                for (Object o : sectionsArr) {
+                    int idx = ObjectUtils.toInt(o, -1);
+                    if (idx < 0 || idx >= sections.size()) continue;
+                    if (!idxs.contains(idx)) idxs.add(idx);
+                    assigned.add(idx);
+                }
+            }
+            pages.put(title, new OutlinePage(title, summary, idxs));
+        }
+
+        if (pages.isEmpty()) return new ArrayList<>();
+
+        // 大纲未覆盖的资料段新建补充页；页数已满时追加到最后一页
+        List<OutlinePage> outline = new ArrayList<>(pages.values());
+        List<Integer> leftovers = new ArrayList<>();
+        for (int i = 0; i < sections.size(); i++) {
+            if (!assigned.contains(i)) leftovers.add(i);
+        }
+        if (!leftovers.isEmpty()) {
+            if (outline.size() < MAX_PAGES) {
+                String title = uniqueTitle("补充资料", pages.keySet());
+                outline.add(new OutlinePage(title, "大纲未覆盖的资料补充",
+                        new ArrayList<>(leftovers)));
+            } else {
+                OutlinePage last = outline.get(outline.size() - 1);
+                last.sections.addAll(leftovers);
+            }
+        }
+        return outline;
+    }
+
+    private static String buildOutlineInput(String knowledgeName, List<ChunkStrategy.Chunk> sections) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("知识库：").append(StringUtils.defaultString(knowledgeName)).append("\n");
+        sb.append("资料段数：").append(sections.size()).append("\n\n");
+
+        for (int i = 0; i < sections.size(); i++) {
+            ChunkStrategy.Chunk chunk = sections.get(i);
+            String title = StringUtils.defaultIfBlank(chunk.getTitle(), "资料 " + (i + 1));
+            String excerpt = StringUtils.abbreviate(
+                    MarkdownUtils.cleanMarks(StringUtils.defaultString(chunk.getContent())), MAX_OUTLINE_EXCERPT);
+            String line = String.format("[%d] %s\n%s\n\n", i, title, excerpt);
+            if (sb.length() + line.length() > MAX_OUTLINE_INPUT) break;
+            sb.append(line);
+        }
+        return sb.toString();
+    }
+
+    private static WikiPageDraft compilePage(String knowledgeName, OutlinePage plan,
+                                             List<ChunkStrategy.Chunk> assigned, Set<String> pageTitles) {
+        String input = buildPageInput(knowledgeName, plan, assigned, pageTitles);
+        String resp = chat(Prompts.get("wiki-page"), input);
+        JSONObject json = parseJson(resp);
+
+        String content = StringUtils.defaultString(json.getString("content")).trim();
+        if (StringUtils.isBlank(content)) throw new IllegalStateException("Empty page content");
+        if (content.length() > MAX_PAGE_CONTENT) {
+            content = StringUtils.abbreviate(content, MAX_PAGE_CONTENT) + "\n\n...";
+        }
+
+        String summary = StringUtils.abbreviate(
+                MarkdownUtils.cleanMarks(StringUtils.defaultString(
+                        StringUtils.defaultIfBlank(json.getString("summary"), plan.summary))),
+                MAX_SUMMARY);
+
+        Set<String> links = new LinkedHashSet<>();
+        collectLinks(links, json.getJSONArray("links"));
+        collectLinksFromContent(links, content);
+        links.remove(plan.title);
+        links.retainAll(pageTitles);
+
+        List<String> keywords = mergeKeywords(
+                TextChunkStrategy.extractKeywords(plan.title + "\n" + summary + "\n" + content),
+                json.getJSONArray("keywords"));
+
+        return new WikiPageDraft(plan.title, summary, content, keywords,
+                new ArrayList<>(links), PAGE_TYPE_PAGE);
+    }
+
+    private static String buildPageInput(String knowledgeName, OutlinePage plan,
+                                         List<ChunkStrategy.Chunk> assigned, Set<String> pageTitles) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("知识库：").append(StringUtils.defaultString(knowledgeName)).append("\n");
+        sb.append("页面标题：").append(plan.title).append("\n");
+        if (StringUtils.isNotBlank(plan.summary)) sb.append("页面摘要：").append(plan.summary).append("\n");
+        sb.append("可引用页面：").append(StringUtils.join(pageTitles, "、")).append("\n\n");
+        sb.append("资料：\n");
+
+        for (ChunkStrategy.Chunk chunk : assigned) {
+            String title = StringUtils.defaultIfBlank(chunk.getTitle(), "资料");
+            String body = chunk.getContent();
+            int remaining = MAX_PAGE_INPUT - sb.length();
+            if (remaining <= 0) throw new IllegalStateException("Page input too long");
+
+            StringBuilder part = new StringBuilder();
+            part.append("【").append(title).append("】\n").append(body).append("\n\n");
+            if (part.length() > remaining) throw new IllegalStateException("Page input too long");
+            sb.append(part);
+        }
+        return sb.toString();
+    }
+
+    private static List<WikiPageDraft> fallbackPages(List<ChunkStrategy.Chunk> sections) {
+        // 资料段不超过页面上限时直接一段一页，保留原标题
+        List<ChunkStrategy.Chunk> chunks = sections.size() <= MAX_PAGES
+                ? sections
+                : new TextChunkStrategy().chunk(joinSectionContents(sections), 1200);
+        if (chunks.isEmpty()) chunks = sections;
+
+        int groupSize = Math.max(1, (int) Math.ceil(chunks.size() / (double) MAX_PAGES));
+        Set<String> usedTitles = new LinkedHashSet<>();
+        List<WikiPageDraft> pages = new ArrayList<>();
+
+        for (int start = 0; start < chunks.size(); start += groupSize) {
+            int end = Math.min(start + groupSize, chunks.size());
+            List<ChunkStrategy.Chunk> group = chunks.subList(start, end);
+
+            String title = StringUtils.defaultIfBlank(group.get(0).getTitle(), "资料 " + (start + 1));
+            title = uniqueTitle(sanitizeTitle(title, "资料 " + (start + 1)), usedTitles);
+
+            StringBuilder content = new StringBuilder();
+            for (ChunkStrategy.Chunk chunk : group) {
+                content.append(chunk.getContent()).append("\n\n");
+            }
+            String text = content.toString().trim();
+            if (text.length() > MAX_FALLBACK_CONTENT) {
+                text = StringUtils.abbreviate(text, MAX_FALLBACK_CONTENT) + "\n\n...";
+            }
+            if (StringUtils.isBlank(text)) continue;
+
+            String summary = StringUtils.abbreviate(MarkdownUtils.cleanMarks(text), 120);
+            List<String> keywords = TextChunkStrategy.extractKeywords(title + "\n" + text);
+            pages.add(new WikiPageDraft(title, summary, text, keywords, new ArrayList<>(),
+                    PAGE_TYPE_PAGE, pages.size() + 1));
+            if (pages.size() >= MAX_PAGES) break;
+        }
+        return pages;
+    }
+
+    /**
+     * 页面资料过多或 LLM 编译失败时，按原文分段生成页面，避免静默丢失资料。
+     */
+    private static List<WikiPageDraft> fallbackPagesFor(OutlinePage plan, List<ChunkStrategy.Chunk> assigned) {
+        List<WikiPageDraft> rawPages = fallbackPages(assigned);
+        if (rawPages.isEmpty()) return rawPages;
+
+        Set<String> usedTitles = new LinkedHashSet<>();
+        List<WikiPageDraft> pages = new ArrayList<>();
+        for (int i = 0; i < rawPages.size(); i++) {
+            WikiPageDraft raw = rawPages.get(i);
+            String base = i == 0 ? plan.title : plan.title + " " + (i + 1);
+            String title = uniqueTitle(sanitizeTitle(base, plan.title), usedTitles);
+            usedTitles.add(title);
+            pages.add(new WikiPageDraft(title, raw.getSummary(), raw.getContent(),
+                    raw.getKeywords(), raw.getLinks(), raw.getPageType()));
+        }
+        return pages;
+    }
+
+    private static String joinSectionContents(List<ChunkStrategy.Chunk> sections) {
+        StringBuilder sb = new StringBuilder();
+        for (ChunkStrategy.Chunk section : sections) {
+            if (sb.length() > 0) sb.append("\n\n");
+            sb.append(section.getContent());
+        }
+        return sb.toString();
+    }
+
+    private static WikiPageDraft buildIndexPage(String knowledgeName, List<WikiPageDraft> pages) {
+        String name = StringUtils.defaultIfBlank(knowledgeName, "知识库");
+        Set<String> titles = new LinkedHashSet<>();
+        List<String[]> entries = new ArrayList<>();
+        for (WikiPageDraft page : pages) {
+            titles.add(page.title);
+            entries.add(new String[]{page.title, page.summary});
+        }
+
+        String content = buildIndexContent(name, entries);
+        String title = buildIndexTitle(name, titles);
+        List<String> keywords = TextChunkStrategy.extractKeywords(name + " 目录 索引 导航");
+        return new WikiPageDraft(title, "知识库目录，共 " + pages.size() + " 个页面",
+                content, keywords, extractLinks(content), PAGE_TYPE_INDEX);
+    }
+
+    private static String buildIndexTitle(String knowledgeName, Collection<String> pageTitles) {
+        Set<String> used = pageTitles == null ? new LinkedHashSet<>() : new LinkedHashSet<>(pageTitles);
+        String name = StringUtils.defaultIfBlank(knowledgeName, "知识库");
+        return uniqueTitle(sanitizeTitle(name + " 目录", "知识库目录"), used);
+    }
+
+    private static String buildIndexContent(String knowledgeName, List<String[]> pages) {
+        String name = StringUtils.defaultIfBlank(knowledgeName, "知识库");
+        StringBuilder content = new StringBuilder();
+        content.append("# ").append(name).append("\n\n");
+        content.append("共 ").append(pages.size()).append(" 个页面。\n\n");
+        content.append("| 页面 | 摘要 |\n");
+        content.append("| --- | --- |\n");
+        for (String[] page : pages) {
+            content.append("| [[").append(page[0].replace("|", "\\|")).append("]] | ")
+                    .append(StringUtils.defaultString(page[1]).replace("|", "\\|"))
+                    .append(" |\n");
+        }
+        return content.toString();
+    }
+
+    private static List<String> extractLinks(String content) {
+        Set<String> links = new LinkedHashSet<>();
+        collectLinksFromContent(links, content == null ? "" : content);
+        return new ArrayList<>(links);
+    }
+
+    private static String chat(String systemPrompt, String userInput) {
+        ChatCompletionCreateParams params = Config.createBuilder(systemPrompt, AibotAgent.defaultAgent())
+                .addUserMessage(userInput)
+                .build();
+        ChatCompletion resp = Config.getClient().chat().completions().create(params);
+        return resp.choices().get(0).message().content().orElse("");
+    }
+
+    private static JSONObject parseJson(String text) {
+        if (StringUtils.isBlank(text)) throw new IllegalStateException("Empty AI response");
+
+        String json = text.trim();
+        int start = json.indexOf('{');
+        int end = json.lastIndexOf('}');
+        if (start < 0 || end <= start) throw new IllegalStateException("Invalid AI response");
+        return JSON.parseObject(json.substring(start, end + 1));
+    }
+
+    private static void collectLinks(Set<String> links, JSONArray arr) {
+        if (arr == null) return;
+        for (Object o : arr) {
+            String link = o == null ? null : StringUtils.trimToNull(o.toString());
+            if (link != null && links.size() < MAX_LINKS) {
+                links.add(StringUtils.abbreviate(link, MAX_LINK_LENGTH));
+            }
+        }
+    }
+
+    private static void collectLinksFromContent(Set<String> links, String content) {
+        String[] found = StringUtils.substringsBetween(content, "[[", "]]");
+        if (found == null) return;
+
+        for (String link : found) {
+            if (links.size() >= MAX_LINKS) break;
+            link = StringUtils.trimToNull(link);
+            if (link != null) links.add(StringUtils.abbreviate(link, MAX_LINK_LENGTH));
+        }
+    }
+
+    private static List<String> mergeKeywords(List<String> base, JSONArray aiKeywords) {
+        Set<String> seen = new HashSet<>();
+        List<String> merged = new ArrayList<>();
+        int length = 0;
+
+        List<String> all = new ArrayList<>(base);
+        if (aiKeywords != null) {
+            for (Object o : aiKeywords) {
+                if (o != null) all.add(o.toString());
+            }
+        }
+        for (String source : all) {
+            String kw = StringUtils.trimToNull(source);
+            if (kw == null || kw.length() < 2 || kw.length() > 30) continue;
+            if (!seen.add(kw.toLowerCase())) continue;
+            if (length + kw.length() + 1 > MAX_KEYWORDS) continue;
+            merged.add(kw);
+            length += kw.length() + 1;
+        }
+        return merged;
+    }
+
+    private static String sanitizeTitle(String title, String def) {
+        String t = StringUtils.defaultIfBlank(title, def)
+                .replace('\n', ' ').replace('\r', ' ').trim();
+        return StringUtils.abbreviate(t, MAX_TITLE);
+    }
+
+    private static String uniqueTitle(String title, Set<String> used) {
+        String base = StringUtils.left(StringUtils.defaultString(title), MAX_TITLE);
+        String t = base;
+        int i = 2;
+        while (used.contains(t)) {
+            t = StringUtils.left(base, MAX_TITLE - 16) + " (" + i + ")";
+            i++;
+        }
+        return t;
+    }
+
+    private static class OutlinePage {
+        private final String title;
+        private final String summary;
+        private final List<Integer> sections;
+
+        private OutlinePage(String title, String summary, List<Integer> sections) {
+            this.title = title;
+            this.summary = summary;
+            this.sections = sections;
+        }
+    }
+
+    public static class WikiPageDraft {
+        private final String title;
+        private final String summary;
+        private final String content;
+        private final List<String> keywords;
+        private final List<String> links;
+        private final String pageType;
+        private int pageIndex;
+
+        private WikiPageDraft(String title, String summary, String content, List<String> keywords,
+                              List<String> links, String pageType) {
+            this.title = title;
+            this.summary = summary;
+            this.content = content;
+            this.keywords = keywords;
+            this.links = links;
+            this.pageType = pageType;
+        }
+
+        private WikiPageDraft(String title, String summary, String content, List<String> keywords,
+                              List<String> links, String pageType, int pageIndex) {
+            this(title, summary, content, keywords, links, pageType);
+            this.pageIndex = pageIndex;
+        }
+
+        public String getTitle() { return title; }
+        public String getSummary() { return summary; }
+        public String getContent() { return content; }
+        public List<String> getKeywords() { return keywords; }
+        public List<String> getLinks() { return links; }
+        public String getPageType() { return pageType; }
+        public int getPageIndex() { return pageIndex; }
+        public void setPageIndex(int pageIndex) { this.pageIndex = pageIndex; }
+    }
+}

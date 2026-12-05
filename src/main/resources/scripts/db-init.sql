@@ -899,16 +899,20 @@ create table if not exists `tag_item` (
   unique index UIX2_tag_item (`BELONG_FIELD`, `RECORD_ID`, `TAG_NAME`)
 )Engine=InnoDB;
 
--- ************ Entity [AibotKnowledgeChunk] DDL ************
-create table if not exists `aibot_knowledge_chunk` (
-  `CHUNK_ID`           char(20) not null,
+-- ************ Entity [AibotWikiPage] DDL ************
+create table if not exists `aibot_wiki_page` (
+  `WIKI_PAGE_ID`       char(20) not null,
   `KNOWLEDGE_ID`       char(20) not null,
-  `CONTENT`            longtext comment '片段内容',
-  `CHUNK_INDEX`        int(11) comment '分片序号',
+  `TITLE`              varchar(200) comment '页面标题',
+  `SUMMARY`            varchar(500) comment '页面摘要',
+  `CONTENT`            longtext comment '页面内容 (Markdown)',
   `KEYWORDS`           varchar(1000) comment '关键词 (逗号分隔)',
-  primary key  (`CHUNK_ID`),
-  index IX0_aibot_knowledge_chunk (`KNOWLEDGE_ID`, `CHUNK_INDEX`),
-  fulltext index FIX1_aibot_knowledge_chunk (`CONTENT`)
+  `PAGE_TYPE`          varchar(20) comment '页面类型 (INDEX/PAGE)',
+  `PAGE_INDEX`         int(11) comment '排序',
+  `LINKS`              varchar(1000) comment '相关页面标题 (JSON)',
+  primary key  (`WIKI_PAGE_ID`),
+  index IX0_aibot_wiki_page (`KNOWLEDGE_ID`, `PAGE_TYPE`, `PAGE_INDEX`),
+  index IX1_aibot_wiki_page (`KNOWLEDGE_ID`, `TITLE`)
 )Engine=InnoDB;
 
 -- ************ Entity [AibotConfig] DDL ************
