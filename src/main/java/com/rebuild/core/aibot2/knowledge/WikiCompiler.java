@@ -23,7 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -79,14 +78,21 @@ public class WikiCompiler {
             return new ArrayList<>();
         }
 
-        int pageIndex = 1;
+        // 链接以全部页面为准，避免分批后跨批链接被丢弃
+        Set<String> pageTitles = new LinkedHashSet<>();
+        for (WikiPageDraft page : pages) pageTitles.add(page.getTitle());
         for (WikiPageDraft page : pages) {
-            page.setPageIndex(pageIndex++);
+            page.getLinks().remove(page.getTitle());
+            page.getLinks().retainAll(pageTitles);
         }
 
-        List<WikiPageDraft> all = new ArrayList<>();
-        all.add(buildIndexPage(knowledgeName, pages));
+        List<WikiPageDraft> all = new ArrayList<>(buildIndexPages(knowledgeName, pages, usedTitles));
         all.addAll(pages);
+
+        int pageIndex = 1;
+        for (WikiPageDraft page : all) {
+            page.setPageIndex(pageIndex++);
+        }
         return all;
     }
 
@@ -142,7 +148,6 @@ public class WikiCompiler {
         int consecutiveFailures = 0;
         for (int i = 0; i < outline.size(); i++) {
             OutlinePage op = outline.get(i);
-            int pageIndex = pages.size() + 1;
             List<ChunkStrategy.Chunk> assigned = new ArrayList<>();
             for (Integer idx : op.sections) {
                 if (idx >= 0 && idx < sections.size()) assigned.add(sections.get(idx));
@@ -155,16 +160,26 @@ public class WikiCompiler {
                 continue;
             }
 
+            int fit = fitSectionCount(knowledgeName, op.title, op.summary, assigned, pageTitles);
+            List<ChunkStrategy.Chunk> head = new ArrayList<>(assigned.subList(0, fit));
+            List<ChunkStrategy.Chunk> tail = fit < assigned.size()
+                    ? new ArrayList<>(assigned.subList(fit, assigned.size())) : new ArrayList<>();
+
             try {
-                WikiPageDraft page = compilePage(knowledgeName, op, assigned, pageTitles);
-                page.setPageIndex(pageIndex);
-                pages.add(page);
+                pages.add(compilePage(knowledgeName, op, head, pageTitles));
                 consecutiveFailures = 0;
             } catch (Exception ex) {
                 consecutiveFailures++;
                 log.warn("Wiki page compile failed ({}), fallback : {}", op.title,
                         CommonsUtils.getRootMessage(ex));
-                pages.addAll(fallbackPagesFor(op, assigned, usedTitles));
+                pages.addAll(fallbackPagesFor(op, head, usedTitles));
+            }
+
+            // 单页请求放不下的剩余资料直接按原文分页，不再占用一次 AI 请求
+            if (!tail.isEmpty()) {
+                log.warn("Wiki page input overflow, fallback to raw pages : {} (sections={})",
+                        op.title, tail.size());
+                pages.addAll(fallbackPagesFor(op, tail, usedTitles));
             }
         }
 
@@ -263,7 +278,6 @@ public class WikiCompiler {
         collectLinks(links, json.getJSONArray("links"));
         collectLinksFromContent(links, content);
         links.remove(plan.title);
-        links.retainAll(pageTitles);
 
         List<String> keywords = mergeKeywords(
                 TextChunkStrategy.extractKeywords(plan.title + "\n" + summary + "\n" + content),
@@ -275,25 +289,44 @@ public class WikiCompiler {
 
     private static String buildPageInput(String knowledgeName, OutlinePage plan,
                                          List<ChunkStrategy.Chunk> assigned, Set<String> pageTitles) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("知识库：").append(StringUtils.defaultString(knowledgeName)).append("\n");
-        sb.append("页面标题：").append(plan.title).append("\n");
-        if (StringUtils.isNotBlank(plan.summary)) sb.append("页面摘要：").append(plan.summary).append("\n");
-        sb.append("可引用页面：").append(StringUtils.join(pageTitles, "、")).append("\n\n");
-        sb.append("资料：\n");
-
+        StringBuilder sb = new StringBuilder(
+                buildPageHeader(knowledgeName, plan.title, plan.summary, pageTitles));
         for (ChunkStrategy.Chunk chunk : assigned) {
-            String title = StringUtils.defaultIfBlank(chunk.getTitle(), "资料");
-            String body = chunk.getContent();
-            int remaining = MAX_PAGE_INPUT - sb.length();
-            if (remaining <= 0) throw new IllegalStateException("Page input too long");
-
-            StringBuilder part = new StringBuilder();
-            part.append("【").append(title).append("】\n").append(body).append("\n\n");
-            if (part.length() > remaining) throw new IllegalStateException("Page input too long");
-            sb.append(part);
+            sb.append(buildSectionPart(chunk));
         }
         return sb.toString();
+    }
+
+    /**
+     * 单页请求最多容纳几个资料段，超出的部分转原文分页。
+     */
+    private static int fitSectionCount(String knowledgeName, String title, String summary,
+                                       List<ChunkStrategy.Chunk> sections, Set<String> pageTitles) {
+        int remaining = MAX_PAGE_INPUT - buildPageHeader(knowledgeName, title, summary, pageTitles).length();
+        int count = 0;
+        for (ChunkStrategy.Chunk section : sections) {
+            int partLength = buildSectionPart(section).length();
+            if (count > 0 && partLength > remaining) break;
+            remaining -= partLength;
+            count++;
+        }
+        return Math.max(1, count);
+    }
+
+    private static String buildPageHeader(String knowledgeName, String title, String summary,
+                                          Set<String> pageTitles) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("知识库：").append(StringUtils.defaultString(knowledgeName)).append("\n");
+        sb.append("页面标题：").append(title).append("\n");
+        if (StringUtils.isNotBlank(summary)) sb.append("页面摘要：").append(summary).append("\n");
+        sb.append("可引用页面：").append(StringUtils.join(pageTitles, "、")).append("\n\n");
+        sb.append("资料：\n");
+        return sb.toString();
+    }
+
+    private static String buildSectionPart(ChunkStrategy.Chunk chunk) {
+        String title = StringUtils.defaultIfBlank(chunk.getTitle(), "资料");
+        return "【" + title + "】\n" + StringUtils.defaultString(chunk.getContent()) + "\n\n";
     }
 
     private static List<WikiPageDraft> fallbackPages(List<ChunkStrategy.Chunk> sections,
@@ -356,41 +389,51 @@ public class WikiCompiler {
         return pages;
     }
 
-    private static WikiPageDraft buildIndexPage(String knowledgeName, List<WikiPageDraft> pages) {
+    /**
+     * 目录页按读取上限分页，只列页面标题，避免页数多时目录被截断。
+     */
+    private static List<WikiPageDraft> buildIndexPages(String knowledgeName, List<WikiPageDraft> pages,
+                                                       Set<String> usedTitles) {
         String name = StringUtils.defaultIfBlank(knowledgeName, "知识库");
-        Set<String> titles = new LinkedHashSet<>();
-        List<String[]> entries = new ArrayList<>();
+        List<WikiPageDraft> indexes = new ArrayList<>();
+        StringBuilder rows = new StringBuilder();
+
         for (WikiPageDraft page : pages) {
-            titles.add(page.title);
-            entries.add(new String[]{page.title, page.summary});
+            String row = indexRow(page.title);
+            int pageNo = indexes.size() + 1;
+            int headerLength = buildIndexHeader(name, pages.size(), pageNo).length();
+            if (rows.length() > 0 && headerLength + rows.length() + row.length() > MAX_PAGE_CONTENT) {
+                indexes.add(createIndexPage(name, pages.size(), pageNo, rows.toString(), usedTitles));
+                rows.setLength(0);
+            }
+            rows.append(row);
         }
 
-        String content = buildIndexContent(name, entries);
-        String title = buildIndexTitle(name, titles);
+        indexes.add(createIndexPage(name, pages.size(), indexes.size() + 1, rows.toString(), usedTitles));
+        return indexes;
+    }
+
+    private static WikiPageDraft createIndexPage(String name, int totalPages, int pageNo,
+                                                 String rows, Set<String> usedTitles) {
+        String title = pageNo == 1 ? name + " 目录" : name + " 目录（" + pageNo + "）";
+        title = uniqueTitle(sanitizeTitle(title, "知识库目录"), usedTitles);
+        usedTitles.add(title);
+
+        String content = buildIndexHeader(name, totalPages, pageNo) + rows;
         List<String> keywords = TextChunkStrategy.extractKeywords(name + " 目录 索引 导航");
-        return new WikiPageDraft(title, "知识库目录，共 " + pages.size() + " 个页面",
+        return new WikiPageDraft(title,
+                "知识库目录，共 " + totalPages + " 个页面（第 " + pageNo + " 页）",
                 content, keywords, extractLinks(content), PAGE_TYPE_INDEX);
     }
 
-    private static String buildIndexTitle(String knowledgeName, Collection<String> pageTitles) {
-        Set<String> used = pageTitles == null ? new LinkedHashSet<>() : new LinkedHashSet<>(pageTitles);
-        String name = StringUtils.defaultIfBlank(knowledgeName, "知识库");
-        return uniqueTitle(sanitizeTitle(name + " 目录", "知识库目录"), used);
+    private static String buildIndexHeader(String name, int totalPages, int pageNo) {
+        return "# " + name + "\n\n"
+                + "共 " + totalPages + " 个页面（第 " + pageNo + " 页）。\n\n"
+                + "| 页面 |\n| --- |\n";
     }
 
-    private static String buildIndexContent(String knowledgeName, List<String[]> pages) {
-        String name = StringUtils.defaultIfBlank(knowledgeName, "知识库");
-        StringBuilder content = new StringBuilder();
-        content.append("# ").append(name).append("\n\n");
-        content.append("共 ").append(pages.size()).append(" 个页面。\n\n");
-        content.append("| 页面 | 摘要 |\n");
-        content.append("| --- | --- |\n");
-        for (String[] page : pages) {
-            content.append("| [[").append(page[0].replace("|", "\\|")).append("]] | ")
-                    .append(StringUtils.defaultString(page[1]).replace("|", "\\|"))
-                    .append(" |\n");
-        }
-        return content.toString();
+    private static String indexRow(String title) {
+        return "| [[" + title.replace("|", "\\|") + "]] |\n";
     }
 
     private static List<String> extractLinks(String content) {
@@ -506,12 +549,6 @@ public class WikiCompiler {
             this.keywords = keywords;
             this.links = links;
             this.pageType = pageType;
-        }
-
-        private WikiPageDraft(String title, String summary, String content, List<String> keywords,
-                              List<String> links, String pageType, int pageIndex) {
-            this(title, summary, content, keywords, links, pageType);
-            this.pageIndex = pageIndex;
         }
 
         public String getTitle() { return title; }

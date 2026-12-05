@@ -287,27 +287,15 @@ public class KnowledgeBuilder {
                 return new TableChunkStrategy();
             case SOURCE_TEXT:
             case SOURCE_URL:
-                return isMarkdownContent(content) ? new MarkdownChunkStrategy() : new TextChunkStrategy();
+                return MarkdownChunkStrategy.isMarkdown(content)
+                        ? new MarkdownChunkStrategy() : new TextChunkStrategy();
             case SOURCE_FILE:
-                if (isMarkdownContent(content)) return new MarkdownChunkStrategy();
-                if (isTableContent(content)) return new TableChunkStrategy();
+                if (MarkdownChunkStrategy.isMarkdown(content)) return new MarkdownChunkStrategy();
+                if (MarkdownChunkStrategy.isTable(content)) return new TableChunkStrategy();
                 return new TextChunkStrategy();
             default:
                 return new TextChunkStrategy();
         }
-    }
-
-    private static boolean isMarkdownContent(String content) {
-        for (String mark : new String[]{"## ", "### ", "#### "}) {
-            if (content.startsWith(mark) || content.contains("\n" + mark)) return true;
-        }
-        return false;
-    }
-
-    private static boolean isTableContent(String content) {
-        String text = content.trim();
-        return text.startsWith("|")
-                && (text.contains("|---") || text.contains("| ---"));
     }
 
     /**

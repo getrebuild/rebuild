@@ -48,7 +48,7 @@ public class MarkdownChunkStrategy implements ChunkStrategy {
 
             if (section.length() > maxChunkSize) {
                 String body = stripTitle(section);
-                if (isTableSection(body)) {
+                if (isTable(body)) {
                     // 节内是表格（如 Excel 单表），按行切分并重复表头
                     List<Chunk> subChunks = new TableChunkStrategy().chunk(body, maxChunkSize);
                     for (int i = 0; i < subChunks.size(); i++) {
@@ -99,10 +99,18 @@ public class MarkdownChunkStrategy implements ChunkStrategy {
     }
 
     /**
+     * 内容是否为带标题的 Markdown。
+     */
+    static boolean isMarkdown(String content) {
+        return StringUtils.isNotBlank(content) && HEADING.matcher(content).find();
+    }
+
+    /**
      * 正文是否为 Markdown 表格（首行是表头）
      */
-    private static boolean isTableSection(String body) {
-        String text = body.trim();
+    static boolean isTable(String content) {
+        if (StringUtils.isBlank(content)) return false;
+        String text = content.trim();
         return text.startsWith("|")
                 && (text.contains("|---") || text.contains("| ---"));
     }

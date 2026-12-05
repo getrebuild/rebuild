@@ -312,8 +312,8 @@ class DlgKbEdit extends RbModalHandler {
       description: $(this._$desc).val(),
       sourceType: sourceType,
       sourceConfig: sourceConfig,
-      wikiStatus: item.wikiStatus || 'NONE',
-      pageCount: item.pageCount || 0,
+      wikiStatus: needBuild ? 'NONE' : item.wikiStatus || 'NONE',
+      pageCount: needBuild ? 0 : item.pageCount || 0,
     }
     const data = {
       name: name,

@@ -148,6 +148,7 @@ class OfficeMarkdownConverter {
             List<String> cells = tableCells(rows.get(i));
             if (cells.isEmpty()) continue;
             while (cells.size() < heads.size()) cells.add("");
+            if (cells.size() > heads.size()) cells = cells.subList(0, heads.size());
             md.append("| ").append(String.join(" | ", cells)).append(" |\n");
         }
         md.append("\n");

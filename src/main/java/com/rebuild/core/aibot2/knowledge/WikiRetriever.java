@@ -38,7 +38,7 @@ import java.util.Set;
 public class WikiRetriever {
 
     private static final int DEFAULT_TOP_K = 4;
-    private static final int MAX_PAGE_CONTENT = 3000;
+    private static final int MAX_PREVIEW_LENGTH = 3000;
     private static final int MAX_TOTAL_CONTENT = 8000;
     private static final int MIN_QUERY_LENGTH = 2;
     private static final int MAX_KEYWORDS = 8;
@@ -348,19 +348,13 @@ public class WikiRetriever {
         for (WikiPageResult page : pages) {
             String content = page.getContent();
             int contentLen = content != null ? content.length() : 0;
-            if (contentLen > MAX_PAGE_CONTENT) {
-                content = content.substring(0, MAX_PAGE_CONTENT) + "...";
+            if (contentLen > MAX_PREVIEW_LENGTH) {
+                content = content.substring(0, MAX_PREVIEW_LENGTH) + "...";
                 page.setContent(content);
                 contentLen = content.length();
             }
 
-            if (totalLen + contentLen > MAX_TOTAL_CONTENT) {
-                if (result.isEmpty() && contentLen > 200) {
-                    page.setContent(content.substring(0, Math.min(MAX_TOTAL_CONTENT, contentLen)) + "...");
-                    result.add(page);
-                }
-                break;
-            }
+            if (totalLen + contentLen > MAX_TOTAL_CONTENT) break;
             totalLen += contentLen;
             result.add(page);
         }
