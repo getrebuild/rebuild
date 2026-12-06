@@ -20,6 +20,7 @@ import com.rebuild.core.Application;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.i18n.Language;
+import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -27,8 +28,11 @@ import org.apache.tika.Tika;
 import org.springframework.util.Assert;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 import static com.rebuild.core.privileges.bizz.ZeroEntry.AllowUseAiBot;
 
@@ -39,9 +43,13 @@ import static com.rebuild.core.privileges.bizz.ZeroEntry.AllowUseAiBot;
 @Slf4j
 public class Config {
 
-    private static OpenAIClient CLIENT;
+    private static final Object CLIENT_LOCK = new Object();
 
-    private static final Map<String, OpenAIClient> OWN_CLIENTS = new ConcurrentHashMap<>();
+    private static final int MAX_OWN_CLIENTS = 32;
+
+    private static volatile OpenAIClient CLIENT;
+
+    private static final Map<String, OpenAIClient> OWN_CLIENTS = new LinkedHashMap<>();
 
     private static volatile String SYSTEM_PROMPT_CACHE;
 
@@ -67,19 +75,41 @@ public class Config {
     public static OpenAIClient getClient(boolean reset) {
         if (reset) resetClients();
 
-        if (CLIENT != null) return CLIENT;
-
-        CLIENT = createClient(getServerUrl(null), getSecret());
-        return CLIENT;
+        synchronized (CLIENT_LOCK) {
+            if (CLIENT == null) {
+                CLIENT = createClient(getServerUrl(null), getSecret());
+            }
+            return CLIENT;
+        }
     }
 
     public static void resetClients() {
-        if (CLIENT != null) {
-            CLIENT.close();
-            CLIENT = null;
+        List<OpenAIClient> clients = new ArrayList<>();
+        synchronized (CLIENT_LOCK) {
+            if (CLIENT != null) {
+                clients.add(CLIENT);
+                CLIENT = null;
+            }
+            clients.addAll(OWN_CLIENTS.values());
+            OWN_CLIENTS.clear();
         }
-        for (OpenAIClient c : OWN_CLIENTS.values()) c.close();
-        OWN_CLIENTS.clear();
+        clients.forEach(Config::closeLater);
+    }
+
+    /**
+     * 延迟关闭，避免中断仍在处理的请求
+     *
+     * @param client
+     */
+    private static void closeLater(OpenAIClient client) {
+        if (client == null) return;
+        TaskExecutors.schedule(() -> {
+            try {
+                client.close();
+            } catch (Exception ex) {
+                log.warn("Failed to close AI client", ex);
+            }
+        }, 10 * 60 * 1000);
     }
 
     /**
@@ -91,7 +121,24 @@ public class Config {
         Assert.notNull(baseUrl, "[baseUrl] is not set");
         Assert.notNull(apiKey, "[apiKey] is not set");
 
-        return OWN_CLIENTS.computeIfAbsent(baseUrl + "|" + apiKey, k -> createClient(baseUrl, apiKey));
+        String key = baseUrl + "|" + apiKey;
+        synchronized (CLIENT_LOCK) {
+            OpenAIClient client = OWN_CLIENTS.get(key);
+            if (client != null) return client;
+
+            if (OWN_CLIENTS.size() >= MAX_OWN_CLIENTS) {
+                Iterator<Map.Entry<String, OpenAIClient>> it = OWN_CLIENTS.entrySet().iterator();
+                if (it.hasNext()) {
+                    OpenAIClient eldest = it.next().getValue();
+                    it.remove();
+                    closeLater(eldest);
+                }
+            }
+
+            client = createClient(baseUrl, apiKey);
+            OWN_CLIENTS.put(key, client);
+            return client;
+        }
     }
 
     /**
@@ -212,7 +259,10 @@ public class Config {
      * @return
      */
     public static String getServerUrl(String path) {
-        String url = RebuildConfiguration.get(ConfigurationItem.AibotDSUrl);
+        String url = StringUtils.trimToNull(RebuildConfiguration.get(ConfigurationItem.AibotDSUrl));
+        if (url == null) {
+            throw new AiBotException(Language.L("请先配置 Rex AI 服务地址"));
+        }
         if (!url.endsWith("/")) url += "/";
         if (path == null) return url;
 

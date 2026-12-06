@@ -82,16 +82,24 @@ public class AiBot2AdminController extends BaseController {
     public RespBody postIntegrationAibot(@RequestBody JSONObject data) {
         if (data.getBooleanValue("__clear__")) {
             ConfigurationController.clearConfigurationByPrefix("Aibot");
+            Config.resetClients();
             return RespBody.ok();
         }
 
+        // 仅允许写 Aibot 前缀配置项，避免借本接口修改任意系统配置
+        JSONObject aibotData = new JSONObject(true);
+        for (Map.Entry<String, Object> e : data.entrySet()) {
+            if (e.getKey().startsWith("Aibot")) aibotData.put(e.getKey(), e.getValue());
+        }
+
         // API 相关配置（地址、秘钥、模型）有变更时，保存前测试连通性
-        String error = testApiConnectivity(data);
+        String error = testApiConnectivity(aibotData);
         if (error != null) return RespBody.error(error);
 
-        ConfigurationController.setValues(data);
+        ConfigurationController.setValues(aibotData);
         Application.getBean(RebuildWebConfigurer.class).init();
-        Config.getClient(true);
+        Config.resetClients();
+        if (Config.availableAiBot()) Config.getClient();
         return RespBody.ok();
     }
 
@@ -225,10 +233,14 @@ public class AiBot2AdminController extends BaseController {
             }
         }
 
+        // 只提供了新的服务地址时必须同时提供秘钥，不能把已存密钥发往新地址
+        if (StringUtils.isBlank(apiKey) && StringUtils.isNotBlank(baseUrl)) {
+            return RespBody.error(Language.L("修改服务地址后请重新填写秘钥"));
+        }
+
         OpenAIClient client;
         if (StringUtils.isNotBlank(baseUrl) || StringUtils.isNotBlank(apiKey)) {
             if (StringUtils.isBlank(baseUrl)) baseUrl = Config.getServerUrl(null);
-            if (StringUtils.isBlank(apiKey)) apiKey = Config.getSecret();
             client = Config.getClient(baseUrl, apiKey);
         } else {
             client = Config.getClient();

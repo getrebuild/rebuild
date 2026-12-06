@@ -12,6 +12,7 @@ import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
@@ -22,6 +23,7 @@ import com.rebuild.core.service.approval.ApprovalState;
 import com.rebuild.core.service.approval.ApprovalStatus;
 import com.rebuild.core.service.approval.FlowDefinition;
 import com.rebuild.core.service.approval.RobotApprovalManager;
+import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +37,7 @@ import java.util.List;
  * @since 2026/7/25
  */
 @Slf4j
-public class ApproveRecord implements Tool {
+public class ApproveRecord implements Tool, ConfirmableTool {
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -47,7 +49,41 @@ public class ApproveRecord implements Tool {
             throw new KnownToolException("操作类型 (action) 不能为空，可选: submit, approve, reject, cancel, revoke, state");
         }
 
-        switch (action.toLowerCase()) {
+        String actionLower = action.toLowerCase();
+        if (!isValidAction(actionLower)) {
+            throw new KnownToolException("不支持的操作类型 (action): " + action
+                    + "，可选: submit, approve, reject, cancel, revoke, state");
+        }
+
+        ID user = UserContextHolder.getUser();
+        if (user == null || !Application.getPrivilegesManager().allowRead(user, record)) {
+            throw new KnownToolException("无权访问该记录");
+        }
+
+        // 写操作先给出改动清单，用户确认后才执行；state 为只读直接执行
+        if (!"state".equals(actionLower) && !args.getBooleanValue("confirmed")) {
+            JSONObject changes = new JSONObject(true);
+            changes.put("操作", actionLabel(actionLower));
+            changes.put("记录", FieldValueHelper.getLabelNotry(record));
+            if ("submit".equals(actionLower) && StringUtils.isNotBlank(args.getString("approvalId"))) {
+                changes.put("审批流程", args.getString("approvalId"));
+            }
+            if ("approve".equals(actionLower) || "reject".equals(actionLower)) {
+                if (StringUtils.isNotBlank(args.getString("remark"))) {
+                    changes.put("备注", args.getString("remark"));
+                }
+                if ("reject".equals(actionLower) && StringUtils.isNotBlank(args.getString("rejectNode"))) {
+                    changes.put("驳回节点", args.getString("rejectNode"));
+                }
+            }
+            return JSONUtils.toJSONObject(
+                    new String[]{"status", "needConfirm", "changes", "message"},
+                    new Object[]{"ok", true, changes,
+                            "本次操作尚未执行。请将改动清单转述给用户并征求确认，"
+                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行"});
+        }
+
+        switch (actionLower) {
             case "submit":
                 return doSubmit(record, args);
             case "approve":
@@ -62,6 +98,37 @@ public class ApproveRecord implements Tool {
                 return doGetState(record);
             default:
                 throw new KnownToolException("不支持的操作类型 (action): " + action + "，可选: submit, approve, reject, cancel, revoke, state");
+        }
+    }
+
+    private static boolean isValidAction(String action) {
+        switch (action) {
+            case "submit":
+            case "approve":
+            case "reject":
+            case "cancel":
+            case "revoke":
+            case "state":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private static String actionLabel(String action) {
+        switch (action) {
+            case "submit":
+                return "提交审批";
+            case "approve":
+                return "同意";
+            case "reject":
+                return "驳回";
+            case "cancel":
+                return "撤回审批";
+            case "revoke":
+                return "撤销审批";
+            default:
+                return action;
         }
     }
 

@@ -177,8 +177,10 @@ public class AiBot2Controller extends BaseController {
         boolean useDefault;
         ID chatid = getOwnedChatId(req);
         if (chatid != null) {
-            agent = ChatManager.getChat(chatid).getAgent();
-            ID agentId = agent.getAgentId();
+            Chat chat = ChatManager.getChat(chatid);
+            agent = chat.getAgent();
+            // 以库中绑定的智能体 ID 判断，避免禁用后回退默认智能体导致拦截失效
+            ID agentId = chat.getBoundAgentId();
             useDefault = agentId == null;
             // 会话所用智能体已被禁用、取消共享或删除
             if (!useDefault && !AibotConfigManager.instance.isAgentAvailable(agentId, user)) {

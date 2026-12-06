@@ -1232,7 +1232,7 @@ class ChatMessage extends React.Component {
   }
 
   renderSystem() {
-    console.log('TODO renderSystem?', this.state.content)
+    return null
   }
 
   renderError() {

@@ -35,7 +35,6 @@ const FixMd = {
 
   fix(md) {
     if (!md) return md
-    const origin = md
     md = FixMd.normalizeFences(md)
 
     const out = []
@@ -45,7 +44,6 @@ const FixMd = {
     }
     md = out.join('\n')
 
-    if (md !== origin) $setTimeout(() => console.log('\n==== Origin ====\n', origin, '\n==== Fixed ====\n', md), 1000, 'FixMd-log')
     return md
   },
 
@@ -55,7 +53,9 @@ const FixMd = {
   },
 
   fenceLang(tail) {
-    const t = String(tail || '').replace(/^[ \t]+/, '').toLowerCase()
+    const t = String(tail || '')
+      .replace(/^[ \t]+/, '')
+      .toLowerCase()
     for (const lang of FixMd.FENCE_LANG_ARR) {
       if (t.startsWith(lang)) return lang
     }

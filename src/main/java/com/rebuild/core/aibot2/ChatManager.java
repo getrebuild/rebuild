@@ -107,7 +107,7 @@ public abstract class ChatManager {
             chat = new Chat(chatid);
             Application.getCommonsCache().putx(ckey, chat);
         } else {
-            ID agentId = chat.getAgent().getAgentId();
+            ID agentId = chat.getBoundAgentId();
             if (agentId != null) {
                 AibotAgent agent = AgentDefs.getAgentQuietly(agentId);
                 chat.refreshAgent(agent != null ? agent : AibotAgent.defaultAgent());
@@ -226,6 +226,12 @@ public abstract class ChatManager {
         } else {
             // 会话已绑定的智能体优先，忽略本次 agent
             chat = getChat(chatid);
+
+            // 绑定智能体已被禁用/删除时不再静默回退默认智能体
+            ID boundAgentId = chat.getBoundAgentId();
+            if (boundAgentId != null && AgentDefs.getAgentQuietly(boundAgentId) == null) {
+                throw new AiBotException(Language.L("智能体已禁用，不能继续对话"));
+            }
 
             String modelConfigError = getModelConfigError(chat.getAgent());
             if (modelConfigError != null) throw new AiBotException(modelConfigError);

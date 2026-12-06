@@ -23,9 +23,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.io.ObjectInputStream;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 import static com.rebuild.core.aibot2.ChatExecutor.toolCallsText;
 import static com.rebuild.core.aibot2.Message.ROLE_AI;
@@ -46,9 +49,13 @@ public class Chat implements Serializable {
     @Getter
     private volatile AibotAgent agent;
     @Getter
-    private List<Message> messages = new ArrayList<>();
+    private List<Message> messages = new CopyOnWriteArrayList<>();
     @Getter
     private long tokenUsage;
+
+    // 会话绑定的智能体（即使智能体已被禁用/删除也保留原 ID）
+    private ID boundAgentId;
+    private boolean boundAgentIdLoaded;
 
     private transient ChatLogger chatLogger;
     private transient volatile boolean running;
@@ -88,6 +95,20 @@ public class Chat implements Serializable {
      */
     public synchronized void refreshAgent(AibotAgent agent) {
         if (agent != null) this.agent = agent;
+    }
+
+    /**
+     * 会话绑定的智能体 ID（即便智能体已禁用/删除，也保留库中绑定的原 ID）
+     *
+     * @return
+     */
+    public ID getBoundAgentId() {
+        if (!boundAgentIdLoaded) {
+            Object a = QueryHelper.queryFieldValue(getChatid(), "agentId");
+            boundAgentId = a == null ? null : (ID) a;
+            boundAgentIdLoaded = true;
+        }
+        return boundAgentId;
     }
 
     /**
@@ -226,10 +247,19 @@ public class Chat implements Serializable {
         String truncatedMark = memoryRounds != null ? buildTruncatedMark(memoryRounds) : null;
 
         ChatCompletionCreateParams.Builder builder = Config.createBuilder(systemPrompt, agent);
-        for (Message m : reqMessages) {
+        for (int i = 0; i < reqMessages.size(); i++) {
+            Message m = reqMessages.get(i);
             String content = m.getContent();
             boolean isUser = ROLE_USER.equals(m.getRole());
             if (isUser) {
+                // 旧轮次不再重复注入附件向量，仅当前轮携带，避免上下文持续膨胀
+                if (userMessage != null && i < reqMessages.size() - 1
+                        && m.getUserReqJson() instanceof JSONObject) {
+                    JSONObject reqJson = (JSONObject) m.getUserReqJson();
+                    if (reqJson.containsKey("attach")) {
+                        content = StringUtils.defaultIfBlank(reqJson.getString("content"), "（此前引用的数据已省略）");
+                    }
+                }
                 // 空内容消息（如仅附件或技能触发）发送给 AI 时需兑底文案，避免部分 AI 端拒绝空消息
                 content = StringUtils.defaultIfBlank(content, "请开始");
             } else if (ROLE_AI.equals(m.getRole())) {
@@ -430,11 +460,27 @@ public class Chat implements Serializable {
     }
 
     /**
+     * 兼容旧缓存：反序列化时确保消息集合为并发安全实现
+     *
+     * @param in
+     */
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        if (messages == null) {
+            messages = new CopyOnWriteArrayList<>();
+        } else if (!(messages instanceof CopyOnWriteArrayList)) {
+            messages = new CopyOnWriteArrayList<>(messages);
+        }
+    }
+
+    /**
      * 恢复会话内容
      */
     protected void restoreIfNeed() {
+        Object a = QueryHelper.queryFieldValue(getChatid(), "agentId");
+        this.boundAgentId = a == null ? null : (ID) a;
+        this.boundAgentIdLoaded = true;
         if (this.agent == null) {
-            Object a = QueryHelper.queryFieldValue(getChatid(), "agentId");
             AibotAgent agent = a == null ? null : AgentDefs.getAgentQuietly((ID) a);
             if (agent != null) this.agent = agent;
         }
@@ -455,7 +501,7 @@ public class Chat implements Serializable {
 
             if (ROLE_USER.equals(role)) {
                 ChatRequest chatRequest = new ChatRequest(msgJson, getChatid());
-                content = chatRequest.getUserContent(true);
+                content = chatRequest.getUserContent(false);
 
                 messages.add(new Message(role, content, null, null, getChatid(), msgJson));
             } else if (ROLE_AI.equals(role)) {
