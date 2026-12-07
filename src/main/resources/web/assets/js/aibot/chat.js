@@ -1014,7 +1014,7 @@ class ChatMessage extends React.Component {
       <div className="msg-images">
         {images.map((image, idx) => {
           const imageUrl = `${rb.baseUrl}/filex/img/${image.key}`
-          const thumbUrl = `${imageUrl}${image.key.includes('?') ? '&' : '?'}imageView2/2/w/400/interlace/1/q/90`
+          const thumbUrl = `${imageUrl}${image.key.includes('?') ? '&' : '?'}imageView2/2/w/1000/interlace/1/q/90`
           return (
             <a
               className="msg-image"
@@ -1987,4 +1987,3 @@ class RecordSelectorModal2 extends RecordSelectorModal {
     )
   }
 }
-

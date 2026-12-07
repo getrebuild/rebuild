@@ -5405,7 +5405,6 @@ pre.unstyle {
 
 .rb-top-header .rb-navbar-header .navbar-brand {
   background-size: 155px auto;
-  background-size: auto 28px;
   padding-right: 0;
 }
 
@@ -6233,6 +6232,16 @@ div.formula-code {
   }
   .rb-content {
     margin-left: 200px;
+  }
+  .rb-wrapper:not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header {
+    width: 200px;
+  }
+  .rb-wrapper:not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header .navbar-brand {
+    width: 150px;
+    background-size: 130px auto;
+  }
+  .rb-wrapper:not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar {
+    padding: 0 10px;
   }
 }
 

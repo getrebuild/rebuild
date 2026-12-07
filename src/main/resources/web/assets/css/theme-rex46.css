@@ -250,22 +250,6 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .search-input-gs::placeho
   }
 }
 
-/* 侧栏在此断点收窄为 200px，品牌区同步收窄 */
-@media (min-width: 768px) and (max-width: 1464px) {
-  html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left):not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header {
-    width: 200px;
-  }
-
-  html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left):not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header .navbar-brand {
-    width: 150px;
-    background-position: 16px center;
-  }
-
-  html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left):not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar {
-    padding: 0 10px;
-  }
-}
-
 /* ===== 4. 左侧导航 ===== */
 
 html:not(.theme-dark2) body .rb-wrapper .rb-left-sidebar {
