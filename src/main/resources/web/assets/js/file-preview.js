@@ -94,7 +94,7 @@ class RbPreview extends React.Component {
                   <i className="mdi mdi-file-document-edit fs-17" />
                 </a>
               )}
-              {rb.fileSharable && rb.currentUser && (
+              {rb.fileSharable && rb.currentUser && !this.props.noShare && (
                 <a onClick={this.share} className="J_shareFile" title={$L('分享')}>
                   <i className="zmdi zmdi-share fs-17" />
                 </a>
@@ -461,8 +461,9 @@ class RbPreview extends React.Component {
    * @param {*} urls string or array of URL
    * @param {*} index
    * @param {*} id
+   * @param {*} noShare 不显示分享按钮
    */
-  static create(urls, index, id) {
+  static create(urls, index, id, noShare) {
     // DOM 节点 = 富内容全屏（不跨窗口，节点属于当前文档）
     if (urls && urls.jquery) {
       renderRbcomp(<RbPreview richContent={urls} />)
@@ -471,13 +472,13 @@ class RbPreview extends React.Component {
 
     // v4.4.2 使用父级窗口
     if (window.top !== window.self && parent && parent.RbPreview) {
-      parent.RbPreview.create(urls, index, id)
+      parent.RbPreview.create(urls, index, id, noShare)
       return
     }
 
     if (!urls) return
     if (typeof urls === 'string') urls = [urls]
-    renderRbcomp(<RbPreview urls={urls} currentIndex={index || 0} id={id} />)
+    renderRbcomp(<RbPreview urls={urls} currentIndex={index || 0} id={id} noShare={noShare} />)
   }
 }
 

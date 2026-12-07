@@ -1043,6 +1043,8 @@ class ChatMessage extends React.Component {
                 RbPreview.create(
                   images.map((item) => item.key),
                   idx,
+                  null,
+                  true, // noShare
                 )
               }}>
               <img src={thumbUrl} alt={image.name || $L('图片')} />
