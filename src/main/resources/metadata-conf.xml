@@ -690,7 +690,7 @@
         <field name="shareTo" type="string" max-length="4001" default-value="SELF" description="共享给谁 (ALL/SELF/$MemberID)"/>
     </entity>
 
-    <entity name="AibotWikiPage" type-code="092" name-field="title" description="AI 知识 Wiki 页面" queryable="false" parent="false">
+    <entity name="AibotWikiPage" type-code="092" name-field="title" description="AI 知识库 Wiki" queryable="false" parent="false">
         <field name="wikiPageId" type="primary"/>
         <field name="knowledgeId" type="reference" ref-entity="AibotConfig" nullable="false" updatable="false" cascade="delete"/>
         <field name="title" type="string" max-length="200" description="页面标题"/>

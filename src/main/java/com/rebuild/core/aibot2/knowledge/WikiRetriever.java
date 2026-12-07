@@ -14,6 +14,7 @@ import com.hankcs.hanlp.dictionary.CoreSynonymDictionary;
 import com.hankcs.hanlp.dictionary.common.CommonSynonymDictionary;
 import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
+import com.rebuild.core.support.CommandArgs;
 import com.rebuild.core.support.integration.QiniuCloud;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
@@ -45,6 +46,8 @@ public class WikiRetriever {
     private static final int MAX_ORIGINAL_KEYWORDS = 5;
     private static final int MAX_SYNONYMS_PER_KEYWORD = 2;
     private static final int MAX_FUZZY_VARIANTS = 10;
+    // 单次检索的候选页面上限，避免常见关键词把大量正文拉入内存打分
+    private static final int MAX_CANDIDATE_ROWS = 300;
 
     private static final double SYNONYM_SCORE_FACTOR = 0.5;
     private static final double FUZZY_SCORE_FACTOR = 0.3;
@@ -180,10 +183,27 @@ public class WikiRetriever {
         }
         where = new StringBuilder(where.substring(0, where.length() - 4) + ")");
 
-        String sql = SELECT_FIELDS + " from AibotWikiPage where knowledgeId in"
+        String baseSql = SELECT_FIELDS + " from AibotWikiPage where knowledgeId in"
                 + " (select configId from AibotConfig where isDisabled = 'F' and type = 'KNOWLEDGE'"
-                + buildScopeFilter(scope) + ") and " + where;
-        Object[][] res = Application.createQueryNoFilter(sql).array();
+                + buildScopeFilter(scope) + ") and ";
+
+        // 配置了全文索引时优先走 MATCH，索引缺失或 SQL 不支持时回退 LIKE
+        Object[][] res = null;
+        if (CommandArgs.getBoolean(CommandArgs._UseDbFullText)) {
+            String fulltext = StringUtils.join(validKeywords, " ");
+            try {
+                res = Application.createQueryNoFilter(baseSql + "(content match '" + fulltext + "')")
+                        .setLimit(MAX_CANDIDATE_ROWS, 0)
+                        .array();
+            } catch (Exception ex) {
+                log.warn("Wiki fulltext search failed, fallback to like : {}", CommonsUtils.getRootMessage(ex));
+            }
+        }
+        if (res == null) {
+            res = Application.createQueryNoFilter(baseSql + where)
+                    .setLimit(MAX_CANDIDATE_ROWS, 0)
+                    .array();
+        }
 
         Map<ID, WikiPageResult> matched = new LinkedHashMap<>();
         for (Object[] row : res) {
@@ -222,7 +242,9 @@ public class WikiRetriever {
         String sql = SELECT_FIELDS + " from AibotWikiPage where knowledgeId in"
                 + " (select configId from AibotConfig where isDisabled = 'F' and type = 'KNOWLEDGE'"
                 + buildScopeFilter(scope) + ") and " + where;
-        Object[][] res = Application.createQueryNoFilter(sql).array();
+        Object[][] res = Application.createQueryNoFilter(sql)
+                .setLimit(MAX_CANDIDATE_ROWS, 0)
+                .array();
 
         Map<ID, WikiPageResult> matched = new LinkedHashMap<>();
         for (Object[] row : res) {

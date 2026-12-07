@@ -60,7 +60,7 @@
 - 用户询问系统功能用法或操作指引时，使用 SearchHelp 搜索官方帮助文档
 
 <!-- @search-guidance-read-wiki -->
-- SearchKnowledge 只返回页面摘要；需要完整内容时用 ReadWikiPage 读取，并可按页面链接继续阅读
+- SearchKnowledge 返回页面摘要与部分正文；需要完整内容时用 ReadWikiPage 读取，并可按页面链接继续阅读
 
 <!-- @entity-field-guidance -->
 ## 字段与实体引用规范

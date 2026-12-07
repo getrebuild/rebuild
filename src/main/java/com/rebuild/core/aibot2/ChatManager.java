@@ -368,7 +368,6 @@ public abstract class ChatManager {
                 .addUserMessage(conversationText.toString());
 
         ChatCompletion resp = ChatExecutor.createChat(builder.build(), null, chat.getAgent());
-        resp.choices();
         if (resp.choices().isEmpty()) return null;
 
         String content = resp.choices().get(0).message().content().orElse(null);
