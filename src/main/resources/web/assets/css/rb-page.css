@@ -7126,11 +7126,19 @@ input[type='password']::-ms-clear {
 .spinner {
   width: 36px;
   height: 36px;
-  border: 3px solid #d0d5dd;
-  border-top-color: #4285f4;
+  border: 3px solid rgba(66, 133, 244, 0.16);
+  border-top-color: var(--rb-color, #4285f4);
   border-radius: 50%;
   animation: spin45 0.8s linear infinite;
   margin: 0 auto;
+}
+@supports ((mask: radial-gradient(#000, #000)) or (-webkit-mask: radial-gradient(#000, #000))) {
+  .spinner {
+    border: 0;
+    background: conic-gradient(from 0deg, transparent 25%, var(--rb-color, #4285f4) 75%);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+  }
 }
 @keyframes spin45 {
   to {
