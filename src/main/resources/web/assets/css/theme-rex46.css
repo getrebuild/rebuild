@@ -26,7 +26,7 @@ html:not(.theme-dark2) {
   --rex-line: #edf0f5;
   --rex-text: #111827;
   --rex-ink-rgb: 16, 24, 40;
-  --rex-sub: #667085;
+  --rex-sub: #666;
   --rex-muted: #8f959e;
   --rex-muted-2: #8b93a7;
   --rex-ok: #12b76a;
@@ -40,7 +40,7 @@ html:not(.theme-dark2) {
   --rb-btn-hover-color: #1f57e6;
   --rb-btn-active-color: #1a4fd8;
   --rb-body-bg: #f3f5f9;
-  /* 导航色（rex46-light 仅覆写这组变量） */
+  /* Rex Light */
   --rex-nav-bg-1: #0b1527;
   --rex-nav-bg-2: #0d1a30;
   --rex-nav-bg-3: #0a1322;
@@ -181,6 +181,26 @@ html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left) .rb-top-header .
 
 html:not(.theme-dark2) body .rb-wrapper.rb-nosidebar-left .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar .icon {
   color: var(--rex-sub);
+}
+
+/* 页面级退出 Rex 品牌区：恢复经典彩色 LOGO，品牌区底色回归顶栏（透明）
+   用法：在页面 .rb-wrapper 上追加 rb-brand-classic */
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header {
+  background-color: transparent;
+  border-right: 0;
+  box-shadow: none;
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .navbar-brand {
+  background-image: url('../../commons/theme/use-logo') !important;
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar .icon {
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar:hover .icon {
+  color: var(--rex-text);
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .page-title {
