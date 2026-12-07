@@ -5082,6 +5082,7 @@ pre.unstyle {
 .rb-left-sidebar.v2 .sidebar-elements li > a[target='_blank']::after {
   position: absolute;
   content: '\F0339';
+  content: '\F03CC';
   right: 12px;
   right: 21px;
   margin-top: 12px;

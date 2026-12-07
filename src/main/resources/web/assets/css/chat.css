@@ -532,7 +532,7 @@ body.modal-open:has(.aibot.modal.show):not(:has(.modal.show:not(.aibot))) {
 
 .aibot .modal-content .modal-header .close {
   margin-top: -10px;
-  color: #6b7280;
+  color: #555;
 }
 
 .aibot .modal-content .modal-body {
