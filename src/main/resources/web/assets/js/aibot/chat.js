@@ -58,6 +58,8 @@ let __streamController = null
 
 var STALL_HINT_DELAY = 3000
 var STALL_HINTS_INIT = ['马上就好...', '稍等一下...', '快好了..']
+// 流式响应空闲超时（长时间无任何数据视为后端挂起）
+var STREAM_IDLE_TIMEOUT = 120000
 
 // eslint-disable-next-line no-unused-vars
 class Chat extends React.Component {
@@ -173,6 +175,7 @@ class Chat extends React.Component {
 
     this._stopPendingPoll()
     this._chatStarted = false
+    this._notifyPending = null
 
     // 切换会话时仅中断前端流，后端继续完成并保存完整内容
     if (__streamController) {
@@ -223,7 +226,16 @@ class Chat extends React.Component {
         }
         // 最后一条是用户消息，说明 AI 还在回答中（刷新中断场景）
         if (messages.length > 0 && messages[messages.length - 1].role === 'user') {
-          messages = [...messages, { role: 'assistant', sendResp: () => {}, pending: true }]
+          messages = [
+            ...messages,
+            {
+              role: 'assistant',
+              sendResp: (onChunk) => {
+                this._notifyPending = onChunk
+              },
+              pending: true,
+            },
+          ]
           this._startPendingPoll(d._chatid || chatid)
           this._ChatInput.setState({ postState: 1 })
         }
@@ -297,6 +309,7 @@ class Chat extends React.Component {
       this._ChatMessages.appendMessage({
         role: 'assistant',
         sendResp: (onChunk) => {
+          this._notifyPending = onChunk
           // 累加正文内容，完成后交由调用方判断
           let fullContent = ''
           fetchStream(
@@ -323,8 +336,21 @@ class Chat extends React.Component {
     this._stopPendingPoll()
     if (!chatid) return
     this._pendingChatid = chatid
+    this._pendingTicks = 0
 
     this._pendingTimer = setInterval(() => {
+      // 约 5 分钟仍未落库则放弃轮询
+      if (++this._pendingTicks > 100) {
+        this._stopPendingPoll()
+        this._ChatInput && this._ChatInput.setState({ postState: 0 })
+        if (typeof this._notifyPending === 'function') {
+          this._notifyPending({ error: $L('AI 回答超时，请重新提问') })
+        } else {
+          this._ChatMessages.appendMessage({ error: $L('AI 回答超时，请重新提问') })
+        }
+        return
+      }
+
       $.get(`/aibot2/post/chat-init?chatid=${chatid}`, (res) => {
         if (res.error_code !== 0) return
         const newMessages = res.data.messages || []
@@ -332,6 +358,7 @@ class Chat extends React.Component {
         // 最后一条变成 AI 消息，说明回答已落库
         if (last && (last.role === 'assistant' || last.role === 'ai')) {
           this._stopPendingPoll()
+          this._notifyPending = null
           this._ChatMessages.setMessages(newMessages, true, null)
           this._ChatInput.setState({ postState: 0 })
           this._ChatSidebar && this._ChatSidebar._loadChatList()
@@ -346,6 +373,7 @@ class Chat extends React.Component {
       this._pendingTimer = null
     }
     this._pendingChatid = null
+    this._pendingTicks = 0
   }
 
   showConfirm(action) {
@@ -585,10 +613,25 @@ class ChatInput extends React.Component {
       __streamController.abort()
       __streamController = null
     }
-    const chatid = this.props._Chat.state.chatid
+    const _Chat = this.props._Chat
+    const chatid = _Chat.state.chatid
     if (chatid) {
       $.post(`/aibot2/post/chat-stream-stop?chatid=${chatid}`)
     }
+
+    // 兜底：post 模式/轮询态没有可中断的前端流时，1.2s 后恢复输入状态，避免一直停在"中断中"
+    this._cancelFallback && clearTimeout(this._cancelFallback)
+    this._cancelFallback = setTimeout(() => {
+      this._cancelFallback = null
+      if (this.state.postState !== 2) return
+      this.setState({ postState: 0 })
+      if (typeof _Chat._notifyPending === 'function') _Chat._notifyPending({ type: '_done' })
+      _Chat._stopPendingPoll()
+    }, 1200)
+  }
+
+  componentWillUnmount() {
+    this._cancelFallback && clearTimeout(this._cancelFallback)
   }
 
   reset(autoFocus) {
@@ -1477,11 +1520,29 @@ function fetchStream(url, data, onChunk, onDone) {
   const signal = controller.signal
 
   let buffer = ''
+  let idleTimer = null
+  let finished = false
+  const resetIdle = function () {
+    if (idleTimer) clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => {
+      idleTimer = null
+      controller.abort()
+      typeof onChunk === 'function' && onChunk({ error: $L('回答超时，请重试') })
+      finish(false)
+    }, STREAM_IDLE_TIMEOUT)
+  }
   const finish = function (canceled) {
+    if (finished) return
+    finished = true
+    if (idleTimer) {
+      clearTimeout(idleTimer)
+      idleTimer = null
+    }
     if (__streamController === controller) __streamController = null
     typeof onDone === 'function' && onDone(null, canceled)
   }
 
+  resetIdle()
   fetch(url, {
     signal: signal,
     method: 'POST',
@@ -1507,6 +1568,7 @@ function fetchStream(url, data, onChunk, onDone) {
       }
 
       const reader = response.body.getReader()
+      resetIdle()
       function readChunk() {
         return reader.read().then(({ done, value }) => {
           if (done) {
@@ -1514,6 +1576,7 @@ function fetchStream(url, data, onChunk, onDone) {
             return
           }
 
+          resetIdle()
           buffer += decoder.decode(value, { stream: true })
           const parts = buffer.split('\n\n')
           buffer = parts.pop()

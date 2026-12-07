@@ -2180,7 +2180,7 @@ class RbFormImage extends RbFormElement {
 
   _formatUrl(urlKey) {
     if (urlKey.startsWith('http://') || urlKey.startsWith('https://')) return urlKey
-    else return `${rb.baseUrl}/filex/img/${urlKey}?imageView2/2/w/100/interlace/1/q/100`
+    else return `${rb.baseUrl}/filex/img/${urlKey}?imageView2/2/w/200/interlace/1/q/100`
   }
 
   _filePreview(urlKey, idx) {
@@ -3544,7 +3544,7 @@ class RbFormAvatar extends RbFormElement {
 
   _formatUrl(urlKey) {
     if (urlKey && (urlKey.startsWith('http://') || urlKey.startsWith('https://'))) return urlKey
-    else return rb.baseUrl + (urlKey ? `/filex/img/${urlKey}?imageView2/2/w/100/interlace/1/q/100` : '/assets/img/avatar.png')
+    else return rb.baseUrl + (urlKey ? `/filex/img/${urlKey}?imageView2/2/w/200/interlace/1/q/100` : '/assets/img/avatar.png')
   }
 
   onEditModeChanged(destroy) {

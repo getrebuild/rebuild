@@ -1253,6 +1253,21 @@ a.link.link-icon::after {
   overflow: hidden;
 }
 
+.img-field:not(.sign) .img-upload img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* 头像居中裁切（与手机端一致） */
+.img-field.avatar .img-upload img {
+  object-position: center;
+}
+
 .img-field .img-upload[disabled],
 .img-field .img-upload[disabled]:hover,
 .img-field .img-upload[disabled] .zmdi,

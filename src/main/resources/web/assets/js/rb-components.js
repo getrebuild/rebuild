@@ -1107,7 +1107,7 @@ class FileShow extends React.Component {
     let imageUrl
     if (isImage) {
       if (file.startsWith('http://') || file.startsWith('https://')) imageUrl = file
-      else imageUrl = `${rb.baseUrl}/filex/img/${file}?imageView2/2/w/100/interlace/1/q/100`
+      else imageUrl = `${rb.baseUrl}/filex/img/${file}?imageView2/2/w/200/interlace/1/q/100`
     }
 
     return (
