@@ -15,7 +15,13 @@ $(document).ready(() => {
     const title = $tr.attr('title')
     if (/<[a-z/][^>]*>/i.test(title)) {
       $tr.attr('data-form-text', title)
-      $tr.attr('title', $('<div>').html(title.replace(/<br\s*\/?>/gi, '\n')).text().trim())
+      $tr.attr(
+        'title',
+        $('<div>')
+          .html(title.replace(/<br\s*\/?>/gi, '\n'))
+          .text()
+          .trim(),
+      )
     }
   })
 
@@ -78,7 +84,7 @@ const enableEditMode = function () {
     renderRbcomp(
       <RF>
         {React.cloneElement(c, { name: name, onChange: changeValue, defaultValue: value, placeholder: optional ? $L('选填') : null })}
-        {formText && <p className="mt-2 text-muted" dangerouslySetInnerHTML={{ __html: formText }} />}
+        {formText && <p className="form-text" dangerouslySetInnerHTML={{ __html: formText }} />}
       </RF>,
       $item,
     )
