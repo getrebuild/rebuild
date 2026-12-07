@@ -21003,6 +21003,12 @@ div.dataTables_wrapper div.dataTables_filter label select {
   border-bottom-color: rgba(0, 0, 0, 0.08);
 }
 
+.datetimepicker .datetimepicker-minutes,
+.datetimepicker .datetimepicker-hours {
+  max-height: 306px;
+  overflow-y: auto;
+}
+
 .tooltip-chart {
   display: -webkit-box;
   display: -ms-flexbox;
