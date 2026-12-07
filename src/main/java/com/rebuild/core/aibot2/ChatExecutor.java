@@ -24,6 +24,7 @@ import com.openai.services.blocking.chat.ChatCompletionService;
 import com.rebuild.core.aibot2.ReasoningExtractor.FeedResult;
 import com.rebuild.core.aibot2.ReasoningExtractor.ThinkTagParser;
 import com.rebuild.core.aibot2.tool.ToolDefs;
+import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -79,7 +80,7 @@ public class ChatExecutor {
     public Message run() {
         ChatCompletion resp = createChat(builder.build(), chat.chatLogger(), chat.getAgent());
         accumulateUsage(resp);
-        ChatCompletion.Choice choice = resp.choices().get(0);
+        ChatCompletion.Choice choice = firstChoice(resp);
         ChatCompletionMessage ai = choice.message();
         lastFinishReason = finishReasonOf(choice);
 
@@ -108,7 +109,7 @@ public class ChatExecutor {
     public String runContent() {
         ChatCompletion resp = createChat(builder.build(), chat.chatLogger(), chat.getAgent());
         accumulateUsage(resp);
-        ChatCompletion.Choice choice = resp.choices().get(0);
+        ChatCompletion.Choice choice = firstChoice(resp);
         ChatCompletionMessage ai = choice.message();
         lastFinishReason = finishReasonOf(choice);
 
@@ -164,6 +165,19 @@ public class ChatExecutor {
     }
 
     /**
+     * 取首个候选，空响应时给出可读提示
+     *
+     * @param resp
+     * @return
+     */
+    private static ChatCompletion.Choice firstChoice(ChatCompletion resp) {
+        if (resp == null || resp.choices() == null || resp.choices().isEmpty()) {
+            throw new AiBotException(Language.L("AI 服务未返回有效响应，请稍后重试"));
+        }
+        return resp.choices().get(0);
+    }
+
+    /**
      * 结束原因异常时记录（同时写入系统日志与会话日志），正常结束不记以免噪音
      *
      * @param finishReason
@@ -204,7 +218,7 @@ public class ChatExecutor {
 
             ChatCompletion resp = createChat(builder.build(), chat.chatLogger(), chat.getAgent());
             accumulateUsage(resp);
-            ChatCompletion.Choice choice = resp.choices().get(0);
+            ChatCompletion.Choice choice = firstChoice(resp);
             ai = choice.message();
             lastFinishReason = finishReasonOf(choice);
 

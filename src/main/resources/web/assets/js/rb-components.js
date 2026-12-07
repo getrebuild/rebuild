@@ -1107,7 +1107,7 @@ class FileShow extends React.Component {
     let imageUrl
     if (isImage) {
       if (file.startsWith('http://') || file.startsWith('https://')) imageUrl = file
-      else imageUrl = `${rb.baseUrl}/filex/img/${file}?imageView2/2/w/100/interlace/1/q/100`
+      else imageUrl = `${rb.baseUrl}/filex/img/${file}?imageView2/2/w/200/interlace/1/q/100`
     }
 
     return (
@@ -1753,13 +1753,13 @@ class CodeViewport extends React.Component {
   }
 
   componentDidMount() {
-    this._$code.innerText = $formatCode(this.props.code || '', this.props.type)
+    this._$code.textContent = $formatCode(this.props.code || '', this.props.type)
   }
 
   UNSAFE_componentWillReceiveProps(newProps) {
     // eslint-disable-next-line eqeqeq
     if (newProps.code && newProps.code != this.props.code) {
-      this._$code.innerText = $formatCode(newProps.code, this.props.type)
+      this._$code.textContent = $formatCode(newProps.code, this.props.type)
     }
   }
 }

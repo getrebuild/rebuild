@@ -8,14 +8,17 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.core.aibot2.knowledge;
 
 import cn.devezhao.persist4j.engine.ID;
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.aibot2.vector.ListData;
 import com.rebuild.core.aibot2.vector.RecordData;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.TransactionManual;
+import com.rebuild.core.service.query.QueryHelper;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.general.RecordBuilder;
 import com.rebuild.core.support.integration.QiniuCloud;
@@ -55,11 +58,15 @@ public class KnowledgeBuilder {
     public static final String SOURCE_URL = "URL";
     public static final String SOURCE_TEXT = "TEXT";
 
-    private static final int MAX_CHUNK_SIZE = 1200;
+    public static final String WIKI_NONE = "NONE";
+    public static final String WIKI_BUILDING = "BUILDING";
+    public static final String WIKI_READY = "READY";
+    public static final String WIKI_FAILED = "FAILED";
+
     public static final String IMAGES_ROOT = "rb/AIBOT_KBS/";
 
-    // 专用串行构建队列。单线程保证同一知识库不会并发构建（避免分片删插竞态），
-    // 且不占用全局 TaskExecutors 单线程队列，避免长耗时构建（如 AI 关键词增强）阻塞系统日志等任务
+    // 专用串行构建队列。单线程保证同一知识库不会并发构建（避免页面删插竞态），
+    // 且不占用全局 TaskExecutors 单线程队列，避免长耗时构建阻塞系统日志等任务
     private static final ExecutorService BUILD_EXEC = new ThreadPoolExecutor(
             1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
 
@@ -91,7 +98,7 @@ public class KnowledgeBuilder {
                         "select name,config from AibotConfig where configId = ? and type = 'KNOWLEDGE'")
                         .setParameter(1, knowledgeId)
                         .unique();
-                // 知识库可能已被删除（分片随之级联删除）
+                // 知识库可能已被删除
                 if (knowledge == null) return;
 
                 String name = (String) knowledge[0];
@@ -99,65 +106,102 @@ public class KnowledgeBuilder {
                 String sourceType = conf != null ? conf.getString("sourceType") : null;
                 String sourceConfig = conf != null ? conf.getString("sourceConfig") : null;
 
-                // 再次置为构建中，避免被前一个任务的完成状态覆盖（-1=构建中 0=构建失败）
-                updateChunkCount(knowledgeId, -1);
+                // 再次置为编译中，避免被前一个任务的完成状态覆盖
+                updateWikiStatus(knowledgeId, WIKI_BUILDING, null);
                 build(knowledgeId, sourceType, sourceConfig, name);
             } catch (Exception ex) {
-                updateChunkCount(knowledgeId, 0);
-                log.error("Failed to build knowledge: {}", knowledgeId, ex);
+                updateWikiStatus(knowledgeId, WIKI_FAILED, null);
+                log.error("Failed to compile knowledge wiki: {}", knowledgeId, ex);
             }
         });
     }
 
     /**
-     * 构建（或重建）知识库的分片
+     * 编译（或重新编译）知识库的 Wiki 页面
      *
      * @param knowledgeId
      * @param sourceType
      * @param sourceConfig
      * @param knowledgeName
-     * @return
      */
-    public static int build(ID knowledgeId, String sourceType, String sourceConfig, String knowledgeName) {
+    private static void build(ID knowledgeId, String sourceType, String sourceConfig, String knowledgeName) {
         deleteImages(knowledgeId);
         String content = extractContent(sourceType, sourceConfig, knowledgeName, getImagesDir(knowledgeId));
         if (StringUtils.isBlank(content)) {
             throw new IllegalStateException("未提取到内容");
         }
+        if (content.length() > WikiCompiler.MAX_SOURCE_LENGTH) {
+            log.warn("Knowledge content too long ({}), truncated to {} : {}",
+                    content.length(), WikiCompiler.MAX_SOURCE_LENGTH, knowledgeName);
+            content = truncateSource(content);
+        }
 
-        ChunkStrategy strategy = chooseStrategy(sourceType, content);
-        List<ChunkStrategy.Chunk> chunks = strategy.chunk(content, MAX_CHUNK_SIZE);
+        List<WikiCompiler.WikiPageDraft> pages = WikiCompiler.compile(knowledgeName, sourceType, content);
+        if (pages.isEmpty()) {
+            throw new IllegalStateException("未编译出 Wiki 页面");
+        }
 
-        KnowledgeKeywordEnricher.enrich(chunks);
+        int contentCount = 0;
+        for (WikiCompiler.WikiPageDraft page : pages) {
+            if (!WikiCompiler.PAGE_TYPE_INDEX.equals(page.getPageType())) contentCount++;
+        }
 
         TransactionStatus tx = TransactionManual.newTransaction();
         try {
-            Object[][] oldChunks = Application.createQueryNoFilter(
-                    "select chunkId from AibotKnowledgeChunk where knowledgeId = ?")
+            if (!knowledgeExists(knowledgeId)) {
+                throw new IllegalStateException("知识库已被删除");
+            }
+
+            Object[][] oldPages = Application.createQueryNoFilter(
+                    "select wikiPageId from AibotWikiPage where knowledgeId = ?")
                     .setParameter(1, knowledgeId)
                     .array();
-            for (Object[] row : oldChunks) {
+            for (Object[] row : oldPages) {
                 Application.getCommonsService().delete((ID) row[0]);
             }
 
-            for (ChunkStrategy.Chunk chunk : chunks) {
-                RecordBuilder.builder(EntityHelper.AibotKnowledgeChunk)
+            for (WikiCompiler.WikiPageDraft page : pages) {
+                RecordBuilder.builder(EntityHelper.AibotWikiPage)
                         .add("knowledgeId", knowledgeId)
-                        .add("content", chunk.getContent())
-                        .add("chunkIndex", chunk.getIndex())
-                        .add("keywords", StringUtils.join(chunk.getKeywords(), ","))
+                        .add("title", page.getTitle())
+                        .add("summary", CommonsUtils.maxstr(page.getSummary(), 500))
+                        .add("content", page.getContent())
+                        .add("keywords", CommonsUtils.maxstr(
+                                StringUtils.join(page.getKeywords(), ","), 1000))
+                        .add("pageType", page.getPageType())
+                        .add("pageIndex", page.getPageIndex())
+                        .add("links", CommonsUtils.maxstr(JSON.toJSONString(page.getLinks()), 1000))
                         .save(UserService.SYSTEM_USER);
             }
 
-            updateChunkCount(knowledgeId, chunks.size());
+            if (!knowledgeExists(knowledgeId)) {
+                throw new IllegalStateException("知识库已被删除");
+            }
             TransactionManual.commit(tx);
         } catch (Exception ex) {
             TransactionManual.rollback(tx);
             throw ex;
         }
 
-        log.info("Knowledge built: name={}, chunks={}", knowledgeName, chunks.size());
-        return chunks.size();
+        updateWikiStatus(knowledgeId, WIKI_READY, contentCount);
+        log.info("Knowledge wiki compiled: name={}, pages={}, contents={}",
+                knowledgeName, pages.size(), contentCount);
+    }
+
+    /**
+     * 按节/行边界截断资料，避免切在表格中间或丢掉半个 sheet。
+     *
+     * @param content
+     * @return
+     */
+    private static String truncateSource(String content) {
+        int max = WikiCompiler.MAX_SOURCE_LENGTH;
+        String marker = "\n\n...（内容超出上限，已截断，原始长度 " + content.length() + " 字符）";
+        int limit = Math.max(1, max - marker.length());
+        int end = content.lastIndexOf("\n## ", limit);
+        if (end < limit / 2) end = content.lastIndexOf('\n', limit);
+        if (end < limit / 2) end = limit;
+        return content.substring(0, end).trim() + marker;
     }
 
     /**
@@ -230,30 +274,24 @@ public class KnowledgeBuilder {
     }
 
     /**
-     * 选择分片策略
+     * 选择分片策略。有标题时优先按标题切，避免文档中的单张表格导致全文按行切开。
      *
      * @param sourceType
      * @param content
      * @return
      */
-    private static ChunkStrategy chooseStrategy(String sourceType, String content) {
+    static ChunkStrategy chooseStrategy(String sourceType, String content) {
         switch (sourceType) {
             case SOURCE_RECORD:
             case SOURCE_LIST:
                 return new TableChunkStrategy();
             case SOURCE_TEXT:
             case SOURCE_URL:
-                if (content.contains("\n## ") || content.contains("\n### ")) {
-                    return new MarkdownChunkStrategy();
-                }
-                return new TextChunkStrategy();
+                return MarkdownChunkStrategy.isMarkdown(content)
+                        ? new MarkdownChunkStrategy() : new TextChunkStrategy();
             case SOURCE_FILE:
-                if (content.contains("|---") || content.contains("| ---")) {
-                    return new TableChunkStrategy();
-                }
-                if (content.contains("\n## ") || content.contains("\n### ")) {
-                    return new MarkdownChunkStrategy();
-                }
+                if (MarkdownChunkStrategy.isMarkdown(content)) return new MarkdownChunkStrategy();
+                if (MarkdownChunkStrategy.isTable(content)) return new TableChunkStrategy();
                 return new TextChunkStrategy();
             default:
                 return new TextChunkStrategy();
@@ -266,7 +304,7 @@ public class KnowledgeBuilder {
      * @param knowledgeId
      * @return
      */
-    public static File getImagesDir(ID knowledgeId) {
+    private static File getImagesDir(ID knowledgeId) {
         return RebuildConfiguration.getFileOfData(IMAGES_ROOT + knowledgeId);
     }
 
@@ -339,13 +377,19 @@ public class KnowledgeBuilder {
         }
     }
 
+    private static boolean knowledgeExists(ID knowledgeId) {
+        Object type = QueryHelper.queryFieldValue(knowledgeId, "type");
+        return AibotConfigManager.TYPE_KNOWLEDGE.equals(String.valueOf(type));
+    }
+
     /**
-     * 更新知识库的分片数量
+     * 更新知识库的 Wiki 编译状态
      *
      * @param knowledgeId
-     * @param count
+     * @param status NONE/BUILDING/READY/FAILED
+     * @param pageCount 内容数，null 表示不更新
      */
-    public static void updateChunkCount(ID knowledgeId, int count) {
+    public static void updateWikiStatus(ID knowledgeId, String status, Integer pageCount) {
         Object[] o = Application.createQueryNoFilter(
                 "select config from AibotConfig where configId = ? and type = 'KNOWLEDGE'")
                 .setParameter(1, knowledgeId)
@@ -356,7 +400,9 @@ public class KnowledgeBuilder {
                 ? (JSONObject) JSONUtils.parseSafe((String) o[0]) : new JSONObject();
         if (config == null) config = new JSONObject();
 
-        config.put("chunkCount", count);
+        config.put("wikiStatus", status);
+        if (pageCount != null) config.put("pageCount", pageCount);
+
         RecordBuilder.builder(knowledgeId)
                 .add("config", config.toJSONString())
                 .save(UserService.SYSTEM_USER);

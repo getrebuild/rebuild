@@ -767,7 +767,7 @@ function _renderRichContent(e, _inView) {
             return (
               <a key={`file-${item}`} title={fileName} onClick={() => RbPreview.create(item)} className="img-thumbnail">
                 <i className={`file-icon ${isImage && 'image'}`} data-type={$fileExtName(item)}>
-                  {isImage && <img src={`${rb.baseUrl}/filex/img/${item}?imageView2/2/w/100/interlace/1/q/100`} />}
+                  {isImage && <img src={`${rb.baseUrl}/filex/img/${item}?imageView2/2/w/200/interlace/1/q/100`} />}
                 </i>
                 <span>{fileName}</span>
               </a>

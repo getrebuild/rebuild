@@ -2184,7 +2184,7 @@ CellRenders.addRender('IMAGE', (v, s, k) => {
           const imgUrl = $isFullUrl(item) ? item : `${rb.baseUrl}/filex/img/${item}`
           return (
             <a key={item} title={imgName} onClick={(e) => CellRenders.clickPreview(v, idx, e)}>
-              <img src={`${imgUrl}?imageView2/2/w/100/interlace/1/q/100`} alt="IMG" />
+              <img src={`${imgUrl}?imageView2/2/w/200/interlace/1/q/100`} alt="IMG" />
             </a>
           )
         })}
@@ -2341,7 +2341,7 @@ CellRenders.addRender('MULTISELECT', (v, s, k) => {
   )
 })
 CellRenders.addRender('AVATAR', (v, s, k) => {
-  const imgUrl = $isFullUrl(v) ? v : `${rb.baseUrl}/filex/img/${v}?imageView2/2/w/100/interlace/1/q/100`
+  const imgUrl = $isFullUrl(v) ? v : `${rb.baseUrl}/filex/img/${v}?imageView2/2/w/200/interlace/1/q/100`
   return (
     <td key={k} className="user-avatar">
       <img src={imgUrl} alt="Avatar" />

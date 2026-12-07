@@ -35,11 +35,11 @@ import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.rbstore.RBStore;
 import com.rebuild.core.rbstore.SkillImporter;
+import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.core.support.CommonsLog;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.DataDesensitized;
 import com.rebuild.core.support.RebuildConfiguration;
-import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.CommonsUtils;
@@ -82,16 +82,24 @@ public class AiBot2AdminController extends BaseController {
     public RespBody postIntegrationAibot(@RequestBody JSONObject data) {
         if (data.getBooleanValue("__clear__")) {
             ConfigurationController.clearConfigurationByPrefix("Aibot");
+            Config.resetClients();
             return RespBody.ok();
         }
 
+        // 仅允许写 Aibot 前缀配置项，避免借本接口修改任意系统配置
+        JSONObject aibotData = new JSONObject(true);
+        for (Map.Entry<String, Object> e : data.entrySet()) {
+            if (e.getKey().startsWith("Aibot")) aibotData.put(e.getKey(), e.getValue());
+        }
+
         // API 相关配置（地址、秘钥、模型）有变更时，保存前测试连通性
-        String error = testApiConnectivity(data);
+        String error = testApiConnectivity(aibotData);
         if (error != null) return RespBody.error(error);
 
-        ConfigurationController.setValues(data);
+        ConfigurationController.setValues(aibotData);
         Application.getBean(RebuildWebConfigurer.class).init();
-        Config.getClient(true);
+        Config.resetClients();
+        if (Config.availableAiBot()) Config.getClient();
         return RespBody.ok();
     }
 
@@ -225,10 +233,14 @@ public class AiBot2AdminController extends BaseController {
             }
         }
 
+        // 只提供了新的服务地址时必须同时提供秘钥，不能把已存密钥发往新地址
+        if (StringUtils.isBlank(apiKey) && StringUtils.isNotBlank(baseUrl)) {
+            return RespBody.error(Language.L("修改服务地址后请重新填写秘钥"));
+        }
+
         OpenAIClient client;
         if (StringUtils.isNotBlank(baseUrl) || StringUtils.isNotBlank(apiKey)) {
             if (StringUtils.isBlank(baseUrl)) baseUrl = Config.getServerUrl(null);
-            if (StringUtils.isBlank(apiKey)) apiKey = Config.getSecret();
             client = Config.getClient(baseUrl, apiKey);
         } else {
             client = Config.getClient();
@@ -346,7 +358,12 @@ public class AiBot2AdminController extends BaseController {
                 item.put("description", conf.getString("description"));
                 item.put("sourceType", conf.getString("sourceType"));
                 if (!lite) item.put("sourceConfig", conf.getString("sourceConfig"));
-                item.put("chunkCount", conf.getIntValue("chunkCount"));
+                item.put("wikiStatus", StringUtils.defaultIfBlank(
+                        conf.getString("wikiStatus"), KnowledgeBuilder.WIKI_NONE));
+                item.put("pageCount", conf.getIntValue("pageCount"));
+            } else {
+                item.put("wikiStatus", KnowledgeBuilder.WIKI_NONE);
+                item.put("pageCount", 0);
             }
             item.put("isDisabled", o[3]);
             list.add(item);
@@ -366,8 +383,8 @@ public class AiBot2AdminController extends BaseController {
         // 已有排队中的构建任务（执行时会重读最新配置），无需重复提交
         if (KnowledgeBuilder.isBuildPending(knowledgeId)) return RespBody.ok();
 
-        // -1=构建中 0=构建失败。任务开始执行时会再次重置，避免被前一个任务完成状态覆盖
-        KnowledgeBuilder.updateChunkCount(knowledgeId, -1);
+        // 任务开始执行时会再次置为编译中，避免被前一个任务完成状态覆盖
+        KnowledgeBuilder.updateWikiStatus(knowledgeId, KnowledgeBuilder.WIKI_BUILDING, null);
         KnowledgeBuilder.buildAsync(knowledgeId);
         return RespBody.ok();
     }

@@ -216,6 +216,11 @@ public class AibotConfigManager implements ConfigManager {
             JSONArray skills = conf.getJSONArray("skills");
             if (skills != null) agent.put("skills", skills);
 
+            // 聊天窗口功能开关，缺失时视为不允许
+            agent.put("allowNewChat", Boolean.TRUE.equals(conf.getBoolean("allowNewChat")));
+            agent.put("allowUpload", Boolean.TRUE.equals(conf.getBoolean("allowUpload")));
+            agent.put("allowSkill", Boolean.TRUE.equals(conf.getBoolean("allowSkill")));
+
             agents.add(agent);
         }
         return agents;

@@ -94,7 +94,7 @@ class RbPreview extends React.Component {
                   <i className="mdi mdi-file-document-edit fs-17" />
                 </a>
               )}
-              {rb.fileSharable && rb.currentUser && (
+              {rb.fileSharable && rb.currentUser && !this.props.noShare && (
                 <a onClick={this.share} className="J_shareFile" title={$L('分享')}>
                   <i className="zmdi zmdi-share fs-17" />
                 </a>
@@ -253,6 +253,15 @@ class RbPreview extends React.Component {
 
     const that = this
 
+    // ESC 关闭（capture 优先于 rb-page 及 Bootstrap modal 的 keydown，避免连带关闭底层弹窗）
+    this._escHandler = (e) => {
+      if (e.keyCode !== 27 || this._hasOverlayAbove()) return
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      this.hide()
+    }
+    document.addEventListener('keydown', this._escHandler, true)
+
     // 富内容全屏
     if (this.props.richContent) {
       const $node = this.props.richContent
@@ -262,16 +271,6 @@ class RbPreview extends React.Component {
 
       const chart = $node.data('echarts-instance')
       if (chart) $setTimeout(() => chart.resize(), 50, 'rich-fs-open')
-
-      // ESC 关闭（capture 优先于 aibot 的 keydown.aibot-hide）
-      this._richEscHandler = function (e) {
-        if (e.keyCode === 27) {
-          e.preventDefault()
-          e.stopImmediatePropagation()
-          that.hide()
-        }
-      }
-      document.addEventListener('keydown', this._richEscHandler, true)
       return
     }
 
@@ -316,7 +315,6 @@ class RbPreview extends React.Component {
     }
 
     $(document).on('keyup.esc-hide', function (e) {
-      if (e.keyCode === 27) that.hide() // ESC
       // for image
       if (e.keyCode === 37 || e.keyCode === 39) {
         if (that.props.urls.length > 1) {
@@ -339,9 +337,22 @@ class RbPreview extends React.Component {
   }
 
   componentWillUnmount() {
-    if (this._richEscHandler) document.removeEventListener('keydown', this._richEscHandler, true)
+    if (this._escHandler) document.removeEventListener('keydown', this._escHandler, true)
     if (!this.__modalOpen) $(document.body).removeClass('modal-open')
     $(document).off('keyup.esc-hide mousewheel.image-zoom')
+  }
+
+  // 预览上方是否还有更高的弹窗（如分享框 FileShare）
+  _hasOverlayAbove() {
+    const zIndex = parseInt($(this._dlg).css('z-index')) || 1099
+    let above = false
+    $('.modal.show').each(function () {
+      if ((parseInt($(this).css('z-index')) || 0) > zIndex) {
+        above = true
+        return false
+      }
+    })
+    return above
   }
 
   hide = () => {
@@ -450,8 +461,9 @@ class RbPreview extends React.Component {
    * @param {*} urls string or array of URL
    * @param {*} index
    * @param {*} id
+   * @param {*} noShare 不显示分享按钮
    */
-  static create(urls, index, id) {
+  static create(urls, index, id, noShare) {
     // DOM 节点 = 富内容全屏（不跨窗口，节点属于当前文档）
     if (urls && urls.jquery) {
       renderRbcomp(<RbPreview richContent={urls} />)
@@ -460,13 +472,13 @@ class RbPreview extends React.Component {
 
     // v4.4.2 使用父级窗口
     if (window.top !== window.self && parent && parent.RbPreview) {
-      parent.RbPreview.create(urls, index, id)
+      parent.RbPreview.create(urls, index, id, noShare)
       return
     }
 
     if (!urls) return
     if (typeof urls === 'string') urls = [urls]
-    renderRbcomp(<RbPreview urls={urls} currentIndex={index || 0} id={id} />)
+    renderRbcomp(<RbPreview urls={urls} currentIndex={index || 0} id={id} noShare={noShare} />)
   }
 }
 

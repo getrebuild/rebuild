@@ -54,11 +54,12 @@ const _chatMarked = new marked.Marked({
 })
 
 let __evt_ScrollToBottomStop = false
-let __evt_StreamCancel = false
 let __streamController = null
 
 var STALL_HINT_DELAY = 3000
 var STALL_HINTS_INIT = ['马上就好...', '稍等一下...', '快好了..']
+// 流式响应空闲超时（长时间无任何数据视为后端挂起）
+var STREAM_IDLE_TIMEOUT = 120000
 
 // eslint-disable-next-line no-unused-vars
 class Chat extends React.Component {
@@ -130,6 +131,13 @@ class Chat extends React.Component {
     return this.state.agentId ? null : agents[0]
   }
 
+  // 当前智能体的功能开关（allowUpload/allowSkill/allowNewChat），未配置时视为不允许
+  agentFeature(feat) {
+    const current = this.getCurrentAgent()
+    if (!current) return true
+    return current[feat] === true
+  }
+
   // 当前所选智能体的图标，默认助手返回 null（沿用 RB logo）
   currentAgentIcon() {
     if (!this.state.agentId) return null
@@ -146,6 +154,7 @@ class Chat extends React.Component {
 
   // 切换智能体即开新会话，沿用上次选择的 agent
   switchAgent(agentId) {
+    if (!this.agentFeature('allowNewChat')) return
     if (this._ChatInput && this._ChatInput.state.postState !== 0) return
     agentId = agentId || null
     if (agentId === (this.state.agentId || null)) return
@@ -166,14 +175,12 @@ class Chat extends React.Component {
 
     this._stopPendingPoll()
     this._chatStarted = false
+    this._notifyPending = null
 
-    // 如果当前正在对话，仅关闭前端连接，后端继续完成并保存完整内容
-    if (this._ChatInput && this._ChatInput.state.postState !== 0) {
-      __evt_StreamCancel = true
-      if (__streamController) {
-        __streamController.abort()
-        __streamController = null
-      }
+    // 切换会话时仅中断前端流，后端继续完成并保存完整内容
+    if (__streamController) {
+      __streamController.abort()
+      __streamController = null
     }
 
     this.setState({ chatid: chatid || null, confirmAction: null, agentId: agentId || null, viewAsAdmin: null, defaultDisabled: false })
@@ -219,7 +226,16 @@ class Chat extends React.Component {
         }
         // 最后一条是用户消息，说明 AI 还在回答中（刷新中断场景）
         if (messages.length > 0 && messages[messages.length - 1].role === 'user') {
-          messages = [...messages, { role: 'assistant', sendResp: () => {}, pending: true }]
+          messages = [
+            ...messages,
+            {
+              role: 'assistant',
+              sendResp: (onChunk) => {
+                this._notifyPending = onChunk
+              },
+              pending: true,
+            },
+          ]
           this._startPendingPoll(d._chatid || chatid)
           this._ChatInput.setState({ postState: 1 })
         }
@@ -293,6 +309,7 @@ class Chat extends React.Component {
       this._ChatMessages.appendMessage({
         role: 'assistant',
         sendResp: (onChunk) => {
+          this._notifyPending = onChunk
           // 累加正文内容，完成后交由调用方判断
           let fullContent = ''
           fetchStream(
@@ -319,8 +336,21 @@ class Chat extends React.Component {
     this._stopPendingPoll()
     if (!chatid) return
     this._pendingChatid = chatid
+    this._pendingTicks = 0
 
     this._pendingTimer = setInterval(() => {
+      // 约 5 分钟仍未落库则放弃轮询
+      if (++this._pendingTicks > 100) {
+        this._stopPendingPoll()
+        this._ChatInput && this._ChatInput.setState({ postState: 0 })
+        if (typeof this._notifyPending === 'function') {
+          this._notifyPending({ error: $L('AI 回答超时，请重新提问') })
+        } else {
+          this._ChatMessages.appendMessage({ error: $L('AI 回答超时，请重新提问') })
+        }
+        return
+      }
+
       $.get(`/aibot2/post/chat-init?chatid=${chatid}`, (res) => {
         if (res.error_code !== 0) return
         const newMessages = res.data.messages || []
@@ -328,6 +358,7 @@ class Chat extends React.Component {
         // 最后一条变成 AI 消息，说明回答已落库
         if (last && (last.role === 'assistant' || last.role === 'ai')) {
           this._stopPendingPoll()
+          this._notifyPending = null
           this._ChatMessages.setMessages(newMessages, true, null)
           this._ChatInput.setState({ postState: 0 })
           this._ChatSidebar && this._ChatSidebar._loadChatList()
@@ -342,6 +373,7 @@ class Chat extends React.Component {
       this._pendingTimer = null
     }
     this._pendingChatid = null
+    this._pendingTicks = 0
   }
 
   showConfirm(action) {
@@ -443,48 +475,52 @@ class ChatInput extends React.Component {
           </div>
           <div className="chat-input-action">
             <span className="ml-auto">
-              <span className="dropup">
-                <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('技能')}>
-                  <i className="mdi mdi-flash-outline down-2" />
-                </button>
-                <div className="dropdown-menu auto-scroller dropdown-menu-right" style={{ maxWidth: 250 }}>
-                  {skills.map((s, idx) => (
-                    <a
-                      key={idx}
-                      className="dropdown-item"
-                      onClick={() => {
-                        this.setState({ activeSkill: s.name })
-                      }}
-                      title={s.description || ''}>
-                      {s.name}
-                      {s.description && (
-                        <div className="text-muted fs-sm text-ellipsis" style={{ lineHeight: 1, marginTop: 3 }}>
-                          {s.description}
-                        </div>
-                      )}
+              {_Chat.agentFeature('allowSkill') && (
+                <span className="dropup">
+                  <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('技能')}>
+                    <i className="mdi mdi-flash-outline down-2" />
+                  </button>
+                  <div className="dropdown-menu auto-scroller dropdown-menu-right" style={{ maxWidth: 250 }}>
+                    {skills.map((s, idx) => (
+                      <a
+                        key={idx}
+                        className="dropdown-item"
+                        onClick={() => {
+                          this.setState({ activeSkill: s.name })
+                        }}
+                        title={s.description || ''}>
+                        {s.name}
+                        {s.description && (
+                          <div className="text-muted fs-sm text-ellipsis" style={{ lineHeight: 1, marginTop: 3 }}>
+                            {s.description}
+                          </div>
+                        )}
+                      </a>
+                    ))}
+                    {skills.length === 0 && <div className="dropdown-item text-muted text-italic">{$L('暂无技能')}</div>}
+                  </div>
+                </span>
+              )}
+              {_Chat.agentFeature('allowUpload') && (
+                <span className="dropup">
+                  <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('数据')}>
+                    <i className="mdi mdi-attachment-plus" />
+                  </button>
+                  <div className="dropdown-menu dropdown-menu-right">
+                    <a className="dropdown-item" onClick={() => this.attachFile()}>
+                      {$L('选择文件')}
                     </a>
-                  ))}
-                  {skills.length === 0 && <div className="dropdown-item text-muted text-italic">{$L('暂无技能')}</div>}
-                </div>
-              </span>
-              <span className="dropup">
-                <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('数据')}>
-                  <i className="mdi mdi-attachment-plus" />
-                </button>
-                <div className="dropdown-menu dropdown-menu-right">
-                  <a className="dropdown-item" onClick={() => this.attachFile()}>
-                    {$L('选择文件')}
-                  </a>
-                  <a className="dropdown-item" onClick={() => this.attachRecord()}>
-                    {$L('选择记录')}
-                  </a>
-                  {window.attachAibotPageData && (
-                    <a className="dropdown-item" onClick={() => this.attachPageData()}>
-                      {$L('选择当前页数据')}
+                    <a className="dropdown-item" onClick={() => this.attachRecord()}>
+                      {$L('选择记录')}
                     </a>
-                  )}
-                </div>
-              </span>
+                    {window.attachAibotPageData && (
+                      <a className="dropdown-item" onClick={() => this.attachPageData()}>
+                        {$L('选择当前页数据')}
+                      </a>
+                    )}
+                  </div>
+                </span>
+              )}
               <button
                 type="button"
                 className="btn btn-sm ml-1"
@@ -553,7 +589,7 @@ class ChatInput extends React.Component {
       role: 'user',
       content: remaining,
       attach: this.state.attach,
-      skill: this.state.activeSkill,
+      skill: _Chat.agentFeature('allowSkill') ? this.state.activeSkill : null,
       planMode,
       planConfirmed: this.state.planConfirmed || false,
       sendTime: Date.now(),
@@ -573,15 +609,29 @@ class ChatInput extends React.Component {
 
   handleCancel() {
     this.setState({ postState: 2 })
-    __evt_StreamCancel = true
     if (__streamController) {
       __streamController.abort()
       __streamController = null
     }
-    const chatid = this.props._Chat.state.chatid
+    const _Chat = this.props._Chat
+    const chatid = _Chat.state.chatid
     if (chatid) {
       $.post(`/aibot2/post/chat-stream-stop?chatid=${chatid}`)
     }
+
+    // 兜底：post 模式/轮询态没有可中断的前端流时，1.2s 后恢复输入状态，避免一直停在"中断中"
+    this._cancelFallback && clearTimeout(this._cancelFallback)
+    this._cancelFallback = setTimeout(() => {
+      this._cancelFallback = null
+      if (this.state.postState !== 2) return
+      this.setState({ postState: 0 })
+      if (typeof _Chat._notifyPending === 'function') _Chat._notifyPending({ type: '_done' })
+      _Chat._stopPendingPoll()
+    }, 1200)
+  }
+
+  componentWillUnmount() {
+    this._cancelFallback && clearTimeout(this._cancelFallback)
   }
 
   reset(autoFocus) {
@@ -642,10 +692,12 @@ class ChatInput extends React.Component {
   }
 
   attachFile() {
+    if (!this.props._Chat.agentFeature('allowUpload')) return
     this._$file.click()
   }
 
   _pasteUpload(files) {
+    if (!this.props._Chat.agentFeature('allowUpload')) return
     if (typeof DataTransfer === 'undefined') return
     const dt = new DataTransfer()
     for (let i = 0; i < files.length; i++) {
@@ -661,6 +713,7 @@ class ChatInput extends React.Component {
   }
 
   attachRecord() {
+    if (!this.props._Chat.agentFeature('allowUpload')) return
     const ps = {
       onConfirm: (v) => {
         let attach = [...this.state.attach]
@@ -701,10 +754,10 @@ class ChatWelcome extends React.Component {
     return (
       <div className="chat-welcome">
         <div className="welcome-logo">
-          <img src={`${rb.baseUrl}/assets/img/rex-logo-filled-512x512.png`} alt="AI" />
+          <img src={`${rb.baseUrl}/assets/img/rex-logo-outline-512x512.png`} alt="AI" />
         </div>
         {!$empty(this.props.welcome) && <p className="welcome-line">{this.props.welcome}</p>}
-        {agents.length > 1 && (
+        {agents.length > 1 && this.props.allowNewChat && (
           <ul className="nav nav-tabs nav-tabs-segment welcome-agents">
             {agents.map((a) => {
               const active = (a.id || null) === agentId
@@ -770,6 +823,7 @@ class ChatMessages extends React.Component {
             suggestions={this.state.suggestQuestions || []}
             agents={this.props.agents}
             agentId={this.props.agentId}
+            allowNewChat={this.props._Chat.agentFeature('allowNewChat')}
             onSuggest={(q) => this._handleSuggestClick(q)}
             onSwitchAgent={(agentId) => this.props._Chat.switchAgent && this.props._Chat.switchAgent(agentId)}
           />
@@ -905,6 +959,8 @@ class ChatMessage extends React.Component {
     const sendResp = this.props.sendResp
     sendResp &&
       sendResp((data) => {
+        // 消息已被卸载（切换会话/清空）后忽略迟到的流数据
+        if (this._unmounted) return
         data = data || {}
         if (data.type === '_done') {
           // 输出完成后自动收起思考过程
@@ -914,7 +970,8 @@ class ChatMessage extends React.Component {
         }
         if (data.error) {
           this._clearStallTimers()
-          this.setState({ error: data.error, waitResp: 0, stallHint: null })
+          const msg = typeof data.error === 'string' ? data.error : (data.error && data.error.message) || $L('请求错误')
+          this.setState({ error: msg, waitResp: 0, stallHint: null })
           return
         }
 
@@ -983,6 +1040,7 @@ class ChatMessage extends React.Component {
   }
 
   componentWillUnmount() {
+    this._unmounted = true
     this._clearStallTimers()
   }
 
@@ -1014,7 +1072,7 @@ class ChatMessage extends React.Component {
       <div className="msg-images">
         {images.map((image, idx) => {
           const imageUrl = `${rb.baseUrl}/filex/img/${image.key}`
-          const thumbUrl = `${imageUrl}${image.key.includes('?') ? '&' : '?'}imageView2/2/w/400/interlace/1/q/90`
+          const thumbUrl = `${imageUrl}${image.key.includes('?') ? '&' : '?'}imageView2/2/w/300/interlace/1/q/90`
           return (
             <a
               className="msg-image"
@@ -1028,6 +1086,8 @@ class ChatMessage extends React.Component {
                 RbPreview.create(
                   images.map((item) => item.key),
                   idx,
+                  null,
+                  true, // noShare
                 )
               }}>
               <img src={thumbUrl} alt={image.name || $L('图片')} />
@@ -1232,7 +1292,7 @@ class ChatMessage extends React.Component {
   }
 
   renderSystem() {
-    console.log('TODO renderSystem?', this.state.content)
+    return null
   }
 
   renderError() {
@@ -1253,7 +1313,7 @@ class RichContent extends React.Component {
 
     return (
       <div className="msg-text" ref={(c) => (this._$el = c)}>
-        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(FixMd.fix(content)) }}></span>
+        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(window.FixMd.fix(content)) }}></span>
       </div>
     )
   }
@@ -1460,6 +1520,29 @@ function fetchStream(url, data, onChunk, onDone) {
   const signal = controller.signal
 
   let buffer = ''
+  let idleTimer = null
+  let finished = false
+  const resetIdle = function () {
+    if (idleTimer) clearTimeout(idleTimer)
+    idleTimer = setTimeout(() => {
+      idleTimer = null
+      controller.abort()
+      typeof onChunk === 'function' && onChunk({ error: $L('回答超时，请重试') })
+      finish(false)
+    }, STREAM_IDLE_TIMEOUT)
+  }
+  const finish = function (canceled) {
+    if (finished) return
+    finished = true
+    if (idleTimer) {
+      clearTimeout(idleTimer)
+      idleTimer = null
+    }
+    if (__streamController === controller) __streamController = null
+    typeof onDone === 'function' && onDone(null, canceled)
+  }
+
+  resetIdle()
   fetch(url, {
     signal: signal,
     method: 'POST',
@@ -1469,34 +1552,48 @@ function fetchStream(url, data, onChunk, onDone) {
     body: JSON.stringify(data),
   })
     .then((response) => {
-      const reader = response.body.getReader()
-      function readChunk() {
-        // 前端中止 + 后端中断
-        if (__evt_StreamCancel) {
-          controller.abort()
-          __evt_StreamCancel = false
-          __streamController = null
-          typeof onDone === 'function' && onDone(null, true)
-          return
-        }
+      if (!response.ok) {
+        return response.text().then((text) => {
+          let msg = null
+          try {
+            const j = JSON.parse(text)
+            msg = j.error_msg || j.error || null
+          } catch (e) {
+            // 非 JSON 错误响应（如网关页面），使用通用提示
+          }
+          if (!msg) msg = `${$L('请求错误')} (${response.status})`
+          typeof onChunk === 'function' && onChunk({ error: String(msg) })
+          finish(false)
+        })
+      }
 
+      const reader = response.body.getReader()
+      resetIdle()
+      function readChunk() {
         return reader.read().then(({ done, value }) => {
           if (done) {
-            __streamController = null
-            typeof onDone === 'function' && onDone(null, true)
+            finish(false)
             return
           }
 
+          resetIdle()
           buffer += decoder.decode(value, { stream: true })
           const parts = buffer.split('\n\n')
           buffer = parts.pop()
 
           parts.forEach((part) => {
-            const lines = part.split('\n')
-            lines.forEach((line) => {
+            part.split('\n').forEach((line) => {
               if (line.startsWith('data:')) {
                 const c = line.slice(5).trim()
-                typeof onChunk === 'function' && onChunk(JSON.parse(c))
+                if (!c) return
+                let parsed
+                try {
+                  parsed = JSON.parse(c)
+                } catch (e) {
+                  console.warn('Invalid stream chunk', c)
+                  return
+                }
+                typeof onChunk === 'function' && onChunk(parsed)
               }
             })
           })
@@ -1507,14 +1604,14 @@ function fetchStream(url, data, onChunk, onDone) {
       return readChunk()
     })
     .catch((err) => {
-      __streamController = null
-      if (__evt_StreamCancel) {
-        __evt_StreamCancel = false
-      } else {
-        console.error('Error on stream :', err)
-        typeof onChunk === 'function' && onChunk({ error: err })
+      // 用户主动中断（切换会话/停止）时静默收尾
+      if (signal.aborted) {
+        finish(true)
+        return
       }
-      typeof onDone === 'function' && onDone(null, true)
+      console.error('Error on stream :', err)
+      typeof onChunk === 'function' && onChunk({ error: err && err.message ? String(err.message) : String(err) })
+      finish(false)
     })
 }
 
@@ -1524,6 +1621,8 @@ class ChatSidebar extends React.Component {
   constructor(props) {
     super(props)
     this.state = { ...props, list: [], expandAll: false }
+    // 移动端通过 iframe 嵌入（frame=1）
+    this._frame1 = ~~$urlp('frame') === 1
     try {
       this._seen = JSON.parse($storage.get('__AiBotChatSeen') || '{}') || {}
     } catch (e) {
@@ -1533,6 +1632,33 @@ class ChatSidebar extends React.Component {
 
   componentDidMount() {
     this._loadChatList()
+
+    // 移动端会话操作菜单会被滚动容器裁剪，改为 fixed 定位
+    if (this._frame1) {
+      $(this._$el).on('shown.bs.dropdown', '.chat-list', (e) => this._relocateDropdown(e.target))
+    }
+  }
+
+  // 菜单脱离滚动容器（.chat-list）裁剪，按触发图标位置重新定位
+  _relocateDropdown(parentEl) {
+    const $toggle = $(parentEl).find('[data-toggle="dropdown"]').first()
+    const $menu = $toggle.siblings('.dropdown-menu').first()
+    if (!$toggle.length || !$menu.length) return
+
+    // 销毁 Popper（其边界是滚动容器，会压缩/裁剪菜单）
+    const dropdown = $toggle.data('bs.dropdown')
+    if (dropdown && dropdown._popper) {
+      dropdown._popper.destroy()
+      dropdown._popper = null
+    }
+
+    const rect = $toggle[0].getBoundingClientRect()
+    const menuH = $menu.outerHeight()
+    let top = rect.bottom + 4
+    if (top + menuH > window.innerHeight - 4) top = Math.max(4, rect.top - menuH - 4)
+    let left = rect.right - $menu.outerWidth()
+    if (left < 4) left = 4
+    $menu.css({ position: 'fixed', top, left, right: 'auto', bottom: 'auto', transform: 'none' })
   }
 
   componentWillUnmount() {
@@ -1621,18 +1747,20 @@ class ChatSidebar extends React.Component {
 
   render() {
     return (
-      <div className={`chat-sidebar ${this.state.show && 'show'}`}>
+      <div className={`chat-sidebar ${this.state.show && 'show'}`} ref={(c) => (this._$el = c)}>
         <div className="chat-new">
-          <a
-            className="btn"
-            onClick={() => {
-              this.props._Chat.initChat()
-              this.setState({ current: null })
-              if (!this.props._Chat.props.standalone || window.innerWidth < 900) this.toggleShow(false)
-            }}>
-            <i className="mdi mdi-chat-plus-outline mr-1 icon" />
-            {$L('新会话')}
-          </a>
+          {this.props._Chat.agentFeature('allowNewChat') && (
+            <a
+              className="btn"
+              onClick={() => {
+                this.props._Chat.initChat()
+                this.setState({ current: null })
+                if (!this.props._Chat.props.standalone || window.innerWidth < 900) this.toggleShow(false)
+              }}>
+              <i className="mdi mdi-chat-plus-outline mr-1 icon" />
+              {$L('新会话')}
+            </a>
+          )}
         </div>
         <RbScroller className="chat-list auto-scroller" ref={(c) => (this._Scroller = c)}>
           {this._renderGroupedList()}
@@ -1717,9 +1845,11 @@ class ChatSidebar extends React.Component {
             <a className="dropdown-item" onClick={() => this.handlePin(item)}>
               {isPinned ? $L('取消置顶') : $L('置顶')}
             </a>
-            <a className="dropdown-item" onClick={() => this.handleOpenNew(item)}>
-              {$L('新窗口打开')}
-            </a>
+            {!this._frame1 && (
+              <a className="dropdown-item" onClick={() => this.handleOpenNew(item)}>
+                {$L('新窗口打开')}
+              </a>
+            )}
             <a className="dropdown-item" onClick={() => this.handleRename(item)}>
               {$L('重命名')}
             </a>
@@ -1737,6 +1867,7 @@ class ChatSidebar extends React.Component {
   }
 
   handleOpenNew(item) {
+    if (this._frame1) return
     window.open(`${rb.baseUrl}/aibot/chat#chatid=${item.chatid}`, '_blank')
   }
 
@@ -1986,204 +2117,4 @@ class RecordSelectorModal2 extends RecordSelectorModal {
       </div>
     )
   }
-}
-
-const FixMd = {
-  GATE: '[。！？；：，、!?:,\\-]\\s*',
-  FENCE_LANGS:
-    'javascript|typescript|dockerfile|powershell|plaintext|makefile|markdown|mermaid|echarts|golang|python|kotlin|script|shell|swift|bash|html|java|json|yaml|xml|css|scss|less|ruby|rust|php|vue|jsx|tsx|sql|toml|diff|text|ini|htm|cpp|py|js|ts|cs|go|rb|sh|md',
-  RE_FENCE: /^\s*(`{3,}|~{3,})/,
-  RE_FENCE_MERMAID: /^\s*(?:`{3,}|~{3,})\s*mermaid\b/i,
-  RE_HEADING: /^#{1,6}\s/,
-  RE_LIST: /^(?:[-*+]|\d{1,3}\.)\s/,
-  RE_TABLE_LINE: /^\|.+\|$/,
-  RE_SEP_PART: /\|(?:\s*:?-{3,}:?\s*\|)+/,
-  RE_MERMAID_SPLIT: /(\]|\)|\}|[A-Za-z_]\w*)[ \t]+(?=[A-Za-z_]\w*(?:[ \t]*[[({][^\])}]*[\])}])?[ \t]*(?:-->|---|-.->|-.-|<-->|==>|===|--x|--o|~~~))/g,
-  RE_MERMAID_NODE: /([^>\-~|\s])[ \t]+(?=[A-Za-z_]\w*[ \t]*[[({])/g,
-  RE_MERMAID_END: /([^>\-~|\s])[ \t]+(?=end\b)/g,
-  RE_MERMAID_EDGE_TAIL: /(?:-{2,}>|-\.->|={2,}>|<-->|-\.-|--x|--o|==x|==o|~~~|---)\s*$|\|[^|\n]*\|\s*$/,
-  RE_MERMAID_ARROW_HEAD: /^\s*(?:-{2,}>|-\.->|={2,}>|<-->|-\.-|--x|--o|==x|==o|~~~|---)/,
-  RE_MERMAID_SUBGRAPH_BEFORE: /(\S)[ \t]+(?=subgraph\b)/g,
-  RE_MERMAID_SUBGRAPH_AFTER: /(\bsubgraph)(?=[^\s[({])/g,
-  RE_MERMAID_COMMENT: /(\S)[ \t]+(%%.*)$/,
-
-  fix(md) {
-    if (!md) return md
-    const origin = md
-    md = FixMd.unstickFenceLang(md)
-
-    const out = []
-    for (const seg of FixMd.splitFence(md.split(/\r?\n/))) {
-      if (seg.fence) out.push(...FixMd.fixMermaid(seg.lines))
-      else out.push(...FixMd.ensureBlank(FixMd.unstickTable(FixMd.unstickInline(seg.lines))))
-    }
-    md = out.join('\n')
-
-    if (md !== origin) $setTimeout(() => console.log('\n==== Origin ====\n', origin, '\n==== Fixed ====\n', md), 1000, 'FixMd-log')
-    return md
-  },
-
-  unstickFenceLang(md) {
-    return md.replace(new RegExp('(`{3,}|~{3,})(?=(' + FixMd.FENCE_LANGS + '))\\2[ \\t]*(\\S)', 'gi'), (m, fence, lang, next) => fence + lang.toLowerCase() + '\n' + next)
-  },
-
-  splitFence(lines) {
-    const segs = []
-    let cur = { fence: false, lines: [] }
-    let inFence = false
-    for (const line of lines) {
-      if (FixMd.RE_FENCE.test(line)) {
-        if (inFence) {
-          cur.lines.push(line)
-          segs.push(cur)
-          cur = { fence: false, lines: [] }
-          inFence = false
-        } else {
-          if (cur.lines.length) segs.push(cur)
-          cur = { fence: true, lines: [line] }
-          inFence = true
-        }
-      } else {
-        cur.lines.push(line)
-      }
-    }
-    if (cur.lines.length) segs.push(cur)
-    return segs
-  },
-
-  unstickInline(lines) {
-    const out = []
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-
-      let segs = [line]
-      const firstPipe = line.indexOf('|')
-      if (firstPipe > 0) {
-        const prefix = line.substring(0, firstPipe)
-        const rest = line.substring(firstPipe)
-        if (prefix.trim() && FixMd.pipeCount(rest) >= 2 && (FixMd.RE_SEP_PART.test(rest) || FixMd.isSepLine(lines[i + 1]))) {
-          segs = [prefix.replace(/\s+$/, ''), rest]
-        }
-      }
-
-      for (const seg of segs) {
-        if (seg.trim().startsWith('|') || seg.includes('<!--')) {
-          out.push(seg)
-          continue
-        }
-        let s = seg
-          .replace(/^(#{1,6})(?=[A-Za-z\u4e00-\u9fa5])/, '$1 ')
-          .replace(new RegExp('(' + FixMd.GATE + ')(#{1,6})[ \\t]+(\\S)', 'g'), '$1\n$2 $3')
-          .replace(new RegExp('(' + FixMd.GATE + ')(#{1,6})([A-Za-z\\u4e00-\\u9fa5])', 'g'), '$1\n$2 $3')
-          .replace(new RegExp('(' + FixMd.GATE + ')([-*+]\\s{1,4}\\S)', 'g'), '$1\n$2')
-          .replace(new RegExp('(' + FixMd.GATE + ')(\\d{1,3}\\.\\s{1,4}\\S)', 'g'), '$1\n$2')
-        out.push(...s.split('\n'))
-      }
-    }
-    return out
-  },
-
-  unstickTable(lines) {
-    const out = []
-    for (let i = 0; i < lines.length; i++) out.push(...FixMd.tableLine(lines[i], lines[i + 1]).split('\n'))
-    return out
-  },
-
-  tableLine(line, nextLine) {
-    const t = String(line || '').trim()
-    if (!FixMd.RE_TABLE_LINE.test(t) || t.includes('<!--')) return line
-
-    const PH = '\u0001'
-    const s = t.replace(/\\\|/g, PH)
-    if (FixMd.pipeCount(s) < 3) return line
-
-    if (s.indexOf('||') !== -1) {
-      const rows = s.split('||').map((r, k, arr) => {
-        let row = r
-        if (k > 0 && !row.startsWith('|')) row = '|' + row
-        if (k < arr.length - 1 && !row.endsWith('|')) row += '|'
-        return row
-      })
-      if (rows.some(FixMd.isSepLine) || FixMd.RE_SEP_PART.test(s)) {
-        return rows.join('\n').split(PH).join('\\|')
-      }
-      return line
-    }
-
-    const sepPart = s.match(FixMd.RE_SEP_PART)
-    let cols = 0
-    if (sepPart) cols = FixMd.pipeCount(sepPart[0]) - 1
-    else if (FixMd.isSepLine(nextLine)) cols = FixMd.pipeCount(nextLine) - 1
-    if (cols > 0) {
-      const cells = s.split('|').slice(1, -1)
-      if (cells.length > cols && cells.length % cols === 0) {
-        const rows = []
-        for (let k = 0; k < cells.length; k += cols) rows.push('|' + cells.slice(k, k + cols).join('|') + '|')
-        if (rows.some(FixMd.isSepLine)) return rows.join('\n').split(PH).join('\\|')
-      }
-    }
-    return line
-  },
-
-  joinBrokenEdge(lines) {
-    const out = []
-    for (let i = 0; i < lines.length; i++) {
-      let line = lines[i]
-      while (i + 1 < lines.length) {
-        const t = line.trim()
-        const next = lines[i + 1].trim()
-        if (!t || !next || next.startsWith('%%')) break
-        if (!FixMd.RE_MERMAID_EDGE_TAIL.test(t) && !FixMd.RE_MERMAID_ARROW_HEAD.test(next)) break
-        line = t + ' ' + next
-        i++
-      }
-      out.push(line)
-    }
-    return out
-  },
-
-  fixMermaid(lines) {
-    if (!lines.length || !FixMd.RE_FENCE_MERMAID.test(lines[0])) return lines
-    lines = FixMd.joinBrokenEdge(lines)
-    const out = [lines[0]]
-    for (let i = 1; i < lines.length; i++) {
-      const l = lines[i]
-        .replace(FixMd.RE_MERMAID_COMMENT, '$1\n$2')
-        .replace(FixMd.RE_MERMAID_SUBGRAPH_BEFORE, '$1\n')
-        .replace(FixMd.RE_MERMAID_SUBGRAPH_AFTER, '$1 ')
-        .replace(FixMd.RE_MERMAID_SPLIT, '$1\n')
-        .replace(FixMd.RE_MERMAID_NODE, '$1\n')
-        .replace(FixMd.RE_MERMAID_END, '$1\n')
-      out.push(...l.split('\n'))
-    }
-    return out
-  },
-
-  ensureBlank(lines) {
-    const out = []
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i]
-      const t = line.trim()
-      if (out.length > 0 && t !== '' && FixMd.isBlockStart(t, lines[i + 1])) {
-        const prev = out[out.length - 1].trim()
-        const sameKind = (t.startsWith('|') && prev.startsWith('|')) || (FixMd.RE_LIST.test(t) && FixMd.RE_LIST.test(prev)) || (FixMd.RE_HEADING.test(t) && FixMd.RE_HEADING.test(prev))
-        if (prev !== '' && !sameKind) out.push('')
-      }
-      out.push(line)
-    }
-    return out
-  },
-
-  isBlockStart(t, nextLine) {
-    if (FixMd.RE_HEADING.test(t) || FixMd.RE_LIST.test(t)) return true
-    return FixMd.RE_TABLE_LINE.test(t) && !FixMd.isSepLine(t) && FixMd.isSepLine(nextLine)
-  },
-
-  pipeCount(s) {
-    return (String(s || '').match(/\|/g) || []).length
-  },
-
-  isSepLine(line) {
-    return /^\s*\|(?:\s*:?-{3,}:?\s*\|)+\s*$/.test(String(line || ''))
-  },
 }

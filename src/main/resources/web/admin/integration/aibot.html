@@ -30,7 +30,7 @@
                       </tr>
                       <tr>
                         <td>[[${bundle.L('服务地址')}]]</td>
-                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}">[[${AibotDSUrl ?:bundle.L('未配置')}]]</td>
+                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}" th:data-form-text="${bundle.L('填写到版本路径（如 `/v1`）为止，不要包含 `/chat/completions`')}">[[${AibotDSUrl ?:bundle.L('未配置')}]]</td>
                       </tr>
                       <tr>
                         <td>[[${bundle.L('秘钥')}]]</td>

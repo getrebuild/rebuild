@@ -18,29 +18,26 @@ html:not(.theme-dark2) {
   --rex-bg: #f3f5f9;
   --rex-card: #fff;
   --rex-soft: #fafbfd;
-  --rex-soft-hover: #fafcff;
   --rex-hover: #f5f7fb;
-  --rex-neutral: #f2f4f7;
   --rex-bd: #e6e9f0;
   --rex-bd-strong: #c9cdd4;
   --rex-line: #edf0f5;
   --rex-text: #111827;
   --rex-ink-rgb: 16, 24, 40;
-  --rex-sub: #667085;
+  --rex-sub: #666;
   --rex-muted: #8f959e;
-  --rex-muted-2: #8b93a7;
   --rex-ok: #12b76a;
   --rex-warn: #f79009;
   --rex-err: #f04438;
   --rex-err-strong: #d92d20;
   --rex-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.03), 0 12px 30px rgba(16, 24, 40, 0.045);
   --rex-bg-glow: radial-gradient(1100px 520px at 12% -8%, #e8f0ff 0%, transparent 58%);
-  --rb-color: #2f6bff;
-  --rb-theme-color: #2f6bff;
-  --rb-btn-hover-color: #1f57e6;
-  --rb-btn-active-color: #1a4fd8;
-  --rb-body-bg: #f3f5f9;
-  /* 导航色（rex46-light 仅覆写这组变量） */
+  --rb-color: var(--rex-primary);
+  --rb-theme-color: var(--rex-primary);
+  --rb-btn-hover-color: var(--rex-primary-strong);
+  --rb-btn-active-color: var(--rex-primary-deep);
+  --rb-body-bg: var(--rex-bg);
+  /* Rex Light */
   --rex-nav-bg-1: #0b1527;
   --rex-nav-bg-2: #0d1a30;
   --rex-nav-bg-3: #0a1322;
@@ -59,16 +56,14 @@ html:not(.theme-dark2) {
   --rex-nav-active-border: rgba(96, 147, 255, 0.2);
   --rex-nav-active-text: #fff;
   --rex-nav-sub-active-bg: rgba(47, 107, 255, 0.18);
-  --rex-nav-scroll: rgba(255, 255, 255, 0.16);
   --rex-nav-scroll-track: rgba(255, 255, 255, 0.06);
   --rex-nav-scroll-thumb: rgba(255, 255, 255, 0.18);
   --rex-nav-scroll-thumb-hover: rgba(255, 255, 255, 0.28);
-  --rex-nav-collapsed-bg: #0d1a30;
   --rex-nav-collapsed-shadow: rgba(2, 8, 20, 0.35);
   --rex-nav-user-bg-a: #0b1527;
   --rex-nav-user-bg-b: #12233f;
   --rex-nav-user-name: #fff;
-  --rex-nav-user-id: #8fa3c0;
+  --rex-nav-user-id: var(--rex-nav-icon);
   --rex-nav-brand-toggle: #c7d2e4;
   --rex-nav-brand-toggle-hover: #fff;
   --rex-nav-logo: url('../../commons/theme/use-logo-white');
@@ -136,7 +131,7 @@ html:not(.theme-dark2) body kbd {
   padding: 1px 6px;
   border: 1px solid var(--rex-bd);
   border-radius: 6px;
-  background-color: var(--rex-neutral);
+  background-color: var(--rex-bg);
   color: var(--rex-sub);
 }
 
@@ -181,6 +176,26 @@ html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left) .rb-top-header .
 
 html:not(.theme-dark2) body .rb-wrapper.rb-nosidebar-left .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar .icon {
   color: var(--rex-sub);
+}
+
+/* 页面级退出 Rex 品牌区：恢复经典彩色 LOGO，品牌区底色回归顶栏（透明）
+   用法：在页面 .rb-wrapper 上追加 rb-brand-classic */
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header {
+  background-color: transparent;
+  border-right: 0;
+  box-shadow: none;
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .navbar-brand {
+  background-image: url('../../commons/theme/use-logo') !important;
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar .icon {
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar:hover .icon {
+  color: var(--rex-text);
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .page-title {
@@ -232,7 +247,7 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-user-nav > li > a .us
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .search-input-gs {
-  background-color: var(--rex-neutral);
+  background-color: var(--rex-bg);
   border-color: transparent;
   color: var(--rex-text);
 }
@@ -247,22 +262,6 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .search-input-gs::placeho
     -webkit-backdrop-filter: blur(12px);
     backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--rex-line);
-  }
-}
-
-/* 侧栏在此断点收窄为 200px，品牌区同步收窄 */
-@media (min-width: 768px) and (max-width: 1464px) {
-  html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left):not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header {
-    width: 200px;
-  }
-
-  html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left):not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header .navbar-brand {
-    width: 150px;
-    background-position: 16px center;
-  }
-
-  html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left):not(.rb-collapsible-sidebar-collapsed) .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar {
-    padding: 0 10px;
   }
 }
 
@@ -398,7 +397,7 @@ html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget .nav-settings-admin:
 
 html:not(.theme-dark2) body .rb-left-sidebar .left-sidebar-scroll {
   scrollbar-width: thin;
-  scrollbar-color: var(--rex-nav-scroll) transparent;
+  scrollbar-color: var(--rex-nav-scroll-thumb) transparent;
 }
 
 html:not(.theme-dark2) body .rb-left-sidebar .ps-container > .ps-scrollbar-y-rail {
@@ -415,7 +414,7 @@ html:not(.theme-dark2) body .rb-left-sidebar .ps-container > .ps-scrollbar-y-rai
 
 @media (min-width: 768px) {
   html:not(.theme-dark2) body .rb-collapsible-sidebar-collapsed .rb-left-sidebar .sidebar-elements > li ul.visible {
-    background-color: var(--rex-nav-collapsed-bg);
+    background-color: var(--rex-nav-bg-2);
     border-right: 1px solid var(--rex-nav-border);
     box-shadow: 8px 0 24px var(--rex-nav-collapsed-shadow);
   }
@@ -491,7 +490,7 @@ html:not(.theme-dark2) body .quick-filter-pane {
 
 /* 可折叠卡片的头部选中态 */
 html:not(.theme-dark2) body .card.active .header-title {
-  background-color: var(--rex-neutral);
+  background-color: var(--rex-bg);
 }
 
 /* 动态页侧栏手风琴是白板上的扁平分段（基线特意压平），卡片描边/投影/圆角不适用于它 */
@@ -531,7 +530,7 @@ html:not(.theme-dark2) body .plan-list-wrapper {
 }
 
 html:not(.theme-dark2) body .plan-list-wrapper table tbody tr:hover {
-  background-color: var(--rex-soft-hover);
+  background-color: var(--rex-soft);
 }
 
 /* ===== 6. 按钮 ===== */
@@ -598,7 +597,7 @@ html:not(.theme-dark2) body .btn-secondary:not([disabled]):not(.disabled).active
 html:not(.theme-dark2) body .btn-secondary:not([disabled]):not(.disabled):active,
 html:not(.theme-dark2) body .show > .btn-light.dropdown-toggle,
 html:not(.theme-dark2) body .show > .btn-secondary.dropdown-toggle {
-  background-color: var(--rex-neutral);
+  background-color: var(--rex-bg);
   border-color: var(--rex-bd-strong);
   color: var(--rex-text);
   box-shadow: none;
@@ -907,11 +906,11 @@ html:not(.theme-dark2) body .protable .table > thead > tr > th,
 html:not(.theme-dark2) body .card .table > thead > tr > th {
   background-color: var(--rex-soft);
   border-bottom: 1px solid var(--rex-line);
-  color: var(--rex-muted-2);
+  color: var(--rex-muted);
 }
 
 html:not(.theme-dark2) body .data-list .table thead th > div {
-  color: var(--rex-muted-2);
+  color: var(--rex-muted);
 }
 
 html:not(.theme-dark2) body .data-list .table thead th.sortable:active {
@@ -932,11 +931,11 @@ html:not(.theme-dark2) body .table > tbody > tr > td {
 }
 
 html:not(.theme-dark2) body .table-hover tbody tr:hover {
-  background-color: var(--rex-soft-hover);
+  background-color: var(--rex-soft);
 }
 
 html:not(.theme-dark2) body .table-hover tbody tr:hover td.column-fixed {
-  background-color: var(--rex-soft-hover);
+  background-color: var(--rex-soft);
 }
 
 html:not(.theme-dark2) body .table-striped tbody tr:nth-of-type(odd),
@@ -1055,7 +1054,7 @@ html:not(.theme-dark2) body .dropdown-menu.primary > .dropdown-item:hover .icon 
 
 html:not(.theme-dark2) body .dropdown-item-text,
 html:not(.theme-dark2) body .dropdown-header {
-  color: var(--rex-muted-2);
+  color: var(--rex-muted);
 }
 
 html:not(.theme-dark2) body .dropdown-menu .dropdown-divider {
@@ -1294,12 +1293,12 @@ html:not(.theme-dark2) body .badge-warning {
 
 html:not(.theme-dark2) body .badge-secondary,
 html:not(.theme-dark2) body .badge-default {
-  background-color: var(--rex-neutral);
+  background-color: var(--rex-bg);
 }
 
 /* badge-light 基础背景为纯白，主题去掉 badge 边框后会不可见，补浅灰底 */
 html:not(.theme-dark2) body .badge-light {
-  background-color: var(--rex-neutral);
+  background-color: var(--rex-bg);
 }
 
 html:not(.theme-dark2) body .indicator {
@@ -1456,7 +1455,7 @@ html:not(.theme-dark2) body .gritter-item-wrapper {
 html:not(.theme-dark2) body .gritter-item {
   background-image: none;
   background-color: var(--rex-text);
-  color: var(--rex-neutral);
+  color: var(--rex-bg);
   font-family: inherit;
 }
 

@@ -32,6 +32,7 @@ import org.apache.tika.parser.ParseContext;
 import org.apache.tika.parser.Parser;
 import org.apache.tika.parser.pdf.PDFParserConfig;
 import org.apache.tika.sax.BodyContentHandler;
+import org.apache.tika.sax.ToXMLContentHandler;
 import org.apache.tika.sax.WriteOutContentHandler;
 import org.xml.sax.ContentHandler;
 import org.xml.sax.SAXException;
@@ -136,7 +137,8 @@ class DocumentContentParser {
             }
 
             ImageResult imageResult = describeEmbeddedImages(embeddedImages);
-            String content = mergeContentAndImages(body, imageResult.text);
+            String content = mergeContentAndImages(body, imageResult.text,
+                    imagesDir == null ? VectorData.MAX_VECTOR_LENGTH : VectorData.MAX_DOCUMENT_LENGTH);
             boolean complete = imageResult.complete && persisted;
 
             if (StringUtils.isBlank(body)
@@ -160,7 +162,14 @@ class DocumentContentParser {
         Metadata metadata = new Metadata();
         metadata.set(Metadata.CONTENT_TYPE, mimeType);
         WriteOutContentHandler output = new WriteOutContentHandler(Config.TIKA.getMaxStringLength());
-        ContentHandler handler = new BodyContentHandler(output);
+        ContentHandler handler;
+        ToXMLContentHandler xml = null;
+        if (OfficeMarkdownConverter.isOfficeDocument(mimeType)) {
+            xml = new ToXMLContentHandler("UTF-8");
+            handler = new WriteOutContentHandler(xml, Config.TIKA.getMaxStringLength());
+        } else {
+            handler = new BodyContentHandler(output);
+        }
         ParseContext context = new ParseContext();
         context.set(Parser.class, parser);
 
@@ -195,7 +204,9 @@ class DocumentContentParser {
                 throw new TikaException("Unexpected SAX processing failure", e);
             }
         }
-        return output.toString().trim();
+        return xml == null
+                ? output.toString().trim()
+                : StringUtils.defaultString(OfficeMarkdownConverter.convert(xml.toString())).trim();
     }
 
     private static boolean isEmbeddedImage(Metadata metadata) {
@@ -536,11 +547,10 @@ class DocumentContentParser {
     /**
      * 合并正文与图片内容，并为图片区预留额度，避免长正文把图片全部截掉。
      */
-    static String mergeContentAndImages(String body, String imageContent) {
+    static String mergeContentAndImages(String body, String imageContent, int maxLength) {
         if (StringUtils.isBlank(imageContent)) return StringUtils.defaultString(body).trim();
         if (StringUtils.isBlank(body)) return imageContent.trim();
 
-        int maxLength = VectorData.MAX_VECTOR_LENGTH;
         int imageBudget = Math.min(imageContent.length(), maxLength * 2 / 3);
         int bodyBudget = maxLength - imageBudget - 2;
         if (bodyBudget < maxLength / 3) {
@@ -578,15 +588,28 @@ class DocumentContentParser {
         List<File> images = new ArrayList<>();
         try (PDDocument document = PDDocument.load(pdfFile)) {
             PDFRenderer renderer = new PDFRenderer(document);
-            for (int i = 0; i < document.getNumberOfPages(); i++) {
-                BufferedImage image = renderer.renderImageWithDPI(i, 150, ImageType.RGB);
-                File tempFile = fileSupport.createTempFile(CommonsUtils.randomHex() + ".png");
-                ImageIO.write(image, "png", tempFile);
-                images.add(tempFile);
+            int pages = document.getNumberOfPages();
+            int failedPages = 0;
+            for (int i = 0; i < pages; i++) {
+                File tempFile = null;
+                try {
+                    BufferedImage image = renderer.renderImageWithDPI(i, 150, ImageType.RGB);
+                    tempFile = fileSupport.createTempFile(CommonsUtils.randomHex() + ".png");
+                    ImageIO.write(image, "png", tempFile);
+                    images.add(tempFile);
+                } catch (Exception e) {
+                    failedPages++;
+                    FileUtils.deleteQuietly(tempFile);
+                    log.warn("Failed to render PDF page : {} page {}/{} : {}",
+                            pdfFile.getName(), i + 1, pages, CommonsUtils.getRootMessage(e));
+                }
+            }
+            if (failedPages > 0) {
+                log.warn("PDF rendered with failed pages : {} {}/{}", pdfFile.getName(), failedPages, pages);
             }
 
         } catch (IOException e) {
-            log.warn("Failed to render PDF to images : {}", pdfFile.getName(), e);
+            log.warn("Failed to load PDF for render : {}", pdfFile.getName(), e);
         }
         return images;
     }

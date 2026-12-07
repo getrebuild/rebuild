@@ -220,7 +220,7 @@ class PreviewTable extends React.Component {
           {item.value.map((x) => {
             return (
               <li className="list-inline-item" key={x}>
-                <img src={`${rb.baseUrl}/filex/img/${x}?imageView2/2/w/100/interlace/1/q/100`} alt="IMG" />
+                <img src={`${rb.baseUrl}/filex/img/${x}?imageView2/2/w/200/interlace/1/q/100`} alt="IMG" />
               </li>
             )
           })}
@@ -230,7 +230,7 @@ class PreviewTable extends React.Component {
       return (
         <div className="img-field avatar">
           <span className="img-thumbnail img-upload">
-            <img src={`${rb.baseUrl}/filex/img/${item.value}?imageView2/2/w/100/interlace/1/q/100`} alt="Avatar" />
+            <img src={`${rb.baseUrl}/filex/img/${item.value}?imageView2/2/w/200/interlace/1/q/100`} alt="Avatar" />
           </span>
         </div>
       )

@@ -14,6 +14,13 @@
           </li>
         </ul>
       </div>
+      <div
+        class="page-title"
+        th:with="ptTitle=${#strings.contains(#request.requestURI, '/aibot2/') ? 'Rex AI' : bundle.L('管理中心')}"
+        th:classappend="${#strings.contains(#request.requestURI, '/aibot2/') || #strings.contains(#request.requestURI, '/admin/') ? null : 'hide'}"
+      >
+        <span th:text="${ptTitle}">REBUILD</span>
+      </div>
       <div class="search-container hide">
         <div class="global-search dropdown">
           <input class="form-control form-control-sm search-input-gs dropdown-toggle" type="search" name="search" autocomplete="off" data-toggle="dropdown" th:placeholder="${bundle.L('搜索')}" />
@@ -57,7 +64,6 @@
             </div>
           </li>
         </ul>
-        <div class="page-title hide"><span>REBUILD</span></div>
         <ul class="nav navbar-nav float-right rb-icons-nav">
           <li class="nav-item dropdown aibot-shift" th:title="|${_AiBot} (Shift+/)|" th:if="${_AiBot != null && _AllowUseAiBot == true}">
             <a class="nav-link"><i class="icon mdi mdi-shimmer"></i></a>

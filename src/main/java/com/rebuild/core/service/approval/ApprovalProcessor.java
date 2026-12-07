@@ -621,7 +621,7 @@ public class ApprovalProcessor extends SetUser {
         this.approvalId = status.getApprovalId();
 
         String sql = "select approver,state,remark,approvedTime,createdOn,createdBy,node,prevNode,nodeBatch,ccUsers,ccAccounts,attrMore,approvalId,isBacked,remarkAttachments,stepId from RobotApprovalStep" +
-                " where recordId = ? and isWaiting = 'F' and isCanceled = 'F' order by createdOn, state";
+                " where recordId = ? and isWaiting = 'F' and isCanceled = 'F' order by createdOn, stepId";
         if (allHis) sql = sql.replace("and isCanceled = 'F' ", "");
         Object[][] array = Application.createQueryNoFilter(sql)
                 .setParameter(1, this.recordId)

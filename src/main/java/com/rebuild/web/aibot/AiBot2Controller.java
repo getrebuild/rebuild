@@ -177,8 +177,10 @@ public class AiBot2Controller extends BaseController {
         boolean useDefault;
         ID chatid = getOwnedChatId(req);
         if (chatid != null) {
-            agent = ChatManager.getChat(chatid).getAgent();
-            ID agentId = agent.getAgentId();
+            Chat chat = ChatManager.getChat(chatid);
+            agent = chat.getAgent();
+            // 以库中绑定的智能体 ID 判断，避免禁用后回退默认智能体导致拦截失效
+            ID agentId = chat.getBoundAgentId();
             useDefault = agentId == null;
             // 会话所用智能体已被禁用、取消共享或删除
             if (!useDefault && !AibotConfigManager.instance.isAgentAvailable(agentId, user)) {
@@ -276,12 +278,12 @@ public class AiBot2Controller extends BaseController {
             agentId = chat.getAgent().getAgentId();
         }
 
-        // 默认助手可用，或当前为已存在的默认助手会话时，才提供默认项
+        // 默认助手可用，或当前为已存在的默认助手会话时，才提供默认项；默认助手无配置界面，功能开关固定开放
         JSONArray agents = new JSONArray();
         if (Config.defaultAgentAvailable() || (chatid != null && agentId == null)) {
             agents.add(JSONUtils.toJSONObject(
-                    new String[]{"id", "name"},
-                    new Object[]{null, Language.L("默认")}));
+                    new String[]{"id", "name", "allowNewChat", "allowUpload", "allowSkill"},
+                    new Object[]{null, Language.L("默认"), true, true, true}));
         }
         agents.addAll(AibotConfigManager.instance.listAgentsForUser(user));
 

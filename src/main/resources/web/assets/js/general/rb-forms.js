@@ -48,7 +48,7 @@ class RbFormModal extends React.Component {
                 <h3 className="modal-title">{this.state.title || $L('新建')}</h3>
                 {rb.isAdminUser && (
                   <a className="close s" href={`${rb.baseUrl}/admin/entity/${this.state.entity}/form-design`} title={$L('表单设计')} target="_blank">
-                    <span className="zmdi zmdi-settings up-1" />
+                    <span className="zmdi zmdi-settings" />
                   </a>
                 )}
                 <button className="close md-close J_maximize" type="button" title={this.state._maximize ? $L('向下还原') : $L('最大化')} onClick={() => this._handleMaximize()}>
@@ -2180,7 +2180,7 @@ class RbFormImage extends RbFormElement {
 
   _formatUrl(urlKey) {
     if (urlKey.startsWith('http://') || urlKey.startsWith('https://')) return urlKey
-    else return `${rb.baseUrl}/filex/img/${urlKey}?imageView2/2/w/100/interlace/1/q/100`
+    else return `${rb.baseUrl}/filex/img/${urlKey}?imageView2/2/w/200/interlace/1/q/100`
   }
 
   _filePreview(urlKey, idx) {
@@ -3544,7 +3544,7 @@ class RbFormAvatar extends RbFormElement {
 
   _formatUrl(urlKey) {
     if (urlKey && (urlKey.startsWith('http://') || urlKey.startsWith('https://'))) return urlKey
-    else return rb.baseUrl + (urlKey ? `/filex/img/${urlKey}?imageView2/2/w/100/interlace/1/q/100` : '/assets/img/avatar.png')
+    else return rb.baseUrl + (urlKey ? `/filex/img/${urlKey}?imageView2/2/w/200/interlace/1/q/100` : '/assets/img/avatar.png')
   }
 
   onEditModeChanged(destroy) {

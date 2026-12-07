@@ -249,7 +249,7 @@
         <dependency>
             <groupId>com.github.devezhao</groupId>
             <artifactId>persist4j</artifactId>
-            <version>1.9.0</version>
+            <version>1.9.1</version>
             <exclusions>
                 <exclusion>
                     <groupId>com.alibaba</groupId>
@@ -487,6 +487,17 @@
             <artifactId>pdfbox</artifactId>
             <version>2.0.36</version>
         </dependency>
+        <dependency>
+            <groupId>com.github.jai-imageio</groupId>
+            <artifactId>jai-imageio-core</artifactId>
+            <version>1.4.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.jai-imageio</groupId>
+            <artifactId>jai-imageio-jpeg2000</artifactId>
+            <version>1.4.0</version>
+        </dependency>
+
         <!-- fix: CVEs -->
         <dependency>
             <groupId>commons-io</groupId>
