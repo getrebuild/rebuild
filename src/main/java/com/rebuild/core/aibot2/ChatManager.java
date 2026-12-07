@@ -368,7 +368,8 @@ public abstract class ChatManager {
                 .addUserMessage(conversationText.toString());
 
         ChatCompletion resp = ChatExecutor.createChat(builder.build(), null, chat.getAgent());
-        if (resp.choices() == null || resp.choices().isEmpty()) return null;
+        resp.choices();
+        if (resp.choices().isEmpty()) return null;
 
         String content = resp.choices().get(0).message().content().orElse(null);
         String shortText = normalizeShortSummary(StringUtils.substringBetween(content, "<short>", "</short>"));

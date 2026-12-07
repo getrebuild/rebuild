@@ -26,6 +26,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -62,9 +63,9 @@ public class ChatSummaryJob extends DistributedJobLock {
 
         // 未生成摘要的优先，避免被已处理的会话长期占位
         List<Object[]> chats = new ArrayList<>();
-        for (Object[] row : queryChats(true, idle, recent, BATCH)) chats.add(row);
+        Collections.addAll(chats, queryChats(true, idle, recent, BATCH));
         if (chats.size() < BATCH) {
-            for (Object[] row : queryChats(false, idle, recent, BATCH - chats.size())) chats.add(row);
+            Collections.addAll(chats, queryChats(false, idle, recent, BATCH - chats.size()));
         }
 
         for (Object[] row : chats) {
