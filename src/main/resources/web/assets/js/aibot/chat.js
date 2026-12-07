@@ -754,7 +754,7 @@ class ChatWelcome extends React.Component {
     return (
       <div className="chat-welcome">
         <div className="welcome-logo">
-          <img src={`${rb.baseUrl}/assets/img/rex-logo-filled-512x512.png`} alt="AI" />
+          <img src={`${rb.baseUrl}/assets/img/rex-logo-outline-512x512.png`} alt="AI" />
         </div>
         {!$empty(this.props.welcome) && <p className="welcome-line">{this.props.welcome}</p>}
         {agents.length > 1 && this.props.allowNewChat && (

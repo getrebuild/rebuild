@@ -756,16 +756,22 @@ body:has(.preview-modal.rich-preview) {
 }
 
 .chat-welcome .welcome-logo {
-  width: 48px;
-  height: 48px;
-  margin: 0 auto 10px;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 12px;
+  background-color: #f4f8ff;
+  border-radius: 22%;
 }
 
 .chat-welcome .welcome-logo img {
   width: 100%;
   height: 100%;
   display: block;
-  border-radius: 50%;
+  border-radius: 22%;
+}
+
+html.theme-dark2 .chat-welcome .welcome-logo {
+  background-color: rgba(255, 255, 255, 0.085);
 }
 
 .chat-welcome .welcome-line {
