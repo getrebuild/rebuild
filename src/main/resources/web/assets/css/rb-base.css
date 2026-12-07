@@ -5218,7 +5218,7 @@ input[type='submit'].btn-block {
 }
 
 .pagination-sm .page-link .icon {
-  transform: translateY(2px);
+  transform: translateY(3.5px);
 }
 
 .page-link:hover {

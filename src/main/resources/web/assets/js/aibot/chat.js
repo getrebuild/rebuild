@@ -54,7 +54,6 @@ const _chatMarked = new marked.Marked({
 })
 
 let __evt_ScrollToBottomStop = false
-let __evt_StreamCancel = false
 let __streamController = null
 
 var STALL_HINT_DELAY = 3000
@@ -175,13 +174,10 @@ class Chat extends React.Component {
     this._stopPendingPoll()
     this._chatStarted = false
 
-    // 如果当前正在对话，仅关闭前端连接，后端继续完成并保存完整内容
-    if (this._ChatInput && this._ChatInput.state.postState !== 0) {
-      __evt_StreamCancel = true
-      if (__streamController) {
-        __streamController.abort()
-        __streamController = null
-      }
+    // 切换会话时仅中断前端流，后端继续完成并保存完整内容
+    if (__streamController) {
+      __streamController.abort()
+      __streamController = null
     }
 
     this.setState({ chatid: chatid || null, confirmAction: null, agentId: agentId || null, viewAsAdmin: null, defaultDisabled: false })
@@ -585,7 +581,6 @@ class ChatInput extends React.Component {
 
   handleCancel() {
     this.setState({ postState: 2 })
-    __evt_StreamCancel = true
     if (__streamController) {
       __streamController.abort()
       __streamController = null
@@ -921,6 +916,8 @@ class ChatMessage extends React.Component {
     const sendResp = this.props.sendResp
     sendResp &&
       sendResp((data) => {
+        // 消息已被卸载（切换会话/清空）后忽略迟到的流数据
+        if (this._unmounted) return
         data = data || {}
         if (data.type === '_done') {
           // 输出完成后自动收起思考过程
@@ -930,7 +927,8 @@ class ChatMessage extends React.Component {
         }
         if (data.error) {
           this._clearStallTimers()
-          this.setState({ error: data.error, waitResp: 0, stallHint: null })
+          const msg = typeof data.error === 'string' ? data.error : (data.error && data.error.message) || $L('请求错误')
+          this.setState({ error: msg, waitResp: 0, stallHint: null })
           return
         }
 
@@ -999,6 +997,7 @@ class ChatMessage extends React.Component {
   }
 
   componentWillUnmount() {
+    this._unmounted = true
     this._clearStallTimers()
   }
 
@@ -1476,6 +1475,11 @@ function fetchStream(url, data, onChunk, onDone) {
   const signal = controller.signal
 
   let buffer = ''
+  const finish = function (canceled) {
+    if (__streamController === controller) __streamController = null
+    typeof onDone === 'function' && onDone(null, canceled)
+  }
+
   fetch(url, {
     signal: signal,
     method: 'POST',
@@ -1485,21 +1489,26 @@ function fetchStream(url, data, onChunk, onDone) {
     body: JSON.stringify(data),
   })
     .then((response) => {
+      if (!response.ok) {
+        return response.text().then((text) => {
+          let msg = null
+          try {
+            const j = JSON.parse(text)
+            msg = j.error_msg || j.error || null
+          } catch (e) {
+            // 非 JSON 错误响应（如网关页面），使用通用提示
+          }
+          if (!msg) msg = `${$L('请求错误')} (${response.status})`
+          typeof onChunk === 'function' && onChunk({ error: String(msg) })
+          finish(false)
+        })
+      }
+
       const reader = response.body.getReader()
       function readChunk() {
-        // 前端中止 + 后端中断
-        if (__evt_StreamCancel) {
-          controller.abort()
-          __evt_StreamCancel = false
-          __streamController = null
-          typeof onDone === 'function' && onDone(null, true)
-          return
-        }
-
         return reader.read().then(({ done, value }) => {
           if (done) {
-            __streamController = null
-            typeof onDone === 'function' && onDone(null, true)
+            finish(false)
             return
           }
 
@@ -1508,11 +1517,18 @@ function fetchStream(url, data, onChunk, onDone) {
           buffer = parts.pop()
 
           parts.forEach((part) => {
-            const lines = part.split('\n')
-            lines.forEach((line) => {
+            part.split('\n').forEach((line) => {
               if (line.startsWith('data:')) {
                 const c = line.slice(5).trim()
-                typeof onChunk === 'function' && onChunk(JSON.parse(c))
+                if (!c) return
+                let parsed
+                try {
+                  parsed = JSON.parse(c)
+                } catch (e) {
+                  console.warn('Invalid stream chunk', c)
+                  return
+                }
+                typeof onChunk === 'function' && onChunk(parsed)
               }
             })
           })
@@ -1523,14 +1539,14 @@ function fetchStream(url, data, onChunk, onDone) {
       return readChunk()
     })
     .catch((err) => {
-      __streamController = null
-      if (__evt_StreamCancel) {
-        __evt_StreamCancel = false
-      } else {
-        console.error('Error on stream :', err)
-        typeof onChunk === 'function' && onChunk({ error: err })
+      // 用户主动中断（切换会话/停止）时静默收尾
+      if (signal.aborted) {
+        finish(true)
+        return
       }
-      typeof onDone === 'function' && onDone(null, true)
+      console.error('Error on stream :', err)
+      typeof onChunk === 'function' && onChunk({ error: err && err.message ? String(err.message) : String(err) })
+      finish(false)
     })
 }
 
