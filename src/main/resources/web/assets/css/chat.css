@@ -439,6 +439,12 @@ See LICENSE and COMMERCIAL in the project root for license information.
   display: inline-block;
 }
 
+@media (hover: none), (pointer: coarse) {
+  .chat-sidebar .chat-list ul > li > span > a {
+    display: inline-block;
+  }
+}
+
 .chat-sidebar .chat-list ul > li > span > .dropdown-menu {
   pointer-events: auto;
 }

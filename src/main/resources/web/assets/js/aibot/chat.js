@@ -1540,6 +1540,8 @@ class ChatSidebar extends React.Component {
   constructor(props) {
     super(props)
     this.state = { ...props, list: [], expandAll: false }
+    // 移动端通过 iframe 嵌入（frame=1）
+    this._frame1 = ~~$urlp('frame') === 1
     try {
       this._seen = JSON.parse($storage.get('__AiBotChatSeen') || '{}') || {}
     } catch (e) {
@@ -1549,6 +1551,33 @@ class ChatSidebar extends React.Component {
 
   componentDidMount() {
     this._loadChatList()
+
+    // 移动端会话操作菜单会被滚动容器裁剪，改为 fixed 定位
+    if (this._frame1) {
+      $(this._$el).on('shown.bs.dropdown', '.chat-list', (e) => this._relocateDropdown(e.target))
+    }
+  }
+
+  // 菜单脱离滚动容器（.chat-list）裁剪，按触发图标位置重新定位
+  _relocateDropdown(parentEl) {
+    const $toggle = $(parentEl).find('[data-toggle="dropdown"]').first()
+    const $menu = $toggle.siblings('.dropdown-menu').first()
+    if (!$toggle.length || !$menu.length) return
+
+    // 销毁 Popper（其边界是滚动容器，会压缩/裁剪菜单）
+    const dropdown = $toggle.data('bs.dropdown')
+    if (dropdown && dropdown._popper) {
+      dropdown._popper.destroy()
+      dropdown._popper = null
+    }
+
+    const rect = $toggle[0].getBoundingClientRect()
+    const menuH = $menu.outerHeight()
+    let top = rect.bottom + 4
+    if (top + menuH > window.innerHeight - 4) top = Math.max(4, rect.top - menuH - 4)
+    let left = rect.right - $menu.outerWidth()
+    if (left < 4) left = 4
+    $menu.css({ position: 'fixed', top, left, right: 'auto', bottom: 'auto', transform: 'none' })
   }
 
   componentWillUnmount() {
@@ -1637,7 +1666,7 @@ class ChatSidebar extends React.Component {
 
   render() {
     return (
-      <div className={`chat-sidebar ${this.state.show && 'show'}`}>
+      <div className={`chat-sidebar ${this.state.show && 'show'}`} ref={(c) => (this._$el = c)}>
         <div className="chat-new">
           {this.props._Chat.agentFeature('allowNewChat') && (
             <a
@@ -1735,9 +1764,11 @@ class ChatSidebar extends React.Component {
             <a className="dropdown-item" onClick={() => this.handlePin(item)}>
               {isPinned ? $L('取消置顶') : $L('置顶')}
             </a>
-            <a className="dropdown-item" onClick={() => this.handleOpenNew(item)}>
-              {$L('新窗口打开')}
-            </a>
+            {!this._frame1 && (
+              <a className="dropdown-item" onClick={() => this.handleOpenNew(item)}>
+                {$L('新窗口打开')}
+              </a>
+            )}
             <a className="dropdown-item" onClick={() => this.handleRename(item)}>
               {$L('重命名')}
             </a>
@@ -1755,6 +1786,7 @@ class ChatSidebar extends React.Component {
   }
 
   handleOpenNew(item) {
+    if (this._frame1) return
     window.open(`${rb.baseUrl}/aibot/chat#chatid=${item.chatid}`, '_blank')
   }
 
