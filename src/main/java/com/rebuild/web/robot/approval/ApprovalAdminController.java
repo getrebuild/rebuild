@@ -12,6 +12,7 @@ import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.Field;
 import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
+import cn.devezhao.persist4j.metadata.BaseMeta;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
@@ -45,7 +46,6 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -175,17 +175,29 @@ public class ApprovalAdminController extends BaseController {
         }
 
         // 本实体字段
-        JSONArray fieldsOfSelf = MetaFormatter.buildFieldsWithRefs(entity, 3, false, false, true, field -> {
-            if (field instanceof EasyField) field = ((EasyField) field).getRawMeta();
-            if (field instanceof Field && ((Field) field).getReferenceEntity() != null) {
-                int c = ((Field) field).getReferenceEntity().getEntityCode();
-                return !(c == EntityHelper.User || c == EntityHelper.Department);
-            }
-            return true;
-        });
+        JSONArray fieldsOfSelf = MetaFormatter.buildFieldsWithRefs(
+                entity, 3, false, false, true, ApprovalAdminController::skipNotUserDeptRef);
         for (Object o : fieldsOfSelf) {
             JSONObject item = (JSONObject) o;
             fields.add(new String[]{item.getString("name"), item.getString("label")});
+        }
+        // 引用实体字段（如 客户.负责人）
+        Field[] refFields = MetadataSorter.sortFields(entity, DisplayType.REFERENCE, DisplayType.N2NREFERENCE);
+        for (Field refField : refFields) {
+            if (isRefUserOrDeptField(refField)) continue;
+            if (MetadataHelper.isCommonsField(refField)) continue;
+
+            Entity refEntity = refField.getReferenceEntity();
+            if (refEntity == null || refEntity.getEntityCode() == EntityHelper.RobotApprovalConfig) continue;
+
+            JSONArray subFields = MetaFormatter.buildFieldsWithRefs(
+                    refEntity, 2, false, false, true, ApprovalAdminController::skipNotUserDeptRef);
+            String parentName = refField.getName() + ".";
+            String parentLabel = EasyMetaFactory.getLabel(refField) + ".";
+            for (Object o : subFields) {
+                JSONObject item = (JSONObject) o;
+                fields.add(new String[]{parentName + item.getString("name"), parentLabel + item.getString("label")});
+            }
         }
 
         // 过滤
@@ -207,6 +219,16 @@ public class ApprovalAdminController extends BaseController {
         if (field.getReferenceEntity() == null) return false;
         int c = field.getReferenceEntity().getEntityCode();
         return c == EntityHelper.User || c == EntityHelper.Department;
+    }
+
+    private static boolean skipNotUserDeptRef(BaseMeta meta) {
+        if (meta instanceof EasyField) meta = ((EasyField) meta).getRawMeta();
+        if (meta instanceof Field) {
+            Entity ref = ((Field) meta).getReferenceEntity();
+            return ref == null
+                    || !(ref.getEntityCode() == EntityHelper.User || ref.getEntityCode() == EntityHelper.Department);
+        }
+        return true;
     }
 
     @PostMapping("approval/user-fields-show")
@@ -241,7 +263,7 @@ public class ApprovalAdminController extends BaseController {
                     shows.add(new String[]{idOrField, fieldText});
                 }
 
-            } else if (MetadataHelper.getLastJoinField(entity, idOrField) != null) {
+            } else if (MetadataHelper.getLastJoinField(entity, idOrField, true) != null) {
                 String fieldLabel = EasyMetaFactory.getLabel(entity, idOrField);
                 shows.add(new String[]{idOrField, fieldLabel});
             }
