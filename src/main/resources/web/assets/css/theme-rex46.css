@@ -879,7 +879,7 @@ html:not(.theme-dark2) body .select2-dropdown {
 
 html:not(.theme-dark2) body .select2-container--default .select2-results__option--highlighted[aria-selected] {
   background-color: var(--rex-primary-weak);
-  color: var(--rex-primary);
+  color: var(--rex-text);
 }
 
 html:not(.theme-dark2) body .select2-container--default .select2-results__option[aria-selected='true'] {
