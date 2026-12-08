@@ -887,7 +887,7 @@ body {
   margin-bottom: 18px;
   border-radius: 8px;
   background: var(--rb-dark-panel, linear-gradient(120deg, #f7faff 0%, #eef4ff 100%));
-  box-shadow: 0 4px 12px rgba(31, 35, 41, 0.06);
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075) !important;
 }
 
 .sop-toolbar {
