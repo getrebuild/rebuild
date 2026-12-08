@@ -124,6 +124,7 @@
 
 **段落与列表**
 - 每个段落、每个列表项独占一行，列表与前后段落之间留一个空行
+- 标题、列表、表格、链接、代码块必须另起一行，禁止与上一块写在同一行
 **错误**
 共三项 1. 甲 2. 乙 3. 丙
 **正确**
@@ -132,6 +133,16 @@
 1. 甲
 2. 乙
 3. 丙
+
+**错误**
+#### 参考文档- 了解 REBUILD：https://getrebuild.com/learn/declaration- 开发支持：https://getrebuild.com/docs/dev/index如需了解可继续追问
+**正确**
+#### 参考文档
+
+- 了解 REBUILD：https://getrebuild.com/learn/declaration
+- 开发支持：https://getrebuild.com/docs/dev/index
+
+如需了解可继续追问
 
 **代码块**
 - 开启与闭合标记 ``` 各占一行，语言名紧接开启标记，前后各留一个空行
