@@ -549,6 +549,14 @@ class DlgSpecFields extends RbModalHandler {
         </div>
 
         <div className="dialog-footer">
+          <div className="float-left">
+            <button type="button" className="btn btn-link btn-sm w-auto fs-12" onClick={() => this._toggleAll(true)}>
+              {$L('全选')}
+            </button>
+            <button type="button" className="btn btn-link btn-sm w-auto fs-12" onClick={() => this._toggleAll(false)}>
+              {$L('清空')}
+            </button>
+          </div>
           <button className="btn btn-secondary btn-space mr-2" type="button" onClick={this.hide}>
             {$L('取消')}
           </button>
@@ -558,6 +566,10 @@ class DlgSpecFields extends RbModalHandler {
         </div>
       </RbModal>
     )
+  }
+
+  _toggleAll(checked) {
+    $(this._$fields).find('input[type=checkbox]').prop('checked', checked)
   }
 
   handleConfirm() {
