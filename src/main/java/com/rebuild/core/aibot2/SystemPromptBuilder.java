@@ -125,6 +125,21 @@ public class SystemPromptBuilder {
             }
         }
 
+        // 匿名用户（非真实用户，不注入 session/记忆，仅注入角色与限制）
+        if (!AibotContextHolder.isInternalAsk() && AibotContextHolder.isAnonymous()) {
+            if (systemPrompt.length() > 0) systemPrompt.append(NN);
+            systemPrompt.append("<user_role>\n")
+                    .append(Prompts.get("role-anonymous"))
+                    .append("\n</user_role>");
+        }
+
+        // 当前可用工具能力（用于回答“你能做什么”，并约束能力介绍）
+        if (!AibotContextHolder.isInternalAsk()) {
+            String capabilities = buildCapabilityPrompt(ToolDefs.enabledToolNames(agentTools));
+            if (systemPrompt.length() > 0) systemPrompt.append(NN);
+            systemPrompt.append("<capabilities>\n").append(capabilities).append("\n</capabilities>");
+        }
+
         // 定时任务等非交互执行，提示模型保留二次确认
         if (AibotContextHolder.isNonInteractive()) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
@@ -183,6 +198,25 @@ public class SystemPromptBuilder {
         return "<truncated_history>\n"
                 + Prompts.render("truncated-history", "rounds", rounds)
                 + "\n</truncated_history>";
+    }
+
+    /**
+     * 平铺当前可用工具，由模型根据工具名称和描述自行归类。
+     *
+     * @param toolNames
+     * @return
+     */
+    private static String buildCapabilityPrompt(Set<String> toolNames) {
+        StringBuilder sb = new StringBuilder("当前已启用的工具能力（仅可介绍这些，未列出的可执行能力不可用）：");
+        boolean any = false;
+        for (String tool : toolNames) {
+            any = true;
+            sb.append("\n- ").append(tool);
+
+            String label = ToolDefs.capabilityLabel(tool);
+            if (StringUtils.isNotBlank(label)) sb.append("：").append(label);
+        }
+        return any ? sb.toString() : "当前没有已启用的外部工具能力，只能基于已有知识回答公开问题。";
     }
 
     /**
