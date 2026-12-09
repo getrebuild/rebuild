@@ -113,6 +113,7 @@ module.exports = {
     $expired: true,
     $fromNow: true,
     $toNow: true,
+    $shortDate: true,
     $L: true,
     $isTrue: true,
     $fieldIsCompatible: true,
