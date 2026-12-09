@@ -41,20 +41,26 @@ public class TableChunkStrategy implements ChunkStrategy {
         String[] lines = content.split("\n");
         if (lines.length == 0) return chunks;
 
-        // 第一行通常是表头
+        // 第一行通常是表头，Markdown 表格还有一行分隔线
         String header = lines[0];
         boolean hasTableHeader = header.contains("|") || header.contains("---");
 
+        String headerBlock = null;
+        int dataStart = 0;
+        if (hasTableHeader) {
+            dataStart = (lines.length > 1 && isSeparatorLine(lines[1])) ? 2 : 1;
+            headerBlock = dataStart == 2 ? header + "\n" + lines[1] : header;
+        }
+
         int index = 0;
-        int dataStart = hasTableHeader ? 1 : 0;
         int pos = dataStart;
 
         while (pos < lines.length) {
             int end = Math.min(pos + maxRows, lines.length);
             StringBuilder sb = new StringBuilder();
 
-            if (hasTableHeader && pos > dataStart) {
-                sb.append(header).append("\n");
+            if (headerBlock != null) {
+                sb.append(headerBlock).append("\n");
             }
 
             for (int i = pos; i < end; i++) {
@@ -73,5 +79,15 @@ public class TableChunkStrategy implements ChunkStrategy {
         }
 
         return chunks;
+    }
+
+    /**
+     * Markdown 表格分隔行，如 | --- | --- |
+     */
+    private static boolean isSeparatorLine(String line) {
+        String text = line.trim();
+        if (!text.startsWith("|")) return false;
+        return text.replace("|", "").replace("-", "")
+                .replace(":", "").replace(" ", "").isEmpty();
     }
 }

@@ -170,6 +170,8 @@ public class FileDownloader extends BaseController {
         boolean temp = getBoolParameter(request, "temp");
         // 强制从`数据`目录下载
         boolean data41 = getBoolParameter(request, "data");
+        // 强制从本地存储下载
+        boolean local = getBoolParameter(request, "local");
         if (!temp) {
             temp = filepath.startsWith("temp/");
             if (temp) filepath = filepath.substring(5);
@@ -188,7 +190,7 @@ public class FileDownloader extends BaseController {
 
         ServletUtils.setNoCacheHeaders(response);
 
-        if (!temp && !data41 && QiniuCloud.instance().available()) {
+        if (!temp && !data41 && !local && QiniuCloud.instance().available()) {
             String privateUrl = QiniuCloud.instance().makeUrl(filepath);
             if (!inline) privateUrl += "&attname=" + CodecUtils.urlEncode(attname);
             response.sendRedirect(privateUrl);

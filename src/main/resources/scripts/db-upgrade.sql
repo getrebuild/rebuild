@@ -1,6 +1,45 @@
 -- Database upgrade scripts for rebuild 1.x and 2.x
 -- Each upgraded starts with `-- #VERSION`
 
+-- #85 (v4.6)
+create table if not exists `aibot_wiki_page` (
+  `WIKI_PAGE_ID`       char(20) not null,
+  `KNOWLEDGE_ID`       char(20) not null,
+  `TITLE`              varchar(200) comment '页面标题',
+  `SUMMARY`            varchar(500) comment '页面摘要',
+  `CONTENT`            longtext comment '页面内容 (Markdown)',
+  `KEYWORDS`           varchar(1000) comment '关键词 (逗号分隔)',
+  `PAGE_TYPE`          varchar(20) comment '页面类型 (INDEX/PAGE)',
+  `PAGE_INDEX`         int(11) comment '排序',
+  `LINKS`              varchar(1000) comment '相关页面标题 (JSON)',
+  primary key  (`WIKI_PAGE_ID`),
+  index IX0_aibot_wiki_page (`KNOWLEDGE_ID`, `PAGE_TYPE`, `PAGE_INDEX`),
+  index IX1_aibot_wiki_page (`KNOWLEDGE_ID`, `TITLE`)
+)Engine=InnoDB;
+
+-- #84 (v4.6)
+alter table `aibot_chat`
+  add column `SUMMARY` longtext comment '会话摘要';
+
+-- #83 (v4.6)
+alter table `aibot_chat`
+  add column `SOURCE` varchar(40) comment '会话来源';
+
+-- #82 (v4.6)
+update `user` set `FULL_NAME` = 'Rex' where `USER_ID` = '001-0000000000000002';
+
+-- #81 (v4.6)
+alter table `aibot_config`
+  add column `SHARE_TO` varchar(4001) default 'SELF' comment '共享给谁 (ALL/SELF/$MemberID)';
+
+-- #80 (v4.6)
+alter table `aibot_chat`
+  add column `AGENT_ID` char(20) comment '使用的智能体';
+
+-- #79 (v4.6)
+alter table `feeds_comment`
+  add column `REPLY_TO` char(20) comment '回复评论';
+
 -- #78 (v4.5)
 -- ************ Entity [AibotKnowledgeChunk] DDL ************
 create table if not exists `aibot_knowledge_chunk` (
@@ -34,7 +73,7 @@ alter table `commons_config`
 -- #76 (v4.4.7)
 insert into `user` (`USER_ID`, `LOGIN_NAME`, `PASSWORD`, `FULL_NAME`, `DEPT_ID`, `ROLE_ID`, `IS_DISABLED`, `CREATED_ON`, `CREATED_BY`, `MODIFIED_ON`, `MODIFIED_BY`, `QUICK_CODE`)
   values
-  ('001-0000000000000002', 'aibot', 'aibot', 'AI 助手', '002-0000000000000001', '003-0000000000000001', 'T', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', 'AIZS');
+  ('001-0000000000000002', 'aibot', 'aibot', 'Rex', '002-0000000000000001', '003-0000000000000001', 'T', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', 'AIZS');
 
 -- #75 (v4.4)
 alter table `meta_field`

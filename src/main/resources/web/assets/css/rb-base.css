@@ -5218,7 +5218,7 @@ input[type='submit'].btn-block {
 }
 
 .pagination-sm .page-link .icon {
-  transform: translateY(2px);
+  transform: translateY(3.5px);
 }
 
 .page-link:hover {
@@ -14824,6 +14824,18 @@ a.avatar.x48 img {
   display: none;
 }
 
+.rb-loading .spinner {
+  display: none;
+}
+
+.rb-loading-active .spinner {
+  display: block;
+}
+
+.rb-loading-active > .must-center {
+  z-index: 3;
+}
+
 .rb-loading-active::after {
   visibility: visible;
   opacity: 1;
@@ -15522,6 +15534,19 @@ pre code {
 
 .btn:active:focus {
   outline: 0;
+}
+
+.btn-glass {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.btn-glass:hover,
+.btn-glass:focus {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.22);
 }
 
 .btn-light,
@@ -20990,6 +21015,13 @@ div.dataTables_wrapper div.dataTables_filter label select {
   border-bottom-color: rgba(0, 0, 0, 0.08);
 }
 
+.datetimepicker .datetimepicker-minutes,
+.datetimepicker .datetimepicker-hours {
+  max-height: 306px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
 .tooltip-chart {
   display: -webkit-box;
   display: -ms-flexbox;
@@ -23513,7 +23545,7 @@ html.theme-dark2 .markdown-body,
   font-family: var(--fontStack-sansSerif, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji');
   font-family: Roboto, 'Hiragina Sans GB', 'San Francisco', 'Helvetica Neue', Helvetica, Arial, PingFangSC-Light, 'Noto Sans SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
   font-size: 16px;
-  line-height: 1.5;
+  line-height: 1.6;
   word-wrap: break-word;
 }
 
@@ -23815,6 +23847,12 @@ html.theme-dark2 .markdown-body,
 .markdown-body p {
   margin-top: 0;
   margin-bottom: 10px;
+  line-height: 1.6;
+}
+
+.markdown-body ul,
+.markdown-body ol {
+  line-height: 1.6;
 }
 
 .markdown-body blockquote {

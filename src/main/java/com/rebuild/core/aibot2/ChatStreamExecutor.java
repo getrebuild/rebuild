@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2;
 
+import com.alibaba.fastjson.JSONArray;
 import com.openai.core.http.StreamResponse;
 import com.openai.models.chat.completions.ChatCompletionChunk;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
@@ -32,11 +33,13 @@ import java.util.Map;
 import static com.rebuild.core.aibot2.ChatExecutor.MAX_TOOL_ROUNDS;
 import static com.rebuild.core.aibot2.ChatExecutor.ROUNDS_LIMIT_NOTICE;
 import static com.rebuild.core.aibot2.ChatExecutor.TRUNCATED_NOTICE;
+import static com.rebuild.core.aibot2.ChatExecutor.collectToolImages;
 import static com.rebuild.core.aibot2.ChatExecutor.createChatStreaming;
 import static com.rebuild.core.aibot2.ChatExecutor.executeAndAppend;
 import static com.rebuild.core.aibot2.ChatExecutor.isLengthTruncated;
 import static com.rebuild.core.aibot2.ChatExecutor.logFinishReasonIfAbnormal;
 import static com.rebuild.core.aibot2.ChatExecutor.logToolCall;
+import static com.rebuild.core.aibot2.ChatExecutor.recordToolHistory;
 import static com.rebuild.core.aibot2.ChatExecutor.toolCallsText;
 
 /**
@@ -59,6 +62,9 @@ public class ChatStreamExecutor {
     private final StringBuilder fullReasoning = new StringBuilder();
     // 跨轮次正文，与前端累加展示的内容一致，落库时取此值
     private final StringBuilder fullContentAll = new StringBuilder();
+    // 本轮回答的工具调用与结果，落库时随最终消息持久化
+    private final JSONArray toolHistory = new JSONArray();
+    private JSONArray images;
     private ThinkTagParser thinkParser = new ThinkTagParser();
     private boolean reasoningFound;
     private boolean reasoningEchoStopped;
@@ -133,7 +139,7 @@ public class ChatStreamExecutor {
             return;
         }
 
-        try (StreamResponse<ChatCompletionChunk> resp = createChatStreaming(builder.build(), chatLogger())) {
+        try (StreamResponse<ChatCompletionChunk> resp = createChatStreaming(builder.build(), chatLogger(), chat.getAgent())) {
             try {
                 resp.stream().forEach(chunk -> {
                     chunk.choices().forEach(choice -> {
@@ -221,8 +227,21 @@ public class ChatStreamExecutor {
             content += TRUNCATED_NOTICE;
         }
 
+        echoImages();
+
         chat.completionAfter(content,
-                fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest);
+                fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,
+                toolHistory.isEmpty() ? null : toolHistory,
+                images == null || images.isEmpty() ? null : images);
+    }
+
+    private void echoImages() {
+        if (images == null || images.isEmpty() || clientGone || writer == null) return;
+        try {
+            StreamEcho.echo(images.toJSONString(), writer, "_images");
+        } catch (Exception e) {
+            clientGone = true;
+        }
     }
 
     /**
@@ -263,7 +282,9 @@ public class ChatStreamExecutor {
                 .build();
         builder.addMessage(assistantMsg);
 
-        executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool);
+        List<String> results = executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool);
+        recordToolHistory(toolHistory, fullContent.toString(), assembledToolCalls, results);
+        images = collectToolImages(images, results);
         return true;
     }
 

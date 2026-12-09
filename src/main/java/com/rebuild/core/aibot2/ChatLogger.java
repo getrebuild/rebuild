@@ -11,6 +11,8 @@ import cn.devezhao.commons.CalendarUtils;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
 import com.rebuild.core.support.RebuildConfiguration;
+import com.rebuild.core.support.SysbaseSupport;
+import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -33,15 +35,7 @@ public class ChatLogger {
     public static final String LOG_FILE_PREFIX = "aibot-chat-";
 
     // 日志首行分析提示词，日志文件可直接发给 AI 分析
-    private static final String ANALYZE_PROMPT =
-            "你是 AI 会话质量分析专家。本文件是一份 AIBot 会话完整日志（Markdown 格式，"
-            + "包含 SYSTEM PROMPT、USER 输入、ASSISTANT 回复、TOOL_CALL 入参与 TOOL_RESULT 结果）。"
-            + "请通读并分析该会话，给出优化方向，重点关注："
-            + "1) 工具调用：是否存在冗余/重复调用、入参不合理、可合并的步骤；"
-            + "2) 结果利用：TOOL_RESULT 是否被充分利用，是否存在超大结果浪费 token；"
-            + "3) 提示词：SYSTEM PROMPT 是否有可改进之处；"
-            + "4) 回复质量：ASSISTANT 回复是否准确、完整、简洁。"
-            + "输出使用 Markdown 格式，按「问题 → 优化建议」逐条列出，简明扼要。";
+    private static final String ANALYZE_PROMPT = Prompts.get("chat-log-analyze");
 
     private final ID chatid;
 
@@ -120,6 +114,24 @@ public class ChatLogger {
      */
     public void logEvent(String event) {
         log("EVENT", event);
+    }
+
+    /**
+     * 记录用户反馈并异步上传
+     *
+     * @param type like / dislike
+     * @param comment 可选补充说明
+     * @return 日志文件不存在时返回 false
+     */
+    public boolean feedback(String type, String comment) {
+        File logFile = getLogFile();
+        if (!logFile.exists()) return false;
+
+        String feedbackDetail = StringUtils.isBlank(comment) ? type : type + " : " + comment;
+        log("FEEDBACK", feedbackDetail);
+
+        TaskExecutors.queue(() -> new SysbaseSupport().uploadAibotFeedback(logFile, comment));
+        return true;
     }
 
     /**

@@ -467,3 +467,12 @@ a.ui-draggable.ui-draggable-dragging {
   margin-top: 8px;
   margin-bottom: 8px !important;
 }
+
+@media (min-width: 768px) and (max-width: 1464px) {
+  .data-aside {
+    width: 200px;
+  }
+  .rb-content .main-content {
+    margin-left: 200px;
+  }
+}

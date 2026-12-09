@@ -1,0 +1,1487 @@
+/*!
+Copyright (c) REBUILD <https://getrebuild.com/> and/or its owners. All rights reserved.
+
+rebuild is dual-licensed under commercial and open source licenses (GPLv3).
+See LICENSE and COMMERCIAL in the project root for license information.
+*/
+
+/* ===== 1. 设计变量 ===== */
+
+html:not(.theme-dark2) {
+  --rex-primary: #2f6bff;
+  --rex-primary-rgb: 47, 107, 255;
+  --rex-primary-strong: #1f57e6;
+  --rex-primary-deep: #1d4ed8;
+  --rex-primary-bd: #d7e3ff;
+  --rex-primary-weak: #eef4ff;
+  --rex-info: #4f8dff;
+  --rex-bg: #f3f5f9;
+  --rex-card: #fff;
+  --rex-soft: #fafbfd;
+  --rex-hover: #f5f7fb;
+  --rex-bd: #e6e9f0;
+  --rex-bd-strong: #c9cdd4;
+  --rex-line: #edf0f5;
+  --rex-text: #111827;
+  --rex-ink-rgb: 16, 24, 40;
+  --rex-sub: #666;
+  --rex-muted: #8f959e;
+  --rex-ok: #12b76a;
+  --rex-warn: #f79009;
+  --rex-err: #f04438;
+  --rex-err-strong: #d92d20;
+  --rex-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.03), 0 12px 30px rgba(16, 24, 40, 0.045);
+  --rex-bg-glow: radial-gradient(1100px 520px at 12% -8%, #e8f0ff 0%, transparent 58%);
+  --rb-color: var(--rex-primary);
+  --rb-theme-color: var(--rex-primary);
+  --rb-btn-hover-color: var(--rex-primary-strong);
+  --rb-btn-active-color: var(--rex-primary-deep);
+  --rb-body-bg: var(--rex-bg);
+  /* Rex Light */
+  --rex-nav-bg-1: #0b1527;
+  --rex-nav-bg-2: #0d1a30;
+  --rex-nav-bg-3: #0a1322;
+  --rex-nav-border: #122036;
+  --rex-nav-text: #aebcd4;
+  --rex-nav-text-strong: #e6edf8;
+  --rex-nav-icon: #8fa3c0;
+  --rex-nav-icon-hover: #cfe0ff;
+  --rex-nav-hover-bg: rgba(255, 255, 255, 0.05);
+  --rex-nav-sub-bg: rgba(0, 0, 0, 0.16);
+  --rex-nav-sub-text: #93a6c4;
+  --rex-nav-sub-hover-bg: rgba(255, 255, 255, 0.06);
+  --rex-nav-divider: #6b7f9e;
+  --rex-nav-active-a: rgba(47, 107, 255, 0.24);
+  --rex-nav-active-b: rgba(47, 107, 255, 0.06);
+  --rex-nav-active-border: rgba(96, 147, 255, 0.2);
+  --rex-nav-active-text: #fff;
+  --rex-nav-sub-active-bg: rgba(47, 107, 255, 0.18);
+  --rex-nav-scroll-track: rgba(255, 255, 255, 0.06);
+  --rex-nav-scroll-thumb: rgba(255, 255, 255, 0.18);
+  --rex-nav-scroll-thumb-hover: rgba(255, 255, 255, 0.28);
+  --rex-nav-collapsed-shadow: rgba(2, 8, 20, 0.35);
+  --rex-nav-user-bg-a: #0b1527;
+  --rex-nav-user-bg-b: #12233f;
+  --rex-nav-user-name: #fff;
+  --rex-nav-user-id: var(--rex-nav-icon);
+  --rex-nav-brand-toggle: #c7d2e4;
+  --rex-nav-brand-toggle-hover: #fff;
+  --rex-nav-logo: url('../../commons/theme/use-logo-white');
+}
+
+/* ===== 2. 基础与链接 ===== */
+
+html:not(.theme-dark2) {
+  background-color: var(--rex-bg);
+}
+
+html:not(.theme-dark2) body {
+  background: var(--rex-bg-glow), var(--rex-bg);
+  background-attachment: fixed;
+  color: var(--rex-text);
+}
+
+/* 弹窗/详情 iframe 页面保持白色底 */
+html:not(.theme-dark2) body.dialog,
+html:not(.theme-dark2) body.view-body {
+  background: var(--rex-card);
+}
+
+html:not(.theme-dark2) body ::selection {
+  background-color: rgba(var(--rex-primary-rgb), 0.18);
+}
+
+/* 仅着色真链接：无 href 锚点遵循 Bootstrap 的 color: inherit 语义 */
+html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge) {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):hover {
+  color: var(--rex-primary-strong);
+}
+
+/* 详情/关联列表内的编辑链接：悬停保持主题色 */
+html:not(.theme-dark2) body .related-list .card .header-title .record-meta a.edit:hover,
+html:not(.theme-dark2) body .rbview-form .form-group.editable a.edit:hover {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .text-primary {
+  color: var(--rex-primary) !important;
+}
+
+/* 基线带 !important，需同级覆盖 */
+html:not(.theme-dark2) body .text-success {
+  color: var(--rex-ok) !important;
+}
+
+html:not(.theme-dark2) body .text-info {
+  color: var(--rex-info) !important;
+}
+
+html:not(.theme-dark2) body .text-warning {
+  color: var(--rex-warn) !important;
+}
+
+html:not(.theme-dark2) body .text-danger {
+  color: var(--rex-err) !important;
+}
+
+html:not(.theme-dark2) body kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--rex-bd);
+  border-radius: 6px;
+  background-color: var(--rex-bg);
+  color: var(--rex-sub);
+}
+
+/* ===== 3. 顶栏与品牌区 ===== */
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header {
+  background-color: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--rex-line);
+  box-shadow: 0 1px 0 rgba(var(--rex-ink-rgb), 0.02);
+}
+
+@supports not ((backdrop-filter: blur(12px)) or (-webkit-backdrop-filter: blur(12px))) {
+  html:not(.theme-dark2) body .rb-wrapper .rb-top-header {
+    background-color: var(--rex-card);
+  }
+}
+
+html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left) .rb-top-header .rb-navbar-header {
+  background-color: var(--rex-nav-bg-1);
+  border-right: 1px solid var(--rex-nav-border);
+  /* 品牌区底部深色 1px 线：盖住顶部栏的浅色下边框，与下方侧栏连成一体 */
+  box-shadow: 0 1px 0 var(--rex-nav-border);
+}
+
+html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left) .rb-top-header .rb-navbar-header .navbar-brand {
+  background-image: var(--rex-nav-logo) !important;
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-nosidebar-left .rb-top-header .rb-navbar-header .navbar-brand {
+  background-image: url('../../commons/theme/use-logo') !important;
+}
+
+html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left) .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar .icon {
+  color: var(--rex-nav-brand-toggle);
+}
+
+html:not(.theme-dark2) body .rb-wrapper:not(.rb-nosidebar-left) .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar:hover .icon {
+  color: var(--rex-nav-brand-toggle-hover);
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-nosidebar-left .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar .icon {
+  color: var(--rex-sub);
+}
+
+/* 页面级退出 Rex 品牌区：恢复经典彩色 LOGO，品牌区底色回归顶栏（透明）
+   用法：在页面 .rb-wrapper 上追加 rb-brand-classic */
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header {
+  background-color: transparent;
+  border-right: 0;
+  box-shadow: none;
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .navbar-brand {
+  background-image: url('../../commons/theme/use-logo') !important;
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar .icon {
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .rb-wrapper.rb-brand-classic .rb-top-header .rb-navbar-header .rb-toggle-left-sidebar:hover .icon {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .page-title {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:hover,
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:focus {
+  color: var(--rex-text);
+  background-color: rgba(var(--rex-primary-rgb), 0.06);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.active > a.nav-link,
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.show > a.nav-link {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .nav-item.active .nav-link::after {
+  background-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar .navbar-nav > li > a {
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar .navbar-nav > li.show > a,
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar .navbar-nav > li > a:hover {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar .rb-icons-nav > li.dropdown > a .icon {
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar .rb-icons-nav > li.dropdown > a:hover .icon {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar .rb-icons-nav > li.dropdown > a .indicator {
+  background-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-user-nav > li > a .user-name {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .search-input-gs {
+  background-color: var(--rex-bg);
+  border-color: transparent;
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .search-input-gs::placeholder {
+  color: var(--rex-muted);
+}
+
+@media (max-width: 767.98px) {
+  html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar {
+    background-color: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--rex-line);
+  }
+}
+
+/* ===== 4. 左侧导航 ===== */
+
+html:not(.theme-dark2) body .rb-wrapper .rb-left-sidebar {
+  background: linear-gradient(180deg, var(--rex-nav-bg-1) 0%, var(--rex-nav-bg-2) 58%, var(--rex-nav-bg-3) 100%);
+  border-right: 1px solid var(--rex-nav-border);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-left-sidebar::before {
+  background: linear-gradient(180deg, var(--rex-nav-bg-1) 0%, var(--rex-nav-bg-2) 58%, var(--rex-nav-bg-3) 100%);
+  border-right-color: var(--rex-nav-border);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-left-sidebar .left-sidebar-content {
+  background-color: transparent;
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-left-sidebar .left-sidebar-wrapper {
+  background-color: transparent;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements .divider {
+  color: var(--rex-nav-divider);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a {
+  color: var(--rex-nav-text);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar.v2 .sidebar-elements li > a {
+  border-radius: 10px;
+  font-size: 13.5px;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a > span {
+  color: inherit;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a .icon {
+  color: var(--rex-nav-icon);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements .sub-menu li > a .icon {
+  color: var(--rex-nav-icon);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a:hover {
+  background-color: var(--rex-nav-hover-bg);
+  color: var(--rex-nav-text-strong);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a:hover .icon {
+  color: var(--rex-nav-icon-hover);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li.open > a {
+  color: var(--rex-nav-text-strong);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar.v2 .sidebar-elements > li.active > a {
+  background-color: transparent;
+  background-image: linear-gradient(90deg, var(--rex-nav-active-a), var(--rex-nav-active-b));
+  box-shadow: inset 0 0 0 1px var(--rex-nav-active-border);
+  color: var(--rex-nav-active-text);
+  font-weight: normal;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li.active > a,
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li.active > a > span {
+  color: var(--rex-nav-active-text);
+  font-weight: normal;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li.active > a .icon {
+  color: var(--rex-nav-active-text);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar.v2 .sidebar-elements > li.active.parent > a {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li ul {
+  background-color: var(--rex-nav-sub-bg);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > ul {
+  border-top-color: var(--rex-nav-border);
+  border-bottom-color: var(--rex-nav-border);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li ul .title {
+  color: var(--rex-nav-divider);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li ul li > a {
+  color: var(--rex-nav-sub-text);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li ul li > a:hover {
+  background-color: var(--rex-nav-sub-hover-bg);
+  color: var(--rex-nav-text-strong);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li ul li.active > a {
+  background-color: var(--rex-nav-sub-active-bg);
+  box-shadow: none;
+  color: var(--rex-nav-active-text);
+  font-weight: normal;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements li.parent > a::before {
+  color: var(--rex-nav-divider);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget {
+  background-color: transparent;
+  border-top: 1px solid var(--rex-nav-border);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget .nav-settings .icon,
+html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget .nav-settings-admin .icon {
+  color: var(--rex-nav-icon);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget .nav-settings:hover .icon,
+html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget .nav-settings-admin:hover .icon {
+  color: var(--rex-nav-icon-hover);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .left-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rex-nav-scroll-thumb) transparent;
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .ps-container > .ps-scrollbar-y-rail {
+  background-color: var(--rex-nav-scroll-track);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .ps-container > .ps-scrollbar-y-rail > .ps-scrollbar-y {
+  background-color: var(--rex-nav-scroll-thumb);
+}
+
+html:not(.theme-dark2) body .rb-left-sidebar .ps-container > .ps-scrollbar-y-rail:hover > .ps-scrollbar-y {
+  background-color: var(--rex-nav-scroll-thumb-hover);
+}
+
+@media (min-width: 768px) {
+  html:not(.theme-dark2) body .rb-collapsible-sidebar-collapsed .rb-left-sidebar .sidebar-elements > li ul.visible {
+    background-color: var(--rex-nav-bg-2);
+    border-right: 1px solid var(--rex-nav-border);
+    box-shadow: 8px 0 24px var(--rex-nav-collapsed-shadow);
+  }
+
+  html:not(.theme-dark2) body .rb-collapsible-sidebar-collapsed .rb-left-sidebar .sidebar-elements > li ul.visible .title {
+    color: var(--rex-nav-divider);
+  }
+
+  html:not(.theme-dark2) body .rb-collapsible-sidebar-collapsed .rb-left-sidebar .sidebar-elements > li ul.visible .nav-items .content > ul {
+    background-color: transparent;
+  }
+}
+
+@media (max-width: 767.98px) {
+  html:not(.theme-dark2) body .rb-wrapper .rb-left-sidebar {
+    background: linear-gradient(180deg, var(--rex-nav-bg-1) 0%, var(--rex-nav-bg-2) 100%);
+    border-bottom: 1px solid var(--rex-nav-border);
+  }
+
+  html:not(.theme-dark2) body .rb-left-sidebar .left-sidebar-toggle {
+    background-color: var(--rex-nav-bg-1);
+    border-bottom: 1px solid var(--rex-nav-border);
+    color: var(--rex-nav-text-strong);
+  }
+
+  html:not(.theme-dark2) body .rb-left-sidebar .left-sidebar-toggle::before {
+    color: var(--rex-nav-icon);
+  }
+
+  html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a:hover {
+    background-color: var(--rex-nav-hover-bg);
+  }
+}
+
+/* ===== 5. 卡片与容器 ===== */
+
+html:not(.theme-dark2) body .card {
+  background-color: var(--rex-card);
+  border: 1px solid var(--rex-bd);
+  border-radius: 14px;
+  box-shadow: var(--rex-shadow-card);
+  overflow: clip;
+}
+
+/* 卡片内的浮层（下拉、气泡、提示）展开时放开裁切，避免被卡片边缘裁掉 */
+html:not(.theme-dark2) body .card:has(.dropdown-menu.show),
+html:not(.theme-dark2) body .card:has(.tooltip.show),
+html:not(.theme-dark2) body .card:has(.popover.show) {
+  overflow: visible;
+}
+
+html:not(.theme-dark2) body .main-content > .card.card-table.card-topcolor {
+  border-top: 2px solid var(--rex-primary);
+  border-top-left-radius: 14px;
+  border-top-right-radius: 14px;
+}
+
+/* 紧接页签的列表卡片保持方角，与页签衔接 */
+html:not(.theme-dark2) body .main-content > .nav-tabs + .card.card-table.card-topcolor {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+/* 列表页（mode2）的卡片与页签/工具栏衔接 */
+html:not(.theme-dark2) body .datalist-mode2 .main-content > .card.card-table {
+  border-radius: 14px;
+}
+
+/* 列表查询面板与卡片同圆角（基线为 2px 方角） */
+html:not(.theme-dark2) body .quick-filter-pane {
+  border-radius: 14px;
+}
+
+/* 可折叠卡片的头部选中态 */
+html:not(.theme-dark2) body .card.active .header-title {
+  background-color: var(--rex-bg);
+}
+
+/* 动态页侧栏手风琴是白板上的扁平分段（基线特意压平），卡片描边/投影/圆角不适用于它 */
+html:not(.theme-dark2) body .side-wrapper .accordion .card {
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
+}
+
+html:not(.theme-dark2) body .grid-stack .grid-stack-item .grid-stack-item-content {
+  border: 1px solid var(--rex-bd);
+  border-radius: 14px;
+}
+
+html:not(.theme-dark2) body .grid-stack .grid-stack-item .grid-stack-item-content > .chart-box {
+  border-radius: 14px;
+}
+
+html:not(.theme-dark2) body .grid-stack .grid-stack-item .grid-stack-item-content.high {
+  outline-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .chart-box.high {
+  outline-color: var(--rex-primary);
+}
+
+/* 侧栏图表容器 */
+html:not(.theme-dark2) body #asideCharts .chart-box {
+  border-radius: 14px;
+}
+
+/* 计划列表容器 */
+html:not(.theme-dark2) body .plan-list-wrapper {
+  border-radius: 14px;
+}
+
+html:not(.theme-dark2) body .plan-list-wrapper table tbody tr:hover {
+  background-color: var(--rex-soft);
+}
+
+/* ===== 6. 按钮 ===== */
+
+html:not(.theme-dark2) body .btn {
+  border-radius: 9px;
+  font-size: 13.5px;
+}
+
+html:not(.theme-dark2) body .btn-primary,
+html:not(.theme-dark2) body .btn-primary.focus,
+html:not(.theme-dark2) body .btn-primary:focus {
+  background-color: var(--rex-primary);
+  background-image: linear-gradient(135deg, var(--rex-primary), var(--rex-info));
+  border-color: transparent;
+  box-shadow: 0 1px 3px rgba(var(--rex-primary-rgb), 0.18);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn-primary.hover,
+html:not(.theme-dark2) body .btn-primary:hover {
+  background-color: #3b76ff;
+  background-image: linear-gradient(135deg, #3b76ff, #5c97ff);
+  border-color: transparent;
+  box-shadow: 0 2px 6px rgba(var(--rex-primary-rgb), 0.22);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn-primary.active,
+html:not(.theme-dark2) body .btn-primary:active,
+html:not(.theme-dark2) body .btn-primary:not([disabled]):not(.disabled).active,
+html:not(.theme-dark2) body .btn-primary:not([disabled]):not(.disabled):active,
+html:not(.theme-dark2) body .show > .btn-primary.dropdown-toggle {
+  background-color: var(--rex-primary-strong);
+  background-image: linear-gradient(135deg, var(--rex-primary-strong), var(--rex-primary));
+  border-color: transparent;
+  box-shadow: inset 0 2px 0 rgba(0, 0, 0, 0.12);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn-light,
+html:not(.theme-dark2) body .btn-secondary {
+  background-color: var(--rex-card);
+  border-color: var(--rex-bd);
+  color: var(--rex-text);
+}
+
+/* 需与基线同特异性（.btn + :not 守卫），否则悬停态被压过 */
+html:not(.theme-dark2) body .btn.btn-light.hover,
+html:not(.theme-dark2) body .btn.btn-secondary.hover,
+html:not(.theme-dark2) body .btn.btn-light:not(:disabled):hover,
+html:not(.theme-dark2) body .btn.btn-secondary:not(:disabled):hover,
+html:not(.theme-dark2) body .btn.btn-light:not(:disabled):focus,
+html:not(.theme-dark2) body .btn.btn-secondary:not(:disabled):focus {
+  background-color: #fafafa;
+  border-color: var(--rex-bd-strong);
+  color: var(--rex-text);
+}
+
+/* 同上：选中/按下态需带 :not 守卫，并显式清掉基线的按压硬边 */
+html:not(.theme-dark2) body .btn-light:not([disabled]):not(.disabled).active,
+html:not(.theme-dark2) body .btn-light:not([disabled]):not(.disabled):active,
+html:not(.theme-dark2) body .btn-secondary:not([disabled]):not(.disabled).active,
+html:not(.theme-dark2) body .btn-secondary:not([disabled]):not(.disabled):active,
+html:not(.theme-dark2) body .show > .btn-light.dropdown-toggle,
+html:not(.theme-dark2) body .show > .btn-secondary.dropdown-toggle {
+  background-color: var(--rex-bg);
+  border-color: var(--rex-bd-strong);
+  color: var(--rex-text);
+  box-shadow: none;
+}
+
+/* 排除禁用态，保留基线置灰 */
+html:not(.theme-dark2) body .btn.btn-link:not(:disabled):not(.disabled) {
+  color: var(--rex-primary) !important;
+}
+
+html:not(.theme-dark2) body .btn.btn-link:not(:disabled):not(.disabled):hover {
+  color: var(--rex-primary-strong) !important;
+}
+
+html:not(.theme-dark2) body .btn.btn-theme {
+  background-color: var(--rex-primary);
+  background-image: linear-gradient(135deg, var(--rex-primary), var(--rex-info));
+  border-color: transparent;
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn-danger {
+  background-color: var(--rex-err);
+  border-color: var(--rex-err);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn-danger.hover,
+html:not(.theme-dark2) body .btn-danger:hover {
+  background-color: var(--rex-err-strong);
+  border-color: var(--rex-err-strong);
+}
+
+html:not(.theme-dark2) body .btn-success {
+  background-color: var(--rex-ok);
+  border-color: var(--rex-ok);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn-warning {
+  background-color: var(--rex-warn);
+  border-color: var(--rex-warn);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn-info {
+  background-color: var(--rex-info);
+  border-color: var(--rex-info);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .btn:focus {
+  box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb), 0.16);
+}
+
+html:not(.theme-dark2) body .btn-primary:focus {
+  box-shadow:
+    0 0 0 2px rgba(var(--rex-primary-rgb), 0.16),
+    0 1px 3px rgba(var(--rex-primary-rgb), 0.18);
+}
+
+/* 无边框切换钮保留整颗圆角：基线的组内直角拼接选择器特异性更高，需借 .btn-group 提一级 */
+html:not(.theme-dark2) body .btn-group.switch-view-mode > .btn {
+  border-radius: 9px;
+}
+
+/* ===== 7. 表单与选择控件 ===== */
+
+html:not(.theme-dark2) body .form-control {
+  border: 1px solid var(--rex-bd);
+  border-radius: 9px;
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .form-control:focus {
+  border-color: var(--rex-primary);
+  box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb), 0.12);
+}
+
+html:not(.theme-dark2) body .form-control::placeholder {
+  color: var(--rex-muted);
+}
+
+html:not(.theme-dark2) body .form-control:disabled,
+html:not(.theme-dark2) body .form-control[readonly] {
+  background-color: #f9fafb;
+  color: var(--rex-muted);
+}
+
+html:not(.theme-dark2) body .custom-select {
+  border: 1px solid var(--rex-bd);
+  border-radius: 9px;
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .custom-select:focus {
+  border-color: var(--rex-primary);
+  box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb), 0.12);
+}
+
+html:not(.theme-dark2) body .input-group-text {
+  background-color: var(--rex-soft);
+  border-color: var(--rex-bd);
+  border-radius: 9px;
+  color: var(--rex-sub);
+}
+
+/* 输入框组：只保留组两端的圆角 */
+html:not(.theme-dark2) body .input-group:not(.input-search) > .form-control:not(:last-child),
+html:not(.theme-dark2) body .input-group:not(.input-search) > .custom-select:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+html:not(.theme-dark2) body .input-group:not(.input-search) > .form-control:not(:first-child),
+html:not(.theme-dark2) body .input-group:not(.input-search) > .custom-select:not(:first-child) {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-append > .btn,
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-append > .input-group-text {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-append > .btn:not(:last-child),
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-append > .input-group-text:not(:last-child) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-prepend > .btn,
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-prepend > .input-group-text {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* 页面样式用 !important 把组末位按钮压成 2px，这里跟随主题 */
+html:not(.theme-dark2) body .input-group-append > .btn-secondary + .btn-secondary {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+html:not(.theme-dark2) body .input-group-append > .btn-secondary:last-child {
+  border-top-right-radius: 9px !important;
+  border-bottom-right-radius: 9px !important;
+}
+
+/* 搜索框容器不铺底色，避免方形白底露出圆角外；输入框保持白底 */
+html:not(.theme-dark2) body .input-search {
+  background-color: transparent;
+}
+
+html:not(.theme-dark2) body .input-search input {
+  background-color: var(--rex-card);
+}
+
+html:not(.theme-dark2) body .form-text {
+  color: var(--rex-muted);
+}
+
+html:not(.theme-dark2) body .col-form-label {
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .custom-control-input:checked ~ .custom-control-label::before {
+  border-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .custom-control-input:checked ~ .custom-control-label::after {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .custom-control-input:checked ~ .custom-control-color::after {
+  background-color: var(--rex-primary);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .custom-radio-icon input[type='radio']:checked + .custom-control-label {
+  border-color: var(--rex-primary);
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .custom-radio-icon input[type='radio']:checked + .custom-control-label i {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .switch-button input[type='checkbox']:checked + span {
+  background-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .switch-button input[type='checkbox']:checked + span label {
+  border-color: var(--rex-primary-strong);
+}
+
+html:not(.theme-dark2) body .select2-container--default .select2-selection--single,
+html:not(.theme-dark2) body .select2-container--default .select2-selection--multiple {
+  border: 1px solid var(--rex-bd);
+  border-radius: 9px;
+}
+
+/* 输入框组内的 select2：与相邻元素拼接的一侧取消圆角 */
+html:not(.theme-dark2) body .input-group:not(.input-search) > .select2-container:not(:last-child) .select2-selection--single,
+html:not(.theme-dark2) body .input-group:not(.input-search) > .select2-container:not(:last-child) .select2-selection--multiple {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+html:not(.theme-dark2) body .input-group:not(.input-search) > input.form-control ~ .select2-container .select2-selection--single,
+html:not(.theme-dark2) body .input-group:not(.input-search) > input.form-control ~ .select2-container .select2-selection--multiple,
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-prepend ~ .select2-container .select2-selection--single,
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-prepend ~ .select2-container .select2-selection--multiple,
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-text ~ .select2-container .select2-selection--single,
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-text ~ .select2-container .select2-selection--multiple {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+html:not(.theme-dark2) body .select2-container--default.select2-container--focus .select2-selection--single,
+html:not(.theme-dark2) body .select2-container--default.select2-container--focus .select2-selection--multiple,
+html:not(.theme-dark2) body .select2-container--default.select2-container--open .select2-selection--single,
+html:not(.theme-dark2) body .select2-container--default.select2-container--open .select2-selection--multiple {
+  border-color: var(--rex-primary);
+  box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb), 0.12);
+}
+
+html:not(.theme-dark2) body .select2-container--default .select2-selection--multiple .select2-selection__choice {
+  background-color: var(--rex-primary-weak);
+  border-color: var(--rex-primary-bd);
+  border-radius: 6px;
+  color: var(--rex-primary-deep);
+}
+
+/* UserSelector 下拉：列表白底随菜单圆角裁切，避免盖住底部圆角 */
+html:not(.theme-dark2) body .user-selector .dropdown-menu {
+  overflow: hidden;
+}
+
+/* 已选用户标签与“选择”按钮（.abtn）等高（基础样式为 24px 与 26px） */
+html:not(.theme-dark2) body .user-selector .select2-selection__choice:not(.abtn) {
+  height: 26px;
+  padding: 4px 6px;
+}
+
+/* UserSelector 已选标签的移除按钮 */
+html:not(.theme-dark2) body .user-selector .select2-selection__choice__remove {
+  color: #93a9c9;
+  font-size: 15px;
+  line-height: 1;
+  margin-right: 3px;
+  font-weight: normal;
+}
+
+html:not(.theme-dark2) body .user-selector .select2-selection__choice__remove:hover {
+  color: var(--rex-primary);
+}
+
+/* UserSelector 选择按钮的悬停与按下反馈 */
+html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:hover {
+  background-color: #e2ebff;
+  color: var(--rex-primary-deep);
+}
+
+html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:active,
+html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:focus-within {
+  background-color: #d7e4ff;
+  box-shadow: none;
+  color: var(--rex-primary-deep);
+}
+
+html:not(.theme-dark2) body .select2-dropdown {
+  border: 1px solid var(--rex-bd);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(var(--rex-ink-rgb), 0.12);
+  overflow: hidden;
+}
+
+html:not(.theme-dark2) body .select2-container--default .select2-results__option--highlighted[aria-selected] {
+  background-color: var(--rex-primary-weak);
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .select2-container--default .select2-results__option[aria-selected='true'] {
+  background-color: var(--rex-hover);
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .datetimepicker table tr td.active {
+  background-color: var(--rex-primary);
+  background-image: none;
+}
+
+html:not(.theme-dark2) body .flatpickr-day.selected,
+html:not(.theme-dark2) body .flatpickr-day.startRange,
+html:not(.theme-dark2) body .flatpickr-day.endRange {
+  background-color: var(--rex-primary);
+  border-color: var(--rex-primary);
+}
+
+/* ===== 8. 表格与列表 ===== */
+
+html:not(.theme-dark2) body .data-list .table > thead > tr > th,
+html:not(.theme-dark2) body .protable .table > thead > tr > th,
+html:not(.theme-dark2) body .card .table > thead > tr > th {
+  background-color: var(--rex-soft);
+  border-bottom: 1px solid var(--rex-line);
+  color: var(--rex-muted);
+}
+
+html:not(.theme-dark2) body .data-list .table thead th > div {
+  color: var(--rex-muted);
+}
+
+html:not(.theme-dark2) body .data-list .table thead th.sortable:active {
+  background-color: var(--rex-primary-weak);
+}
+
+html:not(.theme-dark2) body .data-list .table thead th > div > i.zmdi {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .tablesort thead th:not(.no-sort):hover,
+html:not(.theme-dark2) body .tablesort thead th.sorted {
+  background-color: var(--rex-primary-weak);
+}
+
+html:not(.theme-dark2) body .table > tbody > tr > td {
+  border-top-color: var(--rex-line);
+}
+
+html:not(.theme-dark2) body .table-hover tbody tr:hover {
+  background-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .table-hover tbody tr:hover td.column-fixed {
+  background-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .table-striped tbody tr:nth-of-type(odd),
+html:not(.theme-dark2) body .table-striped tbody tr:nth-of-type(odd) td.column-fixed {
+  background-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .data-list .table tbody tr.active,
+html:not(.theme-dark2) body .data-list .table tbody tr.active td.column-fixed {
+  background-color: var(--rex-primary-weak);
+}
+
+html:not(.theme-dark2) body .data-list .table tr:last-child td {
+  border-bottom-color: var(--rex-line);
+}
+
+html:not(.theme-dark2) body .protable .table {
+  border-bottom-color: var(--rex-line);
+}
+
+html:not(.theme-dark2) body .protable .table th,
+html:not(.theme-dark2) body .protable .table thead td,
+html:not(.theme-dark2) body .protable .table tfoot td {
+  background-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .protable .table tbody tr.active,
+html:not(.theme-dark2) body .protable .table tbody tr.active .column-fixed {
+  background-color: var(--rex-primary-weak);
+}
+
+html:not(.theme-dark2) body .dataTables_wrapper .rb-datatable-header.header-fixed {
+  background-color: transparent;
+}
+
+/* 合并记录表内的链接悬停 */
+html:not(.theme-dark2) body .record-merge-table table td > div > a:hover {
+  color: var(--rex-primary) !important;
+}
+
+html:not(.theme-dark2) body .list-nodata .zmdi,
+html:not(.theme-dark2) body .list-nodata .mdi {
+  color: #c7cdd9;
+}
+
+html:not(.theme-dark2) body .list-nodata p {
+  color: var(--rex-muted);
+}
+
+/* 表单设计拖拽项的操作图标：蓝色悬停底上保持白色，避免被全局链接色覆盖 */
+html:not(.theme-dark2) body .rb-wrapper .main-content .dd-list .dd-item .dd-handle .dd-action a,
+html:not(.theme-dark2) body .rb-wrapper .main-content .dd-list .dd-item .dd-handle .dd-action a:hover,
+html:not(.theme-dark2) body .rb-wrapper .main-content .dd-list .dd-item .dd-handle .dd-action a > i {
+  color: #fff;
+}
+
+/* ===== 9. 下拉菜单与浮层 ===== */
+
+html:not(.theme-dark2) body .dropdown-menu {
+  border: 1px solid var(--rex-bd);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(var(--rex-ink-rgb), 0.12);
+}
+
+/* 顶部导航下拉菜单（用户菜单、通知等）统一 12px 圆角，覆盖基础样式的 2px */
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-nav > li.dropdown > .dropdown-menu,
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-icons-nav > li.dropdown > .dropdown-menu {
+  border-radius: 12px;
+}
+
+/* 顶栏用户菜单：深色信息块外扩 1px 盖住菜单描边，顶角与菜单圆角对齐 */
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-user-nav > li.dropdown .dropdown-menu .user-info {
+  margin: -1px -1px 7px;
+  background-color: var(--rex-nav-user-bg-a);
+  background-image: linear-gradient(135deg, var(--rex-nav-user-bg-a), var(--rex-nav-user-bg-b));
+  border-bottom-color: transparent;
+  border-radius: 12px 12px 0 0;
+}
+
+/* 菜单箭头颜色跟随深色块 */
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-user-nav > li.dropdown .dropdown-menu::after {
+  border-bottom-color: var(--rex-nav-user-bg-a);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-user-nav > li.dropdown .dropdown-menu .user-info .user-name {
+  color: var(--rex-nav-user-name);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-user-nav > li.dropdown .dropdown-menu .user-info .user-id {
+  color: var(--rex-nav-user-id);
+}
+
+html:not(.theme-dark2) body .dropdown-submenu > .dropdown-menu {
+  border-radius: 12px;
+}
+
+html:not(.theme-dark2) body .dropdown-menu > .dropdown-item {
+  color: #344054;
+}
+
+html:not(.theme-dark2) body .dropdown-menu > .dropdown-item:hover,
+html:not(.theme-dark2) body .dropdown-menu > .dropdown-item:focus {
+  background-color: var(--rex-hover);
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .dropdown-menu.primary > .dropdown-item:hover,
+html:not(.theme-dark2) body .dropdown-menu.primary > a.dropdown-item:hover {
+  background-color: var(--rex-primary-weak);
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .dropdown-menu.primary > .dropdown-item:hover .icon {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .dropdown-item-text,
+html:not(.theme-dark2) body .dropdown-header {
+  color: var(--rex-muted);
+}
+
+html:not(.theme-dark2) body .dropdown-menu .dropdown-divider {
+  border-color: var(--rex-line);
+}
+
+/* dropdown-menu-primary 为蓝底菜单，保持蓝底白字，只修正 hover */
+html:not(.theme-dark2) body .dropdown-menu-primary.dropdown-menu {
+  background-color: var(--rex-primary);
+  border-color: transparent;
+}
+
+html:not(.theme-dark2) body .dropdown-menu-primary.dropdown-menu > .dropdown-item {
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .dropdown-menu-primary.dropdown-menu > .dropdown-item .icon {
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .dropdown-menu-primary.dropdown-menu > .dropdown-item:active,
+html:not(.theme-dark2) body .dropdown-menu-primary.dropdown-menu > .dropdown-item:focus,
+html:not(.theme-dark2) body .dropdown-menu-primary.dropdown-menu > .dropdown-item:hover {
+  background-color: var(--rex-primary-strong);
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .dropdown-menu-primary.dropdown-menu .dropdown-divider {
+  border-color: var(--rex-primary-strong);
+}
+
+html:not(.theme-dark2) body .entity-switch .dropdown-item.current,
+html:not(.theme-dark2) body .entity-switch .dropdown-item.current .icon {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .popover {
+  border-color: var(--rex-bd);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(var(--rex-ink-rgb), 0.12);
+}
+
+html:not(.theme-dark2) body .tooltip-inner {
+  background-color: var(--rex-text);
+  border-radius: 6px;
+}
+
+/* ===== 10. 弹窗 ===== */
+
+html:not(.theme-dark2) body .modal-content {
+  border: 0;
+  border-radius: 12px;
+  box-shadow: 0 24px 64px rgba(var(--rex-ink-rgb), 0.18);
+}
+
+/* 查看弹窗（.rbview）默认裁切到圆角，浮层展开时放开裁切，避免菜单/提示被弹窗边缘裁掉 */
+html:not(.theme-dark2) body .rbview.show .modal-content:has(.dropdown-menu.show),
+html:not(.theme-dark2) body .rbview.show .modal-content:has(.tooltip.show),
+html:not(.theme-dark2) body .rbview.show .modal-content:has(.popover.show) {
+  overflow: visible;
+}
+
+html:not(.theme-dark2) body .modal-header {
+  border-bottom: 1px solid var(--rex-line);
+}
+
+html:not(.theme-dark2) body .rbalert .modal-header {
+  border-bottom: 0;
+}
+
+html:not(.theme-dark2) body .modal-title {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .modal-footer {
+  background-color: #fafbfc;
+  border-top: 1px solid var(--rex-line);
+  border-radius: 0 0 12px 12px;
+}
+
+html:not(.theme-dark2) body .colored-header-primary .modal-content .modal-header {
+  background-color: var(--rex-primary);
+  background-image: linear-gradient(135deg, var(--rex-primary), var(--rex-info));
+}
+
+/* colored-header 的 header/body 自带背景（base 置零了 header 圆角），需要按容器圆角补齐 */
+html:not(.theme-dark2) body .colored-header .modal-content .modal-header {
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+}
+
+html:not(.theme-dark2) body .colored-header .modal-content .modal-body:last-child {
+  border-bottom-left-radius: 12px;
+  border-bottom-right-radius: 12px;
+}
+
+/* iframe 弹窗内容默认铺满，需裁剪到弹窗圆角内 */
+html:not(.theme-dark2) body .modal-body.iframe {
+  overflow: hidden;
+}
+
+html:not(.theme-dark2) body .colored-header .modal-content .modal-header .modal-title,
+html:not(.theme-dark2) body .colored-header .modal-content .modal-header .close {
+  color: #fff;
+}
+
+html:not(.theme-dark2) body .dialog-footer {
+  border-top-color: var(--rex-line);
+}
+
+/* ===== 11. 页签、分页、面包屑与页头 ===== */
+
+html:not(.theme-dark2) body .nav-tabs {
+  border-bottom-color: var(--rex-line);
+}
+
+html:not(.theme-dark2) body .nav-tabs > li.nav-item a.nav-link {
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .nav-tabs > li.nav-item a.nav-link:hover {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .nav-tabs > li.nav-item a.nav-link.active {
+  border-bottom-color: var(--rex-primary);
+  color: var(--rex-text);
+}
+
+/* 经典页签：选中项顶部圆弧，与下方卡片衔接 */
+html:not(.theme-dark2) body .nav-tabs-classic > li.nav-item > a.nav-link.active {
+  border-radius: 12px 12px 0 0;
+}
+
+html:not(.theme-dark2) body .nav-tabs.nav-tabs-segment {
+  border-radius: 10px;
+}
+
+html:not(.theme-dark2) body .nav-tabs.nav-tabs-segment > li.nav-item > a.nav-link {
+  border-radius: 8px;
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .nav-tabs.nav-tabs-segment > li.nav-item > a.nav-link:hover {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .nav-tabs.nav-tabs-segment > li.nav-item > a.nav-link.active {
+  background-color: var(--rex-card);
+  color: var(--rex-text);
+}
+
+/* 列表页快速筛选页签 */
+html:not(.theme-dark2) body .quick-filter-tabs > div > a {
+  border-radius: 999px !important;
+}
+
+html:not(.theme-dark2) body .quick-filter-tabs > div > a.active {
+  border-radius: 999px;
+}
+
+html:not(.theme-dark2) body .page-link {
+  border-color: var(--rex-bd);
+  border-radius: 8px;
+  color: var(--rex-sub);
+}
+
+html:not(.theme-dark2) body .page-link:hover {
+  background-color: var(--rex-primary-weak);
+  border-color: var(--rex-primary-bd);
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .page-item.active .page-link {
+  background-color: var(--rex-primary);
+  border-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .page-item.disabled .page-link {
+  border-color: var(--rex-line);
+  color: #b9bfca;
+}
+
+html:not(.theme-dark2) body .breadcrumb {
+  background-color: transparent;
+}
+
+html:not(.theme-dark2) body .breadcrumb > .active {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .page-head .breadcrumb > li > a {
+  color: var(--rex-muted);
+}
+
+html:not(.theme-dark2) body .page-head .breadcrumb > li > a:hover {
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .page-head-title {
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .page-head-description {
+  color: var(--rex-sub);
+}
+
+/* ===== 12. 标签与徽标 ===== */
+
+html:not(.theme-dark2) body .badge {
+  border: 0;
+  border-radius: 14px;
+  font-weight: 600;
+}
+
+/* 只调背景，文字色沿用基础样式，避免覆盖页面自定义字色 */
+html:not(.theme-dark2) body .badge-primary {
+  background-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .badge-info {
+  background-color: var(--rex-info);
+}
+
+html:not(.theme-dark2) body .badge-success {
+  background-color: var(--rex-ok);
+}
+
+html:not(.theme-dark2) body .badge-danger {
+  background-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .badge-warning {
+  background-color: var(--rex-warn);
+}
+
+html:not(.theme-dark2) body .badge-secondary,
+html:not(.theme-dark2) body .badge-default {
+  background-color: var(--rex-bg);
+}
+
+/* badge-light 基础背景为纯白，主题去掉 badge 边框后会不可见，补浅灰底 */
+html:not(.theme-dark2) body .badge-light {
+  background-color: var(--rex-bg);
+}
+
+html:not(.theme-dark2) body .indicator {
+  background-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .bg-primary {
+  background-color: var(--rex-primary) !important;
+}
+
+html:not(.theme-dark2) body .bg-info {
+  background-color: var(--rex-info) !important;
+}
+
+html:not(.theme-dark2) body .bg-success {
+  background-color: var(--rex-ok) !important;
+}
+
+html:not(.theme-dark2) body .bg-warning {
+  background-color: var(--rex-warn) !important;
+}
+
+html:not(.theme-dark2) body .bg-danger {
+  background-color: var(--rex-err) !important;
+}
+
+/* ===== 13. 提示与通知 ===== */
+
+html:not(.theme-dark2) body .rbhighbar > .alert {
+  border: 0;
+  border-radius: 10px;
+  box-shadow: 0 16px 40px rgba(var(--rex-ink-rgb), 0.18);
+}
+
+html:not(.theme-dark2) body .alert-primary {
+  background-color: var(--rex-primary);
+  background-image: linear-gradient(135deg, var(--rex-primary), var(--rex-info));
+}
+
+html:not(.theme-dark2) body .alert-success {
+  background-color: var(--rex-ok);
+}
+
+html:not(.theme-dark2) body .alert-warning {
+  background-color: var(--rex-warn);
+}
+
+html:not(.theme-dark2) body .alert-danger {
+  background-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .alert-simple {
+  border-color: var(--rex-bd);
+  border-radius: 10px;
+  color: var(--rex-text);
+}
+
+/* 图标提示条：白底 + 主题色图标块 */
+html:not(.theme-dark2) body .alert-icon {
+  background-color: var(--rex-card);
+}
+
+html:not(.theme-dark2) body .alert-icon > .message {
+  border-color: var(--rex-bd);
+  color: var(--rex-text);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-primary > .icon {
+  background-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-primary > .icon::after {
+  border-left-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-info > .icon {
+  background-color: var(--rex-info);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-info > .icon::after {
+  border-left-color: var(--rex-info);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-success > .icon {
+  background-color: var(--rex-ok);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-success > .icon::after {
+  border-left-color: var(--rex-ok);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-warning > .icon {
+  background-color: var(--rex-warn);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-warning > .icon::after {
+  border-left-color: var(--rex-warn);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-danger > .icon {
+  background-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .alert-icon.alert-danger > .icon::after {
+  border-left-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .alert-icon-border.alert-primary .message {
+  border-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .alert-icon-border.alert-info .message {
+  border-color: var(--rex-info);
+}
+
+html:not(.theme-dark2) body .alert-icon-border.alert-success .message {
+  border-color: var(--rex-ok);
+}
+
+html:not(.theme-dark2) body .alert-icon-border.alert-warning .message {
+  border-color: var(--rex-warn);
+}
+
+html:not(.theme-dark2) body .alert-icon-border.alert-danger .message {
+  border-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .alert-primary.alert-sm .icon {
+  border-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .alert-info.alert-sm .icon {
+  border-color: var(--rex-info);
+}
+
+html:not(.theme-dark2) body .alert-success.alert-sm .icon {
+  border-color: var(--rex-ok);
+}
+
+html:not(.theme-dark2) body .alert-warning.alert-sm .icon {
+  border-color: var(--rex-warn);
+}
+
+html:not(.theme-dark2) body .alert-danger.alert-sm .icon {
+  border-color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .gritter-item-wrapper {
+  border-radius: 12px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
+  overflow: hidden;
+}
+
+html:not(.theme-dark2) body .gritter-item {
+  background-image: none;
+  background-color: var(--rex-text);
+  color: var(--rex-bg);
+  font-family: inherit;
+}
+
+html:not(.theme-dark2) body .gritter-title {
+  text-shadow: none;
+}
+
+html:not(.theme-dark2) body .announcement-wrapper > div {
+  border-radius: 12px;
+}
+
+/* ===== 14. 其他与主题入口 ===== */
+
+html:not(.theme-dark2) body .rb-scroll-top {
+  background-color: rgba(11, 21, 39, 0.6);
+  border-radius: 10px;
+}
+
+html:not(.theme-dark2) body .rb-scroll-top:hover {
+  background-color: rgba(11, 21, 39, 0.78);
+}
+
+html:not(.theme-dark2) body .progress-bar {
+  background-color: var(--rex-primary);
+}
+
+/* 主题切换入口由顶栏菜单隐藏 */
+html body .use-theme {
+  display: none !important;
+}

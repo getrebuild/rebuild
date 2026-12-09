@@ -48,12 +48,6 @@ public class NotificationController extends BaseController {
         return createModelAndView("/notification/messages");
     }
 
-    @GetMapping("/notifications/todo")
-    public ModelAndView pageTodo() {
-        // TODO 通知优化???
-        return createModelAndView("/notification/todo");
-    }
-
     @GetMapping("/notification/check-state")
     public JSON checkMessage(HttpServletRequest request) {
         final ID user = getRequestUser(request);

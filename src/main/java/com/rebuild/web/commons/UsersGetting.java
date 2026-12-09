@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.web.commons;
 
+import cn.devezhao.bizz.security.member.BusinessUnit;
 import cn.devezhao.bizz.security.member.Member;
 import cn.devezhao.commons.web.ServletUtils;
 import cn.devezhao.persist4j.Entity;
@@ -19,6 +20,7 @@ import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.UserFilters;
 import com.rebuild.core.privileges.UserHelper;
+import com.rebuild.core.privileges.bizz.Department;
 import com.rebuild.core.privileges.bizz.User;
 import com.rebuild.core.service.general.QuickCodeReindexTask;
 import com.rebuild.core.support.License;
@@ -35,7 +37,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 import static com.rebuild.core.privileges.UserService.AIBOT_USER;
 import static com.rebuild.core.privileges.bizz.ZeroEntry.AllowAtAllUsers;
@@ -74,6 +80,11 @@ public class UsersGetting extends BaseController {
         members = UserFilters.filterMembers32(members, getRequestUser(request));
         members = UserHelper.sortMembers(members);
 
+        // 部门树（仅用于 UserSelector 部门页签浏览）
+        if ("Department".equalsIgnoreCase(type) && StringUtils.isBlank(query) && getBoolParameter(request, "tree")) {
+            return buildDeptTree(members);
+        }
+
         JSONArray found = new JSONArray();
 
         if ("User".equals(type) && StringUtils.isBlank(query)) {
@@ -85,11 +96,11 @@ public class UsersGetting extends BaseController {
                             new String[]{"id", "text"}, new Object[]{USER_ALLS, Language.L("所有人")}));
                 }
             }
-            // @AI助手
+            // @Rex
             if (getBoolParameter(request, "aibot")) {
                 if (Application.getPrivilegesManager().allow(user, AllowUseAiBot) || !License.isCommercial()) {
                     found.add(JSONUtils.toJSONObject(
-                            new String[]{"id", "text"}, new Object[]{AIBOT_USER, Language.L("AI 助手")}));
+                            new String[]{"id", "text"}, new Object[]{AIBOT_USER, "Rex"}));
                 }
             }
         }
@@ -128,6 +139,80 @@ public class UsersGetting extends BaseController {
         }
 
         return found;
+    }
+
+    /**
+     * 部门树
+     *
+     * @param members 已过滤并排序的部门
+     * @return
+     */
+    private JSONArray buildDeptTree(Member[] members) {
+        Set<ID> allowed = new HashSet<>();
+        for (Member m : members) {
+            if (m instanceof Department && !m.isDisabled()) {
+                allowed.add((ID) m.getIdentity());
+            }
+        }
+
+        Map<ID, List<Department>> childMap = new HashMap<>();
+        List<Department> roots = new ArrayList<>();
+        for (Member m : members) {
+            if (!(m instanceof Department) || m.isDisabled()) continue;
+
+            Department dept = (Department) m;
+            ID parent = nearestAllowedParent(dept, allowed);
+            if (parent == null) {
+                roots.add(dept);
+            } else {
+                childMap.computeIfAbsent(parent, k -> new ArrayList<>()).add(dept);
+            }
+        }
+
+        JSONArray tree = new JSONArray();
+        for (Department root : roots) {
+            tree.add(toDeptNode(root, childMap));
+        }
+        return tree;
+    }
+
+    /**
+     * 最近的可见父部门
+     *
+     * @param dept
+     * @param allowed
+     * @return
+     */
+    private ID nearestAllowedParent(Department dept, Set<ID> allowed) {
+        BusinessUnit parent = dept.getParent();
+        while (parent != null) {
+            ID parentId = (ID) parent.getIdentity();
+            if (allowed.contains(parentId)) return parentId;
+            parent = parent.getParent();
+        }
+        return null;
+    }
+
+    /**
+     * 部门树节点
+     *
+     * @param dept
+     * @param childMap
+     * @return
+     */
+    private JSONObject toDeptNode(Department dept, Map<ID, List<Department>> childMap) {
+        JSONObject node = JSONUtils.toJSONObject(
+                new String[]{"id", "text"}, new Object[]{dept.getIdentity(), dept.getName()});
+
+        List<Department> children = childMap.get((ID) dept.getIdentity());
+        if (children != null && !children.isEmpty()) {
+            JSONArray childrenJson = new JSONArray();
+            for (Department child : children) {
+                childrenJson.add(toDeptNode(child, childMap));
+            }
+            node.put("children", childrenJson);
+        }
+        return node;
     }
 
     /**

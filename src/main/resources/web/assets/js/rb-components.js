@@ -726,7 +726,7 @@ class RbScroller extends React.Component {
 class UserSelector extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { selected: props.selected || [] }
+    this.state = { selected: props.selected || [], collapsedItems: [], treeMode: false }
 
     this._cached = {}
     this._useTabs = []
@@ -746,6 +746,8 @@ class UserSelector extends React.Component {
       inResult = <li className="select2-results__option un-hover text-muted">{$L('搜索中')}</li>
     } else if (this.state.items.length === 0) {
       inResult = <li className="select2-results__option un-hover">{$L('未找到结果')}</li>
+    } else if (this.state.treeMode && this.state.tabType === 'Department') {
+      inResult = this._renderDeptTree(this.state.items, 0)
     } else {
       inResult = this.state.items.map((item) => {
         return (
@@ -802,7 +804,7 @@ class UserSelector extends React.Component {
     // Mix select2 and dropdown
     // data-reference="parent" data-offset="1,26"
     return (
-      <span className="select2 select2-container select2-container--default user-selector">
+      <span className="select2 select2-container select2-container--default user-selector" title={this.props.title || null}>
         <span className="selection">
           {this.props.compToggle ? (
             <span ref={(c) => (this._$dropdownParent = c)}>
@@ -895,11 +897,14 @@ class UserSelector extends React.Component {
 
   switchTab(type) {
     type = type || this.state.tabType
-    const ckey = `${type}-${this.state.query}`
+    const q = this.state.query || ''
+    const treeMode = type === 'Department' && q.trim() === ''
+    const ckey = `${type}-${treeMode ? 'tree' : 'flat'}-${q}`
 
-    this.setState({ tabType: type, items: this._cached[ckey] }, () => {
+    this.setState({ tabType: type, items: this._cached[ckey], treeMode: treeMode }, () => {
       if (!this._cached[ckey]) {
-        let url = `/commons/search/users?type=${type}&q=${$encode(this.state.query)}`
+        let url = `/commons/search/users?type=${type}&q=${$encode(q)}`
+        if (treeMode) url += '&tree=true'
         if (this.props.requestAtAll) url += '&atall=true'
         if (this.props.requestAtAibot) url += '&aibot=true'
         $.get(url, (res) => {
@@ -907,6 +912,41 @@ class UserSelector extends React.Component {
           this.switchTab(type)
         })
       }
+      $(this._$scroller).perfectScrollbar('update')
+    })
+  }
+
+  _renderDeptTree(items, depth) {
+    const rows = []
+    items.forEach((item) => {
+      const hasChildren = item.children && item.children.length > 0
+      const collapsed = this.state.collapsedItems.contains(item.id)
+
+      rows.push(
+        <li key={item.id} className="select2-results__option" data-id={item.id} onClick={(e) => this.clickItem(e)}>
+          <i className={`zmdi ${!this.props.hideSelection && this.containsItem(item.id) ? ' zmdi-check' : ''}`} />
+          <span className="text" style={{ paddingLeft: 0 + Math.min(depth, 8) * 14 }}>
+            <span className={`dept-toggle ${collapsed ? '' : 'open'} ${hasChildren ? '' : 'no-child'}`} onClick={(e) => this.toggleDeptItem(e, item.id)}>
+              <i className="zmdi zmdi-chevron-right" />
+            </span>
+            {item.text}
+          </span>
+        </li>,
+      )
+
+      if (hasChildren && !collapsed) {
+        rows.push(this._renderDeptTree(item.children, depth + 1))
+      }
+    })
+    return rows
+  }
+
+  toggleDeptItem(e, id) {
+    $stopEvent(e)
+
+    const collapsedItems = this.state.collapsedItems.slice()
+    collapsedItems.toggle(id)
+    this.setState({ collapsedItems: collapsedItems }, () => {
       $(this._$scroller).perfectScrollbar('update')
     })
   }
@@ -1067,7 +1107,7 @@ class FileShow extends React.Component {
     let imageUrl
     if (isImage) {
       if (file.startsWith('http://') || file.startsWith('https://')) imageUrl = file
-      else imageUrl = `${rb.baseUrl}/filex/img/${file}?imageView2/2/w/100/interlace/1/q/100`
+      else imageUrl = `${rb.baseUrl}/filex/img/${file}?imageView2/2/w/200/interlace/1/q/100`
     }
 
     return (
@@ -1195,7 +1235,7 @@ class RecordSelector extends React.Component {
 
   _setValue(ids) {
     ids = typeof ids === 'string' ? [ids] : ids
-    $.get(`/commons/search/read-labels?ids=${ids.join(',')}`, (res) => {
+    $.get(`/commons/search/read-labels?ids=${$encode(ids.join(','))}`, (res) => {
       const _data = res.data || {}
       for (let id in _data) {
         let currentVal = this.__select2.val()
@@ -1344,6 +1384,78 @@ class AnyRecordSelector extends RecordSelector {
   componentWillUnmount() {
     super.componentWillUnmount()
     this.__select2Entity && this.__select2Entity.select2('destroy')
+  }
+}
+
+// ~~ 通用下拉选择器（select2）
+class Select2 extends React.Component {
+  render() {
+    const props = this.props
+    return (
+      <select className={props.className || 'form-control form-control-sm'} multiple={props.multiple} disabled={props.disabled} defaultValue={props.defaultValue} ref={(c) => (this._$select = c)}>
+        {props.children}
+      </select>
+    )
+  }
+
+  componentDidMount() {
+    this.__select2 = $(this._$select).select2(this._select2Options())
+    $(this._$select).on('change.rbselect', this._handleChange)
+    this.__optionsSig = this._optionsSignature()
+  }
+
+  componentDidUpdate() {
+    const sig = this._optionsSignature()
+    if (sig === this.__optionsSig) return
+    // 选项变更后重建 select2 并恢复选中值
+    const val = this.val()
+    const $el = $(this._$select)
+    if ($el.data('select2')) $el.select2('destroy')
+    this.__select2 = $el.select2(this._select2Options())
+    this.__optionsSig = sig
+    if (val != null && val !== '') this.val(val)
+  }
+
+  _select2Options() {
+    const options = { placeholder: this.props.placeholder, allowClear: this.props.allowClear }
+    if (this.props.select2Options) $.extend(options, this.props.select2Options)
+    Object.keys(options).forEach((k) => {
+      if (options[k] === undefined) delete options[k]
+    })
+    return options
+  }
+
+  _optionsSignature() {
+    return $(this._$select)
+      .find('option')
+      .map((i, el) => `${el.value}|${el.textContent}`)
+      .get()
+      .join(',')
+  }
+
+  componentWillUnmount() {
+    if (!this._$select) return
+    const $el = $(this._$select)
+    $el.off('.rbselect')
+    if ($el.data('select2')) $el.select2('destroy')
+    this.__select2 = null
+    this._$select = null
+  }
+
+  _handleChange = () => {
+    typeof this.props.onChange === 'function' && this.props.onChange(this.val())
+  }
+
+  val(value) {
+    if (!this._$select) return null
+    const $el = $(this._$select)
+    if (value === undefined) return $el.val()
+    $el.val(value).trigger('change.select2')
+    return this
+  }
+
+  select2() {
+    return this.__select2
   }
 }
 
@@ -1641,13 +1753,13 @@ class CodeViewport extends React.Component {
   }
 
   componentDidMount() {
-    this._$code.innerText = $formatCode(this.props.code || '', this.props.type)
+    this._$code.textContent = $formatCode(this.props.code || '', this.props.type)
   }
 
   UNSAFE_componentWillReceiveProps(newProps) {
     // eslint-disable-next-line eqeqeq
     if (newProps.code && newProps.code != this.props.code) {
-      this._$code.innerText = $formatCode(newProps.code, this.props.type)
+      this._$code.textContent = $formatCode(newProps.code, this.props.type)
     }
   }
 }
@@ -1801,8 +1913,14 @@ class CodeEditor extends React.Component {
 
   formatCode() {
     let cc = this.val()
-    cc = $formatCode(cc)
-    this.val(cc)
+    cc = typeof this.props.formatter === 'function' ? this.props.formatter(cc) : $formatCode(cc)
+
+    if (this._CodeMirror) {
+      const cm = this._CodeMirror
+      cm.replaceRange(cc, { line: 0, ch: 0 }, cm.posFromIndex(cm.getValue().length))
+    } else {
+      this.val(cc)
+    }
   }
 
   fullscreen() {
@@ -2051,9 +2169,10 @@ class FileRename extends RbAlert {
   }
 
   renderContent() {
-    let fileExt = $fileExtName(this.__fileName)
+    const fileExt = $fileExtName(this.__fileName)
     const isOffice = this.props.fileId && ['doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx'].includes(fileExt)
     const isMd = this.props.fileId && ['md'].includes(fileExt)
+
     return (
       <form className="rbalert-form-sm">
         <div className="form-group">
@@ -2066,9 +2185,9 @@ class FileRename extends RbAlert {
           </button>
           {(isOffice || isMd) && (
             <a className="btn btn-link ml-1" href={`${rb.baseUrl}/filex/editor?src=${this.props.fileId}`} target="_blank">
-              <i className="mdi mdi-microsoft-office icon" />
+              <i className="mdi mdi-file-document-edit icon" />
               &nbsp;
-              {$L('在线编辑')} (LAB)
+              {$L('在线编辑')}
             </a>
           )}
         </div>
@@ -2083,22 +2202,28 @@ class FileRename extends RbAlert {
 
   handleConfirm(e) {
     const newName = $val(this._$fileName)
-    if (newName && this.__fileName !== newName) {
-      typeof this.props.onConfirm === 'function' && this.props.onConfirm(newName, this)
-    } else {
+    if (!newName || this.__fileName === newName) {
       typeof this.props.onConfirm === 'function' && this.props.onConfirm(null) // Nochangs
       this.hide()
+      return
     }
-  }
 
-  // -- Usage
+    // 统一提交重命名，renameUrl 由调用方按文件类型构造
+    if (this.props.renameUrl) {
+      this.disabled(true)
+      $.post(this.props.renameUrl(newName), (res) => {
+        if (res.error_code === 0) {
+          this.hide()
+          typeof this.props.onRenamed === 'function' && this.props.onRenamed()
+        } else {
+          RbHighbar.error(res.error_msg)
+          this.disabled(false)
+        }
+      })
+      return
+    }
 
-  /**
-   * @param {*} fileKey
-   * @param {*} onConfirm
-   */
-  static create(fileKey, onConfirm) {
-    renderRbcomp(<FileRename fileKey={fileKey} onConfirm={onConfirm} />)
+    typeof this.props.onConfirm === 'function' && this.props.onConfirm(newName, this)
   }
 }
 
