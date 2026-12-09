@@ -3228,7 +3228,7 @@ form {
 }
 
 .user-selector .rb-scroller {
-  max-height: 222px;
+  max-height: 232px;
 }
 
 .user-selector .select2-results__option + .select2-results__option {
@@ -4036,6 +4036,11 @@ a.user-show:not([href]) {
 
 .file-share .expires ul li.active a::after {
   content: attr(_title);
+}
+
+.file-share .expires ul li:not(.active) a:hover {
+  background-color: #ddd;
+  color: #555;
 }
 
 .dialog-table {
@@ -5693,6 +5698,50 @@ pre.unstyle {
 .code-editor .cm-s-material .cm-aviator-var {
   color: #f07178;
   font-weight: 500;
+}
+
+.CodeMirror.cm-s-material.dialog-opened {
+  padding-top: 54px !important;
+}
+
+.CodeMirror.cm-s-material .CodeMirror-dialog {
+  top: 10px;
+  left: 10px;
+  right: auto;
+  width: auto;
+  padding: 6px 10px;
+  font-family: Roboto, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background-color: rgba(255, 255, 255, 0.2);
+  border-radius: 2px;
+  border: 0 none;
+}
+
+.CodeMirror.cm-s-material .CodeMirror-dialog .CodeMirror-search-label {
+  color: #ffffff;
+  margin-bottom: 0;
+}
+
+.CodeMirror.cm-s-material .CodeMirror-dialog input.CodeMirror-search-field {
+  width: 14em !important;
+  height: 26px;
+  box-sizing: border-box;
+  margin-left: 6px;
+  padding: 0 8px;
+  color: #ffffff;
+  font-family: inherit;
+  background-color: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 2px;
+}
+
+.CodeMirror.cm-s-material .CodeMirror-search-hint {
+  margin-left: 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.7) !important;
+}
+
+.CodeMirror.cm-s-material .cm-searching {
+  background-color: rgba(255, 193, 7, 0.35);
 }
 
 .select2-results span.icon-append {

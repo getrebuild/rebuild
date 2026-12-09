@@ -131,6 +131,12 @@ td[data-id='AibotSuggestQuestions'] {
   background-color: var(--rex-card, #fff);
 }
 
+.cap-picker-list > label .custom-control-label {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .cap-picker-list > label .custom-control-label::before,
 .cap-picker-list > label .custom-control-label::after {
   top: 10px;
@@ -400,9 +406,9 @@ html.theme-dark2 .cap-picker-list > label {
   }
 }
 
-/* 会话列表 */
+/* 列表筛选工具条 */
 
-.aibot-chats .aibot-chat-filters {
+.aibot-toolbar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -410,9 +416,17 @@ html.theme-dark2 .cap-picker-list > label {
   margin-bottom: 14px;
 }
 
-.aibot-chats .aibot-chat-filters > .form-control {
+.aibot-toolbar > .form-control {
   width: 227px;
 }
+
+@media (max-width: 760px) {
+  .aibot-toolbar > .form-control {
+    width: 100%;
+  }
+}
+
+/* 会话列表 */
 
 .aibot-chats .aibot-chat-table {
   min-width: 720px;
@@ -463,12 +477,6 @@ html.theme-dark2 .cap-picker-list > label {
   font-size: 12px;
 }
 
-@media (max-width: 760px) {
-  .aibot-chats .aibot-chat-filters > .form-control {
-    width: 100%;
-  }
-}
-
 /* 模型列表 */
 
 .aibot-models .aibot-model-table {
@@ -495,10 +503,79 @@ html.theme-dark2 .cap-picker-list > label {
   vertical-align: middle;
 }
 
+/* 知识库分类分组 */
+
+.aibot-kb .aibot-kb-table tbody > tr.group-title > td {
+  padding: 0;
+  border-top: 0;
+  border-bottom: 1px solid #eef1f5;
+  background-color: #f7f9fb;
+}
+
+.aibot-kb .kb-group-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  color: #5c6777;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+
+.aibot-kb .kb-group-title:hover {
+  background-color: #f2f5f9;
+}
+
+.aibot-kb .aibot-kb-table tbody > tr.group-title.searching .kb-group-title {
+  cursor: default;
+}
+
+.aibot-kb .aibot-kb-table tbody > tr.group-title.searching .kb-group-title:hover {
+  background-color: transparent;
+}
+
+.aibot-kb .kb-group-title .zmdi {
+  color: #98a3b2;
+  font-size: 16px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.aibot-kb .kb-group-title.collapsed .zmdi {
+  transform: rotate(-90deg);
+}
+
+.aibot-kb .kb-group-name {
+  color: #3c4858;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aibot-kb .kb-group-count {
+  color: #9aa4b2;
+  font-weight: 500;
+}
+
+html.theme-dark2 .aibot-kb .aibot-kb-table tbody > tr.group-title > td {
+  background-color: var(--rb-dark-panel);
+  border-color: rgba(255, 255, 255, 0.06);
+}
+
+html.theme-dark2 .aibot-kb .kb-group-title:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+html.theme-dark2 .aibot-kb .kb-group-name {
+  color: #c9d1da;
+}
+
 /* 列表页工具条 */
 
 .aibot-models .aibot-page-actions,
-.aibot-kb .aibot-page-actions,
 .aibot-skills .aibot-page-actions,
 .aibot-tools .aibot-page-actions,
 .aibot-agents .aibot-page-actions,

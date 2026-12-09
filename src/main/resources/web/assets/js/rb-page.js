@@ -1319,6 +1319,14 @@ var $toNow = function (date) {
   return Math.abs(moment().diff(m)) < 6000 ? $L('刚刚') : m.toNow()
 }
 
+// 短日期显示（当年省略年份）
+var $shortDate = function (date) {
+  var m = $moment(date)
+  if (!m || !m.isValid()) return ''
+  var format = m.year() === moment().year() ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm'
+  return m.format(format)
+}
+
 //  获取语言（PH_KEY）
 var $L = function () {
   var args = arguments

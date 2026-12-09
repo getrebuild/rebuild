@@ -14824,6 +14824,18 @@ a.avatar.x48 img {
   display: none;
 }
 
+.rb-loading .spinner {
+  display: none;
+}
+
+.rb-loading-active .spinner {
+  display: block;
+}
+
+.rb-loading-active > .must-center {
+  z-index: 3;
+}
+
 .rb-loading-active::after {
   visibility: visible;
   opacity: 1;

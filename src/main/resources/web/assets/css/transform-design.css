@@ -39,6 +39,12 @@ See LICENSE and COMMERCIAL in the project root for license information.
   border-left: 3px solid #fbbc05;
 }
 
+.fields-mapping span.badge.req,
+.fields-mapping span.badge.readonly,
+.fields-mapping span.badge.rep {
+  border-radius: 0;
+}
+
 .fields-mapping span.badge::before,
 .entities-mapping > li.nav-item a > span::before {
   content: '\f2fd';

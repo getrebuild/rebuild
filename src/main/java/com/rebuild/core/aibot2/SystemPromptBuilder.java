@@ -125,6 +125,21 @@ public class SystemPromptBuilder {
             }
         }
 
+        // 匿名用户（非真实用户，不注入 session/记忆，仅注入角色与限制）
+        if (!AibotContextHolder.isInternalAsk() && AibotContextHolder.isAnonymous()) {
+            if (systemPrompt.length() > 0) systemPrompt.append(NN);
+            systemPrompt.append("<user_role>\n")
+                    .append(Prompts.get("role-anonymous"))
+                    .append("\n</user_role>");
+        }
+
+        // 当前可用工具能力（用于回答“你能做什么”，并约束能力介绍）
+        if (!AibotContextHolder.isInternalAsk()) {
+            String capabilities = buildCapabilityPrompt(ToolDefs.enabledToolNames(agentTools));
+            if (systemPrompt.length() > 0) systemPrompt.append(NN);
+            systemPrompt.append("<capabilities>\n").append(capabilities).append("\n</capabilities>");
+        }
+
         // 定时任务等非交互执行，提示模型保留二次确认
         if (AibotContextHolder.isNonInteractive()) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
@@ -133,7 +148,13 @@ public class SystemPromptBuilder {
                     .append("\n</non_interactive>");
         }
 
-        // 计划模式（在技能之前注入，优先级低于技能）
+        // 非交互执行不沿用计划确认，避免无人确认时直接执行写操作
+        if (AibotContextHolder.isNonInteractive()) planConfirmed = false;
+
+        // 计划确认后不再注入计划模式，避免“禁止写”与“直接执行”并存
+        if (planConfirmed) planMode = false;
+
+        // 计划模式（在技能之前注入，技能仍须遵守其写操作限制）
         if (planMode) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
             systemPrompt.append("<plan_mode>\n")
@@ -149,13 +170,13 @@ public class SystemPromptBuilder {
                     .append("\n</plan_confirmed>");
         }
 
-        // 回复格式（靠后强化，技能仍在其后）
+        // 回复格式（靠后强化，技能也不得覆盖）
         if (systemPrompt.length() > 0) systemPrompt.append(NN);
         systemPrompt.append("<output_format>\n")
                 .append(Prompts.get("output-format"))
                 .append("\n</output_format>");
 
-        // 技能（用户指定，冲突时优先）
+        // 技能（用户指定，业务内容优先；格式与计划/非交互限制仍须遵守）
         String skillPrompt = SkillDefs.getSkillPrompt(skillName);
         if (skillPrompt != null) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
@@ -177,6 +198,25 @@ public class SystemPromptBuilder {
         return "<truncated_history>\n"
                 + Prompts.render("truncated-history", "rounds", rounds)
                 + "\n</truncated_history>";
+    }
+
+    /**
+     * 平铺当前可用工具，由模型根据工具名称和描述自行归类。
+     *
+     * @param toolNames
+     * @return
+     */
+    private static String buildCapabilityPrompt(Set<String> toolNames) {
+        StringBuilder sb = new StringBuilder("当前已启用的工具能力（仅可介绍这些，未列出的可执行能力不可用）：");
+        boolean any = false;
+        for (String tool : toolNames) {
+            any = true;
+            sb.append("\n- ").append(tool);
+
+            String label = ToolDefs.capabilityLabel(tool);
+            if (StringUtils.isNotBlank(label)) sb.append("：").append(label);
+        }
+        return any ? sb.toString() : "当前没有已启用的外部工具能力，只能基于已有知识回答公开问题。";
     }
 
     /**

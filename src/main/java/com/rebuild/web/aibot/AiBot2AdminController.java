@@ -356,6 +356,8 @@ public class AiBot2AdminController extends BaseController {
             JSONObject conf = (JSONObject) JSONUtils.parseSafe((String) o[2]);
             if (conf != null) {
                 item.put("description", conf.getString("description"));
+                String category = StringUtils.trimToNull(conf.getString("category"));
+                if (category != null) item.put("category", category);
                 item.put("sourceType", conf.getString("sourceType"));
                 if (!lite) item.put("sourceConfig", conf.getString("sourceConfig"));
                 item.put("wikiStatus", StringUtils.defaultIfBlank(

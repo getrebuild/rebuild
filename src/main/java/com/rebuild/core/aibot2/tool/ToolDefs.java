@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -236,14 +237,34 @@ public class ToolDefs {
         Tool tool = TOOL_MAP.get(toolName);
         if (tool == null) return TOOL_HINT_DEFAULT;
 
-        JSONObject json = getToolJson(toolName);
-        String desc = json == null ? null : json.getString("userDescription");
-        if (StringUtils.isBlank(desc)) return TOOL_HINT_DEFAULT;
+        String desc = firstUserDescription(getToolJson(toolName));
+        if (desc == null) return TOOL_HINT_DEFAULT;
 
-        desc = StringUtils.substringBefore(desc, "。")
-                .replaceAll("\\s*\\[(系统工具|商业工具)]", "").trim();
         if (desc.length() > 24) desc = CommonsUtils.maxstr(desc, 24) + "...";
         return StringUtils.defaultIfBlank(desc, TOOL_HINT_DEFAULT);
+    }
+
+    /**
+     * 能力介绍用的短标签。取 userDescription 首句并去掉工具类型标记。
+     *
+     * @param toolName
+     * @return
+     */
+    public static String capabilityLabel(String toolName) {
+        return firstUserDescription(getToolJson(toolName));
+    }
+
+    /**
+     * @param json
+     * @return userDescription 首句（已去除工具类型标记），缺失返回 null
+     */
+    private static String firstUserDescription(JSONObject json) {
+        if (json == null) return null;
+
+        String desc = json.getString("userDescription");
+        if (StringUtils.isBlank(desc)) return null;
+        return StringUtils.substringBefore(desc, "。")
+                .replaceAll("\\s*\\[(系统工具|商业工具)]", "").trim();
     }
 
     /**
@@ -267,6 +288,31 @@ public class ToolDefs {
     public static boolean isToolDisabled(String toolName, Set<String> agentTools) {
         if (agentTools != null) return !agentTools.contains(toolName);
         return isToolDisabled(toolName);
+    }
+
+    /**
+     * 当前请求可用的用户工具名称。用于生成能力介绍：
+     * 过滤系统工具、未授权工具（全局禁用或智能体白名单外），以及当前身份不可用的管理/个人工具。
+     *
+     * @param agentTools
+     * @return
+     */
+    public static Set<String> enabledToolNames(Set<String> agentTools) {
+        boolean anonymous = AibotContextHolder.isAnonymous();
+        boolean isAdmin = !anonymous
+                && UserContextHolder.getUser(true) != null
+                && UserHelper.isAdmin(UserContextHolder.getUser());
+
+        Set<String> names = new LinkedHashSet<>();
+        for (Map.Entry<String, Tool> e : TOOL_MAP.entrySet()) {
+            Tool tool = e.getValue();
+            if (tool.isSystem()) continue;
+            if (isToolDisabled(e.getKey(), agentTools)) continue;
+            if (!isAdmin && tool instanceof AdminGuard) continue;
+            if (anonymous && tool instanceof PersonalGuard) continue;
+            names.add(e.getKey());
+        }
+        return names;
     }
 
     /**

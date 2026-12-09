@@ -8,7 +8,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 /**
  * AI 回复 Markdown 渲染前修复。
  * 处理模型常见的格式错乱：围栏与标题/正文粘连、语言与正文粘连、表格分隔行列数不一致、
- * Mermaid 图表头与首节点粘连，以及标题/列表粘连等。
+ * Mermaid 图表头与首节点粘连，以及标题、列表、链接与正文粘连等。
  */
 const FixMd = {
   GATE: '[。！？；：，、!?:,\\-]\\s*',
@@ -32,6 +32,28 @@ const FixMd = {
   RE_MERMAID_SUBGRAPH_AFTER: /(\bsubgraph)(?=[^\s[({])/g,
   RE_MERMAID_COMMENT: /(\S)[ \t]+(%%.*)$/,
   RE_MERMAID_DIR: /^(\s*(?:flowchart|graph)[ \t]+(?:TB|TD|BT|RL|LR))(?=[^\s])/,
+  // 无标点分隔的粘连（模型漏掉换行）
+  RE_INLINE_HEADING: /(\S)(#{2,6})(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_INLINE_OL: /([\u4e00-\u9fa5])(\d{1,3}\.)[ \t]*(?=[^\d\s])/g,
+  RE_INLINE_UL: /([A-Za-z0-9%)\]\u4e00-\u9fa5])([-*])[ \t]+(?=\S)/g,
+  RE_INLINE_UL_PLUS: /([\u4e00-\u9fa5)\]])(\+)[ \t]+(?=\S)/g,
+  // 无空格的裸列表标记（如「-甲-乙」），仅处理 - 与 +，不含 *（易与强调混淆）
+  RE_BARE_UL_HEAD: /^-(?=[A-Za-z\u4e00-\u9fa5])/,
+  RE_BARE_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】])(-)(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_BARE_UL_PLUS_HEAD: /^\+(?=[A-Za-z\u4e00-\u9fa5])/,
+  RE_BARE_UL_PLUS: /([\u4e00-\u9fa5，。！？；：、）)”』】])(\+)(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_BARE_UL_PLUS_WIDE: /([A-Za-z0-9%)\]])(\+)(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_BARE_UL_PUNCT: /[，。！？；：、）)”』】]-[A-Za-z\u4e00-\u9fa5]/,
+  RE_BARE_UL_PLUS_PUNCT: /[，。！？；：、）)”』】]\+(?=[A-Za-z\u4e00-\u9fa5])/,
+  RE_SPACED_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】])[ \t]+([-*+]|\d{1,3}\.)[ \t]+(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_OL_RUN: /(\d{1,3})\.(?=[ \t]*[^\d\s])/g,
+  RE_LIST_TAIL: /^([-*+]\s+.+?)((?:你可以直接告诉我|如需了解更多|如需进一步|如有疑问|欢迎随时)[^]*)$/,
+  RE_URL_UL: /(https?:\/\/[!-~]+?)([-*+])(?=[\u4e00-\u9fa5])/g,
+  RE_URL_CJK: /(https?:\/\/[!-~]+?)(?=[\u4e00-\u9fa5])/g,
+  RE_LINE_PREFIX: /^[ \t>]/,
+  RE_LINE_INDENT: /^\s/,
+  RE_HEADING_TEXT: /^(#{1,6})[ \t]+(.+)$/,
+  RE_CJK_DUP: /([\u4e00-\u9fa5]{2,8})\1/g,
 
   fix(md) {
     if (!md) return md
@@ -205,10 +227,126 @@ const FixMd = {
           .replace(new RegExp('(' + FixMd.GATE + ')(#{1,6})([A-Za-z\\u4e00-\\u9fa5])', 'g'), '$1\n$2 $3')
           .replace(new RegExp('(' + FixMd.GATE + ')([-*+]\\s{1,4}\\S)', 'g'), '$1\n$2')
           .replace(new RegExp('(' + FixMd.GATE + ')(\\d{1,3}\\.\\s{1,4}\\S)', 'g'), '$1\n$2')
+
+        // 顶格行才拆无标点粘连，保留缩进列表与引用块的层级
+        if (!FixMd.RE_LINE_PREFIX.test(seg)) {
+          s = s
+            .replace(FixMd.RE_INLINE_HEADING, '$1\n$2 ')
+            .replace(FixMd.RE_INLINE_OL, FixMd.splitOrderedMarker)
+            .replace(FixMd.RE_INLINE_UL, '$1\n$2 ')
+            .replace(FixMd.RE_INLINE_UL_PLUS, '$1\n$2 ')
+            .replace(FixMd.RE_URL_UL, '$1\n$2 ')
+            .replace(FixMd.RE_URL_CJK, '$1\n')
+          s = s
+            .split('\n')
+            .map(FixMd.fixSpacedList)
+            .join('\n')
+            .split('\n')
+            .map(FixMd.fixBareList)
+            .join('\n')
+            .split('\n')
+            .map(FixMd.splitListTail)
+            .join('\n')
+            .split('\n')
+            .map(FixMd.splitOrderedRun)
+            .join('\n')
+        }
+
+        s = s.split('\n').map(FixMd.unstickHeading).join('\n')
         out.push(...s.split('\n'))
       }
     }
     return out
+  },
+
+  // 有序列表标记：只拆 CJK 后的「数字.」，排除 V4.5、GPL-3.0 等小数及图1./步骤1. 等编号
+  splitOrderedMarker(m, ch, num, off, str) {
+    const start = str.lastIndexOf('\n', off) + 1
+    const col = off - start
+    const inList = /^(?:[-*+]|\d{1,3}\.)\s/.test(str.slice(start, off))
+    const caption = /(?:步骤|[第图表例式])$/.test(str.slice(Math.max(0, off - 1), off + 1))
+    return !caption && (col >= 6 || inList) ? ch + '\n' + num + ' ' : m
+  },
+
+  // 带空格的列表标记粘连（如「- 甲 - 乙」），需列表上下文或连续出现
+  fixSpacedList(line) {
+    const listHead = /^(?:[-*+]|\d{1,3}\.)[ \t]+/.test(line)
+    let count = 0
+    const out = line.replace(FixMd.RE_SPACED_UL, (m, ch, mk, off, str) => {
+      const head = str.slice(Math.max(0, off - 4), off + 1)
+      if (/(?:步骤|[第图表例式])\s*$/.test(head)) return m
+      count++
+      return ch + '\n' + mk + ' '
+    })
+    return listHead || count >= 2 ? out : line
+  },
+
+  // 无空格裸列表标记：行首或连续出现时拆分，单个且无标点上下文时保持原样
+  fixBareList(line) {
+    const plusHead = FixMd.RE_BARE_UL_PLUS_HEAD.test(line)
+    const listPlus = /^\+[ \t]/.test(line)
+    const hasHead = FixMd.RE_BARE_UL_HEAD.test(line) || plusHead
+    const count = (line.match(FixMd.RE_BARE_UL) || []).length + (line.match(FixMd.RE_BARE_UL_PLUS) || []).length
+    const punct = FixMd.RE_BARE_UL_PUNCT.test(line) || FixMd.RE_BARE_UL_PLUS_PUNCT.test(line)
+    let s = line
+    if (hasHead) {
+      s = s.replace(FixMd.RE_BARE_UL_HEAD, '- ').replace(FixMd.RE_BARE_UL_PLUS_HEAD, '+ ')
+    }
+    if (hasHead || count >= 2 || punct) {
+      s = s.replace(FixMd.RE_BARE_UL, '$1\n- ').replace(FixMd.RE_BARE_UL_PLUS, '$1\n+ ')
+    }
+    if (plusHead || listPlus) s = s.replace(FixMd.RE_BARE_UL_PLUS_WIDE, '$1\n+ ')
+    return s
+  },
+
+  // 列表项末尾粘连的收尾句
+  splitListTail(line) {
+    return line.replace(FixMd.RE_LIST_TAIL, '$1\n$2')
+  },
+
+  // 连续编号的有序列表粘连（如「1. 甲 2. 乙」），需序号连续才拆分，避免误伤版本号/小数
+  splitOrderedRun(line) {
+    const ms = []
+    let m
+    FixMd.RE_OL_RUN.lastIndex = 0
+    while ((m = FixMd.RE_OL_RUN.exec(line))) {
+      const at = m.index
+      if (at > 0 && (/\d/.test(line[at - 1]) || line[at - 1] === '.')) continue
+      const head = line.slice(Math.max(0, at - 4), at)
+      if (/(?:步骤|[第图表例式])\s*$/.test(head)) continue
+      ms.push({ at, num: parseInt(m[1], 10) })
+    }
+    if (ms.length < 2) return line
+    for (let i = 1; i < ms.length; i++) {
+      if (ms[i].num !== ms[i - 1].num + 1) return line
+    }
+
+    let out = line
+    for (let i = ms.length - 1; i >= 1; i--) {
+      const at = ms[i].at
+      out = out.slice(0, at).replace(/[ \t]+$/, '') + '\n' + out.slice(at)
+    }
+    const first = ms[0].at
+    if (out.slice(0, first).trim()) {
+      out = out.slice(0, first).replace(/[ \t]+$/, '') + '\n' + out.slice(first)
+    }
+    return out.replace(/(^|\n)(\d{1,3}\.)(?=[^\s\d])/g, '$1$2 ')
+  },
+
+  // 标题与正文/子标题粘连且无分隔符时，按相邻重复词拆分（如「具体差异差异的核心是」）
+  unstickHeading(line) {
+    const m = FixMd.RE_HEADING_TEXT.exec(line)
+    if (!m || m[2].length < 20) return line
+
+    FixMd.RE_CJK_DUP.lastIndex = 0
+    let d
+    while ((d = FixMd.RE_CJK_DUP.exec(m[2]))) {
+      if (d.index > 1 && d.index <= 30) {
+        const cut = d.index + d[1].length
+        return m[1] + ' ' + m[2].slice(0, cut) + '\n' + m[2].slice(cut)
+      }
+    }
+    return line
   },
 
   unstickTable(lines) {
@@ -320,10 +458,15 @@ const FixMd = {
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i]
       const t = line.trim()
-      if (out.length > 0 && t !== '' && FixMd.isBlockStart(t, lines[i + 1])) {
+      if (out.length > 0 && t !== '') {
         const prev = out[out.length - 1].trim()
-        const sameKind = (t.startsWith('|') && prev.startsWith('|')) || (FixMd.RE_LIST.test(t) && FixMd.RE_LIST.test(prev)) || (FixMd.RE_HEADING.test(t) && FixMd.RE_HEADING.test(prev))
-        if (prev !== '' && !sameKind) out.push('')
+        if (FixMd.isBlockStart(t, lines[i + 1])) {
+          const sameKind = (t.startsWith('|') && prev.startsWith('|')) || (FixMd.RE_LIST.test(t) && FixMd.RE_LIST.test(prev)) || (FixMd.RE_HEADING.test(t) && FixMd.RE_HEADING.test(prev))
+          if (prev !== '' && !sameKind) out.push('')
+        } else if (prev !== '' && FixMd.RE_LIST.test(prev) && !FixMd.RE_LINE_INDENT.test(line)) {
+          // 顶格正文紧跟列表项时另起段落，避免被当作列表项懒续行
+          out.push('')
+        }
       }
       out.push(line)
     }
