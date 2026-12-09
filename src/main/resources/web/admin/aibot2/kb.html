@@ -21,12 +21,27 @@
           <div class="page-head-description">[[${bundle.L('上传企业资料，让 AI 基于内部知识精准作答')}]]</div>
         </div>
         <div class="main-content container-fluid aibot-kb pt-1">
-          <div class="d-flex justify-content-end aibot-page-actions">
-            <button class="btn btn-secondary mr-2 J_rebuildKb" type="button"><i class="icon zmdi zmdi-refresh"></i> [[${bundle.L('重建')}]]</button>
-            <button class="btn btn-secondary mr-2 J_batchUploadKb" type="button">
-              <i class="icon zmdi zmdi-collection-item-plus"></i><i class="icon zmdi zmdi-upload"></i> [[${bundle.L('批量上传')}]]
+          <div class="aibot-toolbar">
+            <input
+              id="kbKeyword"
+              class="form-control form-control-sm"
+              type="text"
+              maxlength="100"
+              th:placeholder="${bundle.L('搜索知识库名称、描述或分类')}"
+              th:attr="aria-label=${bundle.L('搜索知识库名称、描述或分类')}"
+            />
+            <button id="kbSearch" class="btn btn-primary" type="button">
+              <i class="icon zmdi zmdi-search mr-1"></i>
+              [[${bundle.L('搜索')}]]
             </button>
-            <button class="btn btn-primary J_addKb" type="button"><i class="icon zmdi zmdi-plus"></i> [[${bundle.L('添加')}]]</button>
+            <button id="kbClear" class="btn btn-secondary hide" type="button">[[${bundle.L('清除')}]]</button>
+            <div class="ml-auto d-flex align-items-center">
+              <button class="btn btn-secondary mr-2 J_rebuildKb" type="button"><i class="icon zmdi zmdi-refresh"></i> [[${bundle.L('重建')}]]</button>
+              <button class="btn btn-secondary mr-2 J_batchUploadKb" type="button">
+                <i class="icon zmdi zmdi-collection-item-plus"></i><i class="icon zmdi zmdi-upload"></i> [[${bundle.L('批量上传')}]]
+              </button>
+              <button class="btn btn-primary J_addKb" type="button"><i class="icon zmdi zmdi-plus"></i> [[${bundle.L('添加')}]]</button>
+            </div>
           </div>
           <div class="card shadow-none mb-0">
             <div class="aibot-kb-body card-body-loading">

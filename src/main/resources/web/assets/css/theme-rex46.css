@@ -849,7 +849,6 @@ html:not(.theme-dark2) body .user-selector .select2-selection__choice__remove {
   font-size: 15px;
   line-height: 1;
   margin-right: 3px;
-  vertical-align: -1px;
   font-weight: normal;
 }
 

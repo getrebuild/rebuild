@@ -10,13 +10,40 @@ $(document).ready(() => {
   if ($('#skillsList').length) SkillList.load()
   if ($('#kbList').length) KbList.load()
   if ($('#toolsList').length) ToolList.load()
+
+  if ($('#kbKeyword').length) {
+    const $kw = $('#kbKeyword')
+    const $clear = $('#kbClear')
+
+    const syncClear = () => $clear.toggleClass('hide', !_kbState.keyword && !($kw.val() || '').trim())
+    const applyKeyword = () => {
+      _kbState.keyword = ($kw.val() || '').trim()
+      syncClear()
+      _kbRenderList()
+    }
+
+    // 仅切换清除按钮，不实时过滤
+    $kw.on('input', syncClear)
+    $kw.on('keydown', (e) => {
+      if (e.key === 'Enter') applyKeyword()
+    })
+    $('#kbSearch').on('click', applyKeyword)
+    $clear.on('click', () => {
+      $kw.val('')
+      _kbState.keyword = ''
+      syncClear()
+      _kbRenderList()
+      $kw[0].focus()
+    })
+  }
+
   $('.J_addSkill').on('click', (e) => {
     $stopEvent(e, true)
     _editSkill()
   })
   $('.J_addKb').on('click', (e) => {
     $stopEvent(e, true)
-    renderRbcomp(<DlgKbEdit title={$L('添加知识库')} />)
+    renderRbcomp(<DlgKbEdit title={$L('添加知识库')} categories={_kbCategories} />)
   })
 
   $('.J_batchUploadKb').on('click', (e) => {
@@ -91,13 +118,44 @@ const KitIconTool = () => (
   </span>
 )
 
+// ~~ 知识库分类/搜索
+
+const _kbAllData = []
+const _kbCategories = []
+// keyword: 搜索关键字；collapsed: groupKey -> true 表示收起
+const _kbState = { keyword: '', collapsed: {} }
+
+const _kbCatOf = (item) => (item.category || '').trim()
+const _kbGroupKey = (cat) => (cat === '' ? '$NONE$' : `C$${cat}`)
+const _kbCatLabel = (cat) => cat || $L('未分类')
+
+const _kbCollectCategories = function () {
+  _kbCategories.length = 0
+  const seen = {}
+  _kbAllData.forEach((item) => {
+    const cat = _kbCatOf(item)
+    if (!cat || seen[cat]) return
+    seen[cat] = true
+    _kbCategories.push(cat)
+  })
+  _kbCategories.sort((a, b) => a.localeCompare(b, 'zh-CN'))
+}
+
+const _kbRenderList = function () {
+  renderRbcomp(<KbList data={_kbAllData} keyword={_kbState.keyword} />, 'kbList')
+}
+
 class KbList extends React.Component {
   static load() {
     const $body = $('#kbList').closest('.aibot-kb-body')
     $.get('/admin/integration/aibot/kb-list', (res) => {
       const data = res.data || []
+      _kbAllData.length = 0
+      data.forEach((item) => _kbAllData.push(item))
+      _kbCollectCategories()
+
       $body.children('.list-nodata').toggleClass('hide', data.length > 0)
-      renderRbcomp(<KbList data={data} />, 'kbList')
+      _kbRenderList()
 
       // 有索引中的知识库时自动刷新
       if (data.some((item) => item.wikiStatus === 'BUILDING')) {
@@ -109,49 +167,108 @@ class KbList extends React.Component {
   }
 
   render() {
-    return this.props.data.map((item) => {
-      let pages
-      if (item.wikiStatus === 'BUILDING') {
-        pages = <span className="badge badge-warning">{$L('索引中')}</span>
-      } else if (item.wikiStatus === 'FAILED') {
-        pages = <span className="badge badge-danger">{$L('索引失败')}</span>
-      } else if (item.wikiStatus === 'READY') {
-        pages = item.pageCount || 0
-      } else {
-        pages = <span className="badge badge-secondary">{$L('未索引')}</span>
-      }
+    const { data, keyword } = this.props
+    if (data.length === 0) return []
 
-      let source = <NoValue />
-      if (item.sourceType === 'FILE') source = $L('文件')
-      else if (item.sourceType === 'TEXT') source = $L('文本')
+    const kw = (keyword || '').toLowerCase()
+    const items = data.filter((item) => {
+      if (!kw) return true
+      return [item.name, item.description, _kbCatOf(item)].some(
+        (v) => v && String(v).toLowerCase().includes(kw),
+      )
+    })
 
+    if (items.length === 0) {
       return (
-        <tr key={item.id}>
-          <td>
-            <div className="kit-cell">
-              <KitIconBook />
-              <div className="kit-text">
-                <div className="kit-name">{item.name}</div>
-                <div className="kit-sub text-muted" title={item.description || null}>
-                  {item.description || $L('暂无描述')}
-                </div>
-              </div>
-            </div>
-          </td>
-          <td className="text-muted">{source}</td>
-          <td>{pages}</td>
-          <td className="actions kit-actions">
-            {ShowEnable(item.isDisabled, item.id)}
-            <a title={$L('编辑')} className="icon" onClick={() => _editKb(item)}>
-              <i className="zmdi zmdi-edit" />
-            </a>
-            <a title={$L('删除')} className="icon danger-hover" onClick={() => _deleteKb(item)}>
-              <i className="zmdi zmdi-delete" />
-            </a>
+        <tr>
+          <td colSpan="4" className="text-center text-muted py-4">
+            {$L('暂无匹配的知识库')}
           </td>
         </tr>
       )
+    }
+
+    const groups = {}
+    items.forEach((item) => {
+      const cat = _kbCatOf(item)
+      if (!groups[cat]) groups[cat] = []
+      groups[cat].push(item)
     })
+
+    const groupCats = _kbCategories.filter((cat) => groups[cat])
+    if (groups['']) groupCats.push('')
+
+    return groupCats.map((cat) => {
+      const list = groups[cat]
+      const open = !!kw || !_kbState.collapsed[_kbGroupKey(cat)]
+      return (
+        <RF key={`g-${_kbGroupKey(cat)}`}>
+          <tr className={`group-title${kw ? ' searching' : ''}`} onClick={() => this._toggleGroup(cat, kw)}>
+            <td colSpan="4">
+              <span className={`kb-group-title${open ? '' : ' collapsed'}`}>
+                <i className="zmdi zmdi-chevron-down" />
+                <span className="kb-group-name" title={_kbCatLabel(cat)}>
+                  {_kbCatLabel(cat)}
+                </span>
+                <span className="kb-group-count">({list.length})</span>
+              </span>
+            </td>
+          </tr>
+          {open && list.map((item) => this._renderRow(item))}
+        </RF>
+      )
+    })
+  }
+
+  _toggleGroup(cat, keyword) {
+    if (keyword) return
+    const key = _kbGroupKey(cat)
+    _kbState.collapsed[key] = !_kbState.collapsed[key]
+    _kbRenderList()
+  }
+
+  _renderRow(item) {
+    let pages
+    if (item.wikiStatus === 'BUILDING') {
+      pages = <span className="badge badge-warning">{$L('索引中')}</span>
+    } else if (item.wikiStatus === 'FAILED') {
+      pages = <span className="badge badge-danger">{$L('索引失败')}</span>
+    } else if (item.wikiStatus === 'READY') {
+      pages = item.pageCount || 0
+    } else {
+      pages = <span className="badge badge-secondary">{$L('未索引')}</span>
+    }
+
+    let source = <NoValue />
+    if (item.sourceType === 'FILE') source = $L('文件')
+    else if (item.sourceType === 'TEXT') source = $L('文本')
+
+    return (
+      <tr key={item.id}>
+        <td>
+          <div className="kit-cell">
+            <KitIconBook />
+            <div className="kit-text">
+              <div className="kit-name">{item.name}</div>
+              <div className="kit-sub text-muted" title={item.description || null}>
+                {item.description || $L('暂无描述')}
+              </div>
+            </div>
+          </div>
+        </td>
+        <td className="text-muted">{source}</td>
+        <td>{pages}</td>
+        <td className="actions kit-actions">
+          {ShowEnable(item.isDisabled, item.id)}
+          <a title={$L('编辑')} className="icon" onClick={() => _editKb(item)}>
+            <i className="zmdi zmdi-edit" />
+          </a>
+          <a title={$L('删除')} className="icon danger-hover" onClick={() => _deleteKb(item)}>
+            <i className="zmdi zmdi-delete" />
+          </a>
+        </td>
+      </tr>
+    )
   }
 }
 
@@ -165,7 +282,7 @@ const _getKbFile = function (item) {
 }
 
 const _editKb = function (item) {
-  renderRbcomp(<DlgKbEdit item={item} title={item ? $L('编辑知识库') : $L('添加知识库')} />)
+  renderRbcomp(<DlgKbEdit item={item} categories={_kbCategories} title={item ? $L('编辑知识库') : $L('添加知识库')} />)
 }
 
 const _deleteKb = function (item) {
@@ -191,6 +308,7 @@ class DlgKbEdit extends RbModalHandler {
   constructor(props) {
     super(props)
     this.state = { ...props, fileKey: null, fileName: null }
+    this._catListId = $random('kbCatList-', true, 8)
   }
 
   render() {
@@ -210,6 +328,25 @@ class DlgKbEdit extends RbModalHandler {
               <label className="col-sm-3 col-form-label text-sm-right">{$L('描述')}</label>
               <div className="col-sm-7">
                 <input className="form-control form-control-sm" type="text" maxLength="500" ref={(c) => (this._$desc = c)} defaultValue={item.description || ''} placeholder={$L('选填')} />
+              </div>
+            </div>
+            <div className="form-group row">
+              <label className="col-sm-3 col-form-label text-sm-right">{$L('分类')}</label>
+              <div className="col-sm-7">
+                <input
+                  className="form-control form-control-sm"
+                  type="text"
+                  maxLength="100"
+                  list={this._catListId}
+                  ref={(c) => (this._$category = c)}
+                  defaultValue={_kbCatOf(item)}
+                  placeholder={$L('选填')}
+                />
+                <datalist id={this._catListId}>
+                  {(this.props.categories || []).map((c) => (
+                    <option value={c} key={c} />
+                  ))}
+                </datalist>
               </div>
             </div>
             <div className="form-group row">
@@ -283,6 +420,7 @@ class DlgKbEdit extends RbModalHandler {
     const item = this.props.item || {}
     const text = $(this._$text).val()
     const fileKey = this.state.fileKey
+    const category = ($(this._$category).val() || '').trim()
 
     let sourceType,
       sourceConfig,
@@ -298,7 +436,7 @@ class DlgKbEdit extends RbModalHandler {
       const oldText = item.id ? this._getSourceConfig('text', item.sourceConfig) : null
       needBuild = text !== oldText
     } else if (item.id && item.sourceConfig) {
-      // 仅修改名称/描述，沿用原内容
+      // 仅修改名称/描述/分类，沿用原内容
       sourceType = item.sourceType
       sourceConfig = item.sourceConfig
       needBuild = false
@@ -315,6 +453,7 @@ class DlgKbEdit extends RbModalHandler {
       wikiStatus: needBuild ? 'NONE' : item.wikiStatus || 'NONE',
       pageCount: needBuild ? 0 : item.pageCount || 0,
     }
+    if (category) config.category = category
     const data = {
       name: name,
       type: 'KNOWLEDGE',
