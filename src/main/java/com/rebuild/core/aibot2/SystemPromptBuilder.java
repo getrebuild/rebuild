@@ -133,7 +133,13 @@ public class SystemPromptBuilder {
                     .append("\n</non_interactive>");
         }
 
-        // 计划模式（在技能之前注入，优先级低于技能）
+        // 非交互执行不沿用计划确认，避免无人确认时直接执行写操作
+        if (AibotContextHolder.isNonInteractive()) planConfirmed = false;
+
+        // 计划确认后不再注入计划模式，避免“禁止写”与“直接执行”并存
+        if (planConfirmed) planMode = false;
+
+        // 计划模式（在技能之前注入，技能仍须遵守其写操作限制）
         if (planMode) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
             systemPrompt.append("<plan_mode>\n")
@@ -149,13 +155,13 @@ public class SystemPromptBuilder {
                     .append("\n</plan_confirmed>");
         }
 
-        // 回复格式（靠后强化，技能仍在其后）
+        // 回复格式（靠后强化，技能也不得覆盖）
         if (systemPrompt.length() > 0) systemPrompt.append(NN);
         systemPrompt.append("<output_format>\n")
                 .append(Prompts.get("output-format"))
                 .append("\n</output_format>");
 
-        // 技能（用户指定，冲突时优先）
+        // 技能（用户指定，业务内容优先；格式与计划/非交互限制仍须遵守）
         String skillPrompt = SkillDefs.getSkillPrompt(skillName);
         if (skillPrompt != null) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);

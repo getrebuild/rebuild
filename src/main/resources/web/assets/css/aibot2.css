@@ -538,6 +538,8 @@ html.theme-dark2 .cap-picker-list > label {
 
 .aibot-kb .kb-group-title .zmdi {
   color: #98a3b2;
+  font-size: 16px;
+  line-height: 1;
   transition: transform 0.15s ease;
 }
 
