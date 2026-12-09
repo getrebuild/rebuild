@@ -4038,6 +4038,11 @@ a.user-show:not([href]) {
   content: attr(_title);
 }
 
+.file-share .expires ul li:not(.active) a:hover {
+  background-color: #ddd;
+  color: #555;
+}
+
 .dialog-table {
   margin-bottom: 0;
   margin-top: -13px;
