@@ -16,6 +16,7 @@ import com.rebuild.utils.md.MarkdownUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -146,8 +147,11 @@ public class McpServer {
     }
 
     private JSONObject toolsListResult() {
+        // 协作工具依赖会话绑定的智能体与子智能体配置，MCP 调用无 agent 上下文必然失败，不在 tools/list 暴露
+        List<JSONObject> tools = ToolDefs.listTools(false, true, true);
+        tools.removeIf(t -> ToolDefs.TOOL_DELEGATE_AGENTS.equals(t.getString("name")));
         JSONObject result = new JSONObject(true);
-        result.put("tools", ToolDefs.listTools(false, true, true));
+        result.put("tools", tools);
         return result;
     }
 

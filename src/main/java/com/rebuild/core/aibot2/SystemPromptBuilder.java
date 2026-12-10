@@ -93,15 +93,6 @@ public class SystemPromptBuilder {
             systemPrompt.append("<system_capabilities>\n").append(capabilityPrompt.trim()).append("\n</system_capabilities>");
         }
 
-        // 协作智能体（仅主智能体层级注入，子智能体不可继续委派）
-        if (subAgents != null && !subAgents.isEmpty() && AibotContextHolder.getDelegateDepth() == 0) {
-            String subAgentsPrompt = buildSubAgentsPrompt(subAgents);
-            if (StringUtils.isNotBlank(subAgentsPrompt)) {
-                if (systemPrompt.length() > 0) systemPrompt.append(NN);
-                systemPrompt.append("<sub_agents>\n").append(subAgentsPrompt).append("\n</sub_agents>");
-            }
-        }
-
         // 会话上下文（系统信息 + 当前用户信息），内部调用（如文件解析）不注入
         ID user = UserContextHolder.getUser(true);
         boolean isRealUser = user != null && !UserHelper.isSystemUser(user)
@@ -152,6 +143,15 @@ public class SystemPromptBuilder {
             systemPrompt.append("<capabilities>\n").append(capabilities).append("\n</capabilities>");
         }
 
+        // 协作智能体（仅主智能体层级注入，子智能体不可继续委派；放在工具能力之后，优先于工具选择惯性）
+        if (subAgents != null && !subAgents.isEmpty() && AibotContextHolder.getDelegateDepth() == 0) {
+            String subAgentsPrompt = buildSubAgentsPrompt(subAgents);
+            if (StringUtils.isNotBlank(subAgentsPrompt)) {
+                if (systemPrompt.length() > 0) systemPrompt.append(NN);
+                systemPrompt.append("<sub_agents>\n").append(subAgentsPrompt).append("\n</sub_agents>");
+            }
+        }
+
         // 定时任务等非交互执行，提示模型保留二次确认
         if (AibotContextHolder.isNonInteractive()) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
@@ -180,8 +180,7 @@ public class SystemPromptBuilder {
 
     // 协作智能体清单与委派规则
     private static String buildSubAgentsPrompt(List<AibotAgent.SubAgentDef> subAgents) {
-        StringBuilder sb = new StringBuilder(
-                "当任务需要多个专业视角或可以并行处理时，可以调用 DelegateAgents 并行咨询以下协作智能体，再汇总结果。\n可用协作智能体：");
+        StringBuilder sb = new StringBuilder("已配置以下协作智能体：");
         ID user = UserContextHolder.getUser(true);
         boolean any = false;
         for (AibotAgent.SubAgentDef def : subAgents) {
@@ -195,17 +194,24 @@ public class SystemPromptBuilder {
 
             any = true;
             sb.append("\n- ").append(StringUtils.defaultIfBlank(agent.getName(), def.getId()));
+
             String role = StringUtils.trimToNull(def.getRole());
-            if (role != null) sb.append("（").append(role).append("）");
+            if (role != null) sb.append("（专长：").append(role).append("）");
             sb.append(" [ID: ").append(def.getId()).append("]");
         }
         if (!any) return null;
 
-        sb.append("\n规则：\n")
-                .append("- 仅在需要多个专业视角或并行处理时使用，简单问题直接回答。\n")
+        sb.append("\n规则（优先于「工具调用预算」「搜索工具选择」等工具选择规则）：\n")
+                .append("- 只要用户问题属于某个协作智能体的专长范围，就必须调用 DelegateAgents 委派，"
+                        + "即使你能用自己的同类工具（如 SearchKnowledge、SearchHelp、QueryRecords）直接处理，也不得自行代替回答；"
+                        + "协作智能体的知识库、工具与权限只在其内部生效，你的同名工具无法获得这些能力。\n")
+                .append("- 只有一个匹配的协作智能体时也必须调用，不必凑够多个，问题看起来简单也不能跳过。\n")
+                .append("- 用户明确指定某个协作智能体，或要求使用协作时，必须调用。\n")
+                .append("- 只有问题不涉及任何协作智能体专长，且你能直接、准确回答时，才自行回答。\n")
+                .append("- 需要多个专业视角或可以并行处理时，一次委派多个，最多 4 个子任务，不要重复咨询同一智能体。\n")
                 .append("- 每个子任务必须自包含，写清目标、输入和输出要求，不要假设子智能体能看到当前对话。\n")
-                .append("- 一次最多 4 个子任务，不要重复咨询同一智能体。\n")
                 .append("- 子智能体不会向用户反问，需要用户补充信息时先询问用户。\n")
+                .append("- 子智能体返回的内容已按 Markdown 组织，汇总时保留其标题、列表、表格与链接结构，只做去重和必要改写，禁止把多行内容合并成一行。\n")
                 .append("- 汇总时对比、去重、指出冲突，并注明参考了哪些协作智能体。\n")
                 .append("- 需要二次确认的写操作只会生成待确认草稿，其他工具按用户权限执行。");
         return sb.toString();

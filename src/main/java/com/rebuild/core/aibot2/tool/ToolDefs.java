@@ -312,11 +312,21 @@ public class ToolDefs {
                 && UserContextHolder.getUser(true) != null
                 && UserHelper.isAdmin(UserContextHolder.getUser());
 
+        // 协作工具由系统在主智能体层级自动提供，不受智能体工具白名单约束，
+        // 此处与 tools() 保持一致，避免能力清单漏报使模型误以为该能力不可用
+        AibotAgent agent = AibotContextHolder.getAgent();
+        boolean canDelegate = agent != null && agent.hasSubAgents()
+                && AibotContextHolder.getDelegateDepth() == 0;
+
         Set<String> names = new LinkedHashSet<>();
         for (Map.Entry<String, Tool> e : TOOL_MAP.entrySet()) {
             Tool tool = e.getValue();
-            if (tool.isSystem()) continue;
-            if (isToolDisabled(e.getKey(), agentTools)) continue;
+            if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) {
+                if (!canDelegate) continue;
+            } else {
+                if (tool.isSystem()) continue;
+                if (isToolDisabled(e.getKey(), agentTools)) continue;
+            }
             if (!isAdmin && tool instanceof AdminGuard) continue;
             if (anonymous && tool instanceof PersonalGuard) continue;
             names.add(e.getKey());
