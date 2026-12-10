@@ -68,7 +68,7 @@ public class AiBotController extends LoginAction {
             String useAlt = ServletUtils.readCookie(request, CK_AUTOLOGIN);
             if (StringUtils.isNotBlank(useAlt)) {
                 ID altUser = (ID) Application.getCommonsCache().getx(PREFIX_ALT + useAlt);
-                if (altUser != null && UserHelper.isActive(altUser)) {
+                if (UserHelper.isCanLogin(altUser)) {
                     loginSuccessed(request, response, altUser, true);
                     user = altUser;
                     UserContextHolder.setUser(user);

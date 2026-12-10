@@ -184,6 +184,22 @@ public class LoginAction extends BaseController {
     }
 
     /**
+     * 检查是否需要修改密码（初始/默认密码），并发放改密许可标记
+     *
+     * @param user
+     * @param resMap
+     */
+    protected static void checkMustChangePwd(ID user, Map<String, Object> resMap) {
+        final String mcpKey = "MustChangePwd:" + user;
+        String mcpType = Application.getCommonsCache().get(mcpKey);
+        if (mcpType != null) {
+            resMap.put("passwdSafeType", mcpType);
+            // 发放改密许可标记
+            Application.getCommonsCache().putx(CK_PASSWD_GRANT + user, true, TS_HOUR);
+        }
+    }
+
+    /**
      * 登录日志
      *
      * @param request

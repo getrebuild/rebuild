@@ -214,20 +214,16 @@ public class LoginController extends LoginAction {
 
         if (isRbMobile) {
             resMap = loginSuccessedH5(request, response, loginUser.getId());
+            if (!resMap.containsKey("passwdExpiredDays")) {
+                checkMustChangePwd(loginUser.getId(), resMap);
+            }
         } else {
             Integer ed = loginSuccessed(
                     request, response, loginUser.getId(), getBoolParameter(request, "autoLogin", false));
             if (ed != null) {
                 resMap.put("passwdExpiredDays", ed);
             } else {
-                final ID userId = loginUser.getId();
-                final String mcpKey = "MustChangePwd:" + userId;
-                String mcpType = Application.getCommonsCache().get(mcpKey);
-                if (mcpType != null) {
-                    resMap.put("passwdSafeType", mcpType);
-                    // 发放改密许可标记
-                    Application.getCommonsCache().putx(CK_PASSWD_GRANT + userId, true, TS_HOUR);
-                }
+                checkMustChangePwd(loginUser.getId(), resMap);
             }
         }
         return RespBody.ok(resMap);
