@@ -361,9 +361,15 @@ public class ProtocolFilterParser {
      * @return
      */
     public String parseIds(String idsExpr) {
-        String[] ids = idsExpr.split("[,|]");
-        ID id0 = ID.valueOf(ids[0]);
-        Entity entity0 = MetadataHelper.getEntity(id0.getEntityCode());
+        List<ID> ids = new ArrayList<>();
+        for (String id : idsExpr.split("[,;|]")) {
+            id = id.trim();
+            if (ID.isId(id)) ids.add(ID.valueOf(id));
+            else log.warn("Bad id string : {}", id);
+        }
+        if (ids.isEmpty()) return "(1=2)";
+
+        Entity entity0 = MetadataHelper.getEntity(ids.get(0).getEntityCode());
         return String.format("%s in ('%s')", entity0.getPrimaryField().getName(), StringUtils.join(ids, "','"));
     }
 

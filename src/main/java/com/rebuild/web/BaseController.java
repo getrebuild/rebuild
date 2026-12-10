@@ -231,6 +231,7 @@ public abstract class BaseController extends Controller {
 
         List<ID> idsList = new ArrayList<>();
         for (String id : v.split("[,;|]")) {
+            id = id.trim();
             if (ID.isId(id)) idsList.add(ID.valueOf(id));
             else log.warn("Bad id string : {}", id);
         }
