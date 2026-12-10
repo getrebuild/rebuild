@@ -10,6 +10,8 @@ package com.rebuild.core.aibot2;
 import cn.devezhao.persist4j.engine.ID;
 import org.springframework.core.NamedThreadLocal;
 
+import java.util.function.Consumer;
+
 /**
  * @author devezhao
  * @since 2026/9/22
@@ -27,6 +29,12 @@ public class AibotContextHolder {
     private static final ThreadLocal<Boolean> NON_INTERACTIVE = new NamedThreadLocal<>("AI non-interactive");
 
     private static final ThreadLocal<Boolean> INTERNAL_ASK = new NamedThreadLocal<>("AI internal ask");
+
+    // 智能体协作深度，子智能体执行时为 1，避免递归协作
+    private static final ThreadLocal<Integer> DELEGATE_DEPTH = new NamedThreadLocal<>("AI delegate depth");
+
+    // 工具执行进度推送通道（仅父线程持有，用于协作期间保持 SSE 连接）
+    private static final ThreadLocal<Consumer<String>> TOOL_ECHO = new NamedThreadLocal<>("AI tool echo");
 
     /**
      * @param chatid
@@ -136,11 +144,57 @@ public class AibotContextHolder {
         return Boolean.TRUE.equals(INTERNAL_ASK.get());
     }
 
+    /**
+     * @return 当前协作深度，0 表示主智能体
+     */
+    public static int getDelegateDepth() {
+        Integer depth = DELEGATE_DEPTH.get();
+        return depth == null ? 0 : depth;
+    }
+
+    /**
+     * @param depth
+     * @return 原值
+     */
+    public static int setDelegateDepth(int depth) {
+        int old = getDelegateDepth();
+        if (depth <= 0) DELEGATE_DEPTH.remove();
+        else DELEGATE_DEPTH.set(depth);
+        return old;
+    }
+
+    /**
+     * @param echo
+     * @return 原值
+     */
+    public static Consumer<String> swapToolEcho(Consumer<String> echo) {
+        Consumer<String> old = TOOL_ECHO.get();
+        restoreToolEcho(echo);
+        return old;
+    }
+
+    /**
+     * @param echo 传 null 则清理
+     */
+    public static void restoreToolEcho(Consumer<String> echo) {
+        if (echo == null) TOOL_ECHO.remove();
+        else TOOL_ECHO.set(echo);
+    }
+
+    /**
+     * @return
+     */
+    public static Consumer<String> getToolEcho() {
+        return TOOL_ECHO.get();
+    }
+
     public static void clear() {
         AI_SOURCE.remove();
         AGENT.remove();
         ANONYMOUS.remove();
         NON_INTERACTIVE.remove();
         INTERNAL_ASK.remove();
+        DELEGATE_DEPTH.remove();
+        TOOL_ECHO.remove();
     }
 }

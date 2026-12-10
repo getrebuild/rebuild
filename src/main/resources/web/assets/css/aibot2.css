@@ -156,6 +156,27 @@ html.theme-dark2 .cap-picker-list > label {
   max-width: 42vw;
 }
 
+/* 协作智能体选择器 */
+.agent-editor .sub-agent-picker-list {
+  grid-template-columns: 1fr;
+}
+
+.agent-editor .sub-agent-item {
+  padding: 10px;
+  border-radius: 8px;
+  background-color: var(--rex-card, #fff);
+}
+
+.agent-editor .sub-agent-role {
+  width: 100%;
+  max-width: 100%;
+  margin-top: 8px;
+}
+
+html.theme-dark2 .agent-editor .sub-agent-item {
+  background-color: var(--rb-dark-panel);
+}
+
 /* 弹窗 */
 
 .modal-body textarea.form-control {

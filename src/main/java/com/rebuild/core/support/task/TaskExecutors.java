@@ -16,6 +16,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
@@ -56,6 +57,11 @@ public class TaskExecutors extends DistributedJobLock {
     // 队列执行
     private static final ExecutorService SINGLE_QUEUE = new ThreadPoolExecutor(
             1, 1, 0L, TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>());
+
+    // 智能体协作：并行执行子智能体，与通用任务池隔离，避免长时间模型调用挤占后台任务
+    private static final ExecutorService DELEGATE_EXEC = new ThreadPoolExecutor(
+            4, 4, 0L, TimeUnit.SECONDS,
             new LinkedBlockingQueue<>());
 
     // 延迟执行
@@ -149,6 +155,20 @@ public class TaskExecutors extends DistributedJobLock {
                     StringUtils.defaultIfBlank(e.getMessage(), e.getClass().getSimpleName()));
         }
         return null;
+    }
+
+    /**
+     * 并行提交多个任务（紧凑型任务，如智能体协作），返回与入参顺序一致的 Future
+     *
+     * @param tasks
+     * @return
+     */
+    public static <T> List<Future<T>> submitAll(List<Callable<T>> tasks) {
+        List<Future<T>> futures = new ArrayList<>(tasks.size());
+        for (Callable<T> task : tasks) {
+            futures.add(DELEGATE_EXEC.submit(task));
+        }
+        return futures;
     }
 
     /**

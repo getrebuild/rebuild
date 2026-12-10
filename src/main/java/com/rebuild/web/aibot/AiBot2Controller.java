@@ -281,9 +281,10 @@ public class AiBot2Controller extends BaseController {
         // 默认助手可用，或当前为已存在的默认助手会话时，才提供默认项；默认助手无配置界面，功能开关固定开放
         JSONArray agents = new JSONArray();
         if (Config.defaultAgentAvailable() || (chatid != null && agentId == null)) {
+            String defaultAgentName = RebuildConfiguration.get(ConfigurationItem.AibotName);
             agents.add(JSONUtils.toJSONObject(
                     new String[]{"id", "name", "allowNewChat", "allowUpload", "allowSkill"},
-                    new Object[]{null, Language.L("默认"), true, true, true}));
+                    new Object[]{null, defaultAgentName, true, true, true}));
         }
         agents.addAll(AibotConfigManager.instance.listAgentsForUser(user));
 

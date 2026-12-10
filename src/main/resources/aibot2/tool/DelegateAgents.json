@@ -1,0 +1,44 @@
+{
+  "type": "function",
+  "userDescription": "[商业工具] 并行咨询协作智能体。当任务需要多个专业视角或可以并行处理时，把任务拆成多个自包含的子任务，交给已配置的协作智能体并行处理，再汇总结果",
+  "function": {
+    "name": "DelegateAgents",
+    "description": "并行咨询已配置的协作智能体。仅当主智能体配置了协作智能体，且任务确实需要多个专业视角或可以拆分并行处理时使用。每个子任务必须自包含，写清目标、输入和输出要求，不要假设子智能体能看到当前对话。一次最多 4 个子任务，不要重复咨询同一智能体。子智能体不会向用户反问，需要用户补充信息时先询问用户。返回各子智能体的结果后，请对比、去重、指出冲突，并注明参考了哪些协作智能体",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "description": "并行执行的子任务，最多 4 个",
+          "minItems": 1,
+          "maxItems": 4,
+          "items": {
+            "type": "object",
+            "properties": {
+              "agent": {
+                "type": "string",
+                "description": "协作智能体的名称或 ID，必须是主智能体已配置的协作智能体"
+              },
+              "task": {
+                "type": "string",
+                "description": "自包含的子任务，写清目标、输入和期望的输出要求"
+              },
+              "context": {
+                "type": "string",
+                "description": "可选补充背景，如用户已提供的关键信息"
+              }
+            },
+            "required": ["agent", "task"],
+            "additionalProperties": false
+          }
+        },
+        "merge": {
+          "type": "string",
+          "description": "可选汇总要求，如重点关注哪些差异或输出格式"
+        }
+      },
+      "required": ["tasks"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -263,8 +263,15 @@ public class ChatExecutor {
 
             if (hintEcho != null) hintEcho.accept(ToolDefs.userHint(fn.function().name()));
 
-            String toolResult = ToolDefs.executeSafely(
-                    fn.function().name(), fn.function().arguments(), chatLogger);
+            // 工具执行期间可继续向 SSE 推送进度（如智能体协作的并行咨询状态）
+            Consumer<String> prevEcho = AibotContextHolder.swapToolEcho(hintEcho);
+            String toolResult;
+            try {
+                toolResult = ToolDefs.executeSafely(
+                        fn.function().name(), fn.function().arguments(), chatLogger);
+            } finally {
+                AibotContextHolder.restoreToolEcho(prevEcho);
+            }
             results.add(toolResult);
 
             builder.addMessage(ChatCompletionToolMessageParam.builder()

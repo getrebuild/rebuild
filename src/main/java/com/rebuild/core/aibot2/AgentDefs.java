@@ -19,7 +19,9 @@ import com.rebuild.core.support.i18n.Language;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import static com.rebuild.core.support.ConfigurationItem.AibotName;
@@ -68,6 +70,7 @@ public class AgentDefs {
                 .setKnowledgeBases(toIds(conf.getJSONArray("knowledgeBases")))
                 .setTools(toSet(conf.getJSONArray("tools")))
                 .setSkills(toSet(conf.getJSONArray("skills")))
+                .setSubAgents(toSubAgents(conf.getJSONArray("subAgents"), agentId))
                 .setTemperature(conf.getDouble("AibotTemperature"))
                 .setTopP(conf.getDouble("AibotTopP"))
                 .setReasoningEffort(conf.getString("AibotReasoningEffort"))
@@ -174,5 +177,28 @@ public class AgentDefs {
             if (o != null) set.add(o.toString());
         }
         return set;
+    }
+
+    // 协作智能体：校验 ID、跳过自身、去重、限制数量与角色说明长度
+    private static List<AibotAgent.SubAgentDef> toSubAgents(JSONArray array, ID selfId) {
+        if (array == null || array.isEmpty()) return null;
+
+        List<AibotAgent.SubAgentDef> list = new ArrayList<>();
+        Set<String> seen = new HashSet<>();
+        for (int i = 0; i < array.size() && list.size() < 8; i++) {
+            Object item = array.get(i);
+            if (!(item instanceof JSONObject)) continue;
+
+            String id = ((JSONObject) item).getString("id");
+            if (!ID.isId(id)) continue;
+            id = ID.valueOf(id).toLiteral();
+            if (selfId != null && id.equalsIgnoreCase(selfId.toLiteral())) continue;
+            if (!seen.add(id)) continue;
+
+            String role = StringUtils.left(
+                    StringUtils.trimToNull(((JSONObject) item).getString("role")), 60);
+            list.add(new AibotAgent.SubAgentDef(id, role));
+        }
+        return list.isEmpty() ? null : list;
     }
 }

@@ -47,6 +47,8 @@ import static com.rebuild.core.aibot2.tool.ToolHelper.compactJson;
 @Slf4j
 public class ToolDefs {
 
+    public static final String TOOL_DELEGATE_AGENTS = "DelegateAgents";
+
     private static final Map<String, JSONObject> TOOL_JSON_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Tool> TOOL_MAP = new LinkedHashMap<>();
 
@@ -90,6 +92,7 @@ public class ToolDefs {
         register(new BuildDeleteEntity());
         register(new BuildDeleteField());
         register(new BuildMinAppPage());
+        register(new DelegateAgents());
     }
 
     /**
@@ -124,13 +127,19 @@ public class ToolDefs {
                 && UserHelper.isAdmin(UserContextHolder.getUser());
 
         Set<String> agentTools = agent != null ? agent.getTools() : null;
+        // 协作工具不进入智能体普通工具白名单，配置了协作智能体且处于主智能体层级时自动提供
+        boolean canDelegate = agent != null && agent.hasSubAgents()
+                && AibotContextHolder.getDelegateDepth() == 0;
 
         // 禁用工具仍发送给模型，调用时由 execute 拦截并返回禁用说明，
         // 使模型能向用户解释功能未开放（与 RbvTool 商业版提示同模式）
         return TOOL_MAP.entrySet().stream()
                 .filter(e -> isAdmin || !(e.getValue() instanceof AdminGuard))
                 .filter(e -> !anonymous || !(e.getValue() instanceof PersonalGuard))
-                .filter(e -> agentTools == null || agentTools.contains(e.getKey()))
+                .filter(e -> {
+                    if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) return canDelegate;
+                    return agentTools == null || agentTools.contains(e.getKey());
+                })
                 .map(e -> e.getValue().def())
                 .collect(Collectors.toList());
     }
@@ -355,7 +364,18 @@ public class ToolDefs {
                 throw new KnownToolException("Tool not found: " + toolName);
             }
 
-            if (isToolDisabled(toolName, currentAgentTools())) {
+            if (TOOL_DELEGATE_AGENTS.equals(toolName)) {
+                AibotAgent agent = AibotContextHolder.getAgent();
+                if (agent == null || !agent.hasSubAgents() || AibotContextHolder.getDelegateDepth() > 0) {
+                    log.warn("Delegate agents not allowed : {}", toolName);
+                    throw new KnownToolException("当前会话不支持智能体协作");
+                }
+                if (getDisabledTools().contains(toolName)) {
+                    log.warn("Tool disabled : {}", toolName);
+                    throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
+                            + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
+                }
+            } else if (isToolDisabled(toolName, currentAgentTools())) {
                 log.warn("Tool disabled : {}", toolName);
                 throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
                         + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");

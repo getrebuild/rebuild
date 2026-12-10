@@ -109,6 +109,12 @@ public class AibotAgent implements Serializable {
     @Accessors(chain = true)
     private Set<String> skills;
 
+    // 协作智能体（主智能体可并行咨询的子智能体）
+    @Getter
+    @Setter
+    @Accessors(chain = true)
+    private List<SubAgentDef> subAgents;
+
     @Getter
     @Setter
     @Accessors(chain = true)
@@ -238,9 +244,13 @@ public class AibotAgent implements Serializable {
         return ToolDefs.tools(this);
     }
 
-    public String buildSystemPrompt(String skillName, boolean planMode, boolean planConfirmed) {
+    public boolean hasSubAgents() {
+        return subAgents != null && !subAgents.isEmpty();
+    }
+
+    public String buildSystemPrompt(String skillName) {
         return SystemPromptBuilder.build(
-                Config.getBasePrompt(), prompt, replyStyle(), allowedSkill(skillName), planMode, planConfirmed, tools);
+                Config.getBasePrompt(), prompt, replyStyle(), allowedSkill(skillName), tools, subAgents);
     }
 
     public String allowedSkill(String skillName) {
@@ -276,6 +286,28 @@ public class AibotAgent implements Serializable {
         } catch (NumberFormatException ex) {
             log.warn("Invalid AI param {} = {}", name, v);
             return null;
+        }
+    }
+
+    /**
+     * 协作智能体定义
+     */
+    public static class SubAgentDef implements Serializable {
+        private static final long serialVersionUID = 1L;
+
+        @Getter
+        @Setter
+        private String id;
+
+        @Getter
+        @Setter
+        private String role;
+
+        public SubAgentDef() {}
+
+        public SubAgentDef(String id, String role) {
+            this.id = id;
+            this.role = role;
         }
     }
 }

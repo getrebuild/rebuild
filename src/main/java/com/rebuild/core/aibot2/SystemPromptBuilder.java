@@ -24,6 +24,7 @@ import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
 import java.util.Date;
+import java.util.List;
 import java.util.Set;
 
 import static com.rebuild.core.aibot2.vector.VectorData.NN;
@@ -44,12 +45,14 @@ public class SystemPromptBuilder {
      * @param agentPrompt
      * @param replyStyle
      * @param skillName
-     * @param planMode
-     * @param planConfirmed
      * @param agentTools
      * @return
      */
-    public static String build(String basePrompt, String agentPrompt, String replyStyle, String skillName, boolean planMode, boolean planConfirmed, Set<String> agentTools) {
+    public static String build(String basePrompt, String agentPrompt, String replyStyle, String skillName, Set<String> agentTools) {
+        return build(basePrompt, agentPrompt, replyStyle, skillName, agentTools, null);
+    }
+
+    public static String build(String basePrompt, String agentPrompt, String replyStyle, String skillName, Set<String> agentTools, List<AibotAgent.SubAgentDef> subAgents) {
         StringBuilder systemPrompt = new StringBuilder();
 
         // 助手身份（Agent 会话有专属人设，不注入）
@@ -88,6 +91,15 @@ public class SystemPromptBuilder {
         if (StringUtils.isNotBlank(capabilityPrompt)) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
             systemPrompt.append("<system_capabilities>\n").append(capabilityPrompt.trim()).append("\n</system_capabilities>");
+        }
+
+        // 协作智能体（仅主智能体层级注入，子智能体不可继续委派）
+        if (subAgents != null && !subAgents.isEmpty() && AibotContextHolder.getDelegateDepth() == 0) {
+            String subAgentsPrompt = buildSubAgentsPrompt(subAgents);
+            if (StringUtils.isNotBlank(subAgentsPrompt)) {
+                if (systemPrompt.length() > 0) systemPrompt.append(NN);
+                systemPrompt.append("<sub_agents>\n").append(subAgentsPrompt).append("\n</sub_agents>");
+            }
         }
 
         // 会话上下文（系统信息 + 当前用户信息），内部调用（如文件解析）不注入
@@ -148,35 +160,13 @@ public class SystemPromptBuilder {
                     .append("\n</non_interactive>");
         }
 
-        // 非交互执行不沿用计划确认，避免无人确认时直接执行写操作
-        if (AibotContextHolder.isNonInteractive()) planConfirmed = false;
-
-        // 计划确认后不再注入计划模式，避免“禁止写”与“直接执行”并存
-        if (planConfirmed) planMode = false;
-
-        // 计划模式（在技能之前注入，技能仍须遵守其写操作限制）
-        if (planMode) {
-            if (systemPrompt.length() > 0) systemPrompt.append(NN);
-            systemPrompt.append("<plan_mode>\n")
-                    .append(Prompts.get("plan-mode"))
-                    .append("\n</plan_mode>");
-        }
-
-        // 计划确认（用户已在计划模式中确认方案，写操作工具可直接执行）
-        if (planConfirmed) {
-            if (systemPrompt.length() > 0) systemPrompt.append(NN);
-            systemPrompt.append("<plan_confirmed>\n")
-                    .append(Prompts.get("plan-confirmed"))
-                    .append("\n</plan_confirmed>");
-        }
-
         // 回复格式（靠后强化，技能也不得覆盖）
         if (systemPrompt.length() > 0) systemPrompt.append(NN);
         systemPrompt.append("<output_format>\n")
                 .append(Prompts.get("output-format"))
                 .append("\n</output_format>");
 
-        // 技能（用户指定，业务内容优先；格式与计划/非交互限制仍须遵守）
+        // 技能（用户指定，业务内容优先；格式与非交互限制仍须遵守）
         String skillPrompt = SkillDefs.getSkillPrompt(skillName);
         if (skillPrompt != null) {
             if (systemPrompt.length() > 0) systemPrompt.append(NN);
@@ -186,6 +176,39 @@ public class SystemPromptBuilder {
         }
 
         return systemPrompt.toString();
+    }
+
+    // 协作智能体清单与委派规则
+    private static String buildSubAgentsPrompt(List<AibotAgent.SubAgentDef> subAgents) {
+        StringBuilder sb = new StringBuilder(
+                "当任务需要多个专业视角或可以并行处理时，可以调用 DelegateAgents 并行咨询以下协作智能体，再汇总结果。\n可用协作智能体：");
+        ID user = UserContextHolder.getUser(true);
+        boolean any = false;
+        for (AibotAgent.SubAgentDef def : subAgents) {
+            if (def == null || !ID.isId(def.getId())) continue;
+
+            ID subAgentId = ID.valueOf(def.getId());
+            if (user != null && !AibotConfigManager.instance.isAgentAvailable(subAgentId, user)) continue;
+
+            AibotAgent agent = AgentDefs.getAgentQuietly(subAgentId);
+            if (agent == null) continue;
+
+            any = true;
+            sb.append("\n- ").append(StringUtils.defaultIfBlank(agent.getName(), def.getId()));
+            String role = StringUtils.trimToNull(def.getRole());
+            if (role != null) sb.append("（").append(role).append("）");
+            sb.append(" [ID: ").append(def.getId()).append("]");
+        }
+        if (!any) return null;
+
+        sb.append("\n规则：\n")
+                .append("- 仅在需要多个专业视角或并行处理时使用，简单问题直接回答。\n")
+                .append("- 每个子任务必须自包含，写清目标、输入和输出要求，不要假设子智能体能看到当前对话。\n")
+                .append("- 一次最多 4 个子任务，不要重复咨询同一智能体。\n")
+                .append("- 子智能体不会向用户反问，需要用户补充信息时先询问用户。\n")
+                .append("- 汇总时对比、去重、指出冲突，并注明参考了哪些协作智能体。\n")
+                .append("- 需要二次确认的写操作只会生成待确认草稿，其他工具按用户权限执行。");
+        return sb.toString();
     }
 
     /**
