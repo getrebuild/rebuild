@@ -86,7 +86,7 @@ public class AuthTokenManager {
      * @see #TYPE_CSRF_TOKEN
      */
     public static String generateCsrfToken() {
-        return generateCsrfToken(CommonsCache.TS_MINTE * 30);
+        return generateCsrfToken(CommonsCache.TS_MINTE * 30, null);
     }
 
     /**
@@ -95,7 +95,17 @@ public class AuthTokenManager {
      * @see #TYPE_CSRF_TOKEN
      */
     public static String generateCsrfToken(int seconds) {
-        return generateToken(null, seconds, TYPE_CSRF_TOKEN);
+        return generateCsrfToken(seconds, null);
+    }
+
+    /**
+     * @param seconds
+     * @param user
+     * @see #TYPE_CSRF_TOKEN
+     * @return
+     */
+    public static String generateCsrfToken(int seconds, ID user) {
+        return generateToken(user, seconds, TYPE_CSRF_TOKEN);
     }
 
     /**

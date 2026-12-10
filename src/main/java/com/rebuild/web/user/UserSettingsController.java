@@ -175,14 +175,11 @@ public class UserSettingsController extends BaseController {
     public ModelAndView pagePasswdExpired(HttpServletRequest request) {
         ModelAndView mv = createModelAndView("/settings/passwd-expired");
         // v4.3
-        if (request.getRequestURI().contains("passwd-safe")) {
-            if (getIntParameter(request, "type") == 1) {
-                mv.getModelMap().put("Tip1", Language.L("修改默认密码"));
-                mv.getModelMap().put("Tip2", Language.L("为保障系统安全，请修改管理员默认密码"));
-            } else {
-                mv.getModelMap().put("Tip1", Language.L("修改初始密码"));
-                mv.getModelMap().put("Tip2", Language.L("为保护你的账户安全，请修改初始密码"));
-            }
+        final boolean isSafe = request.getRequestURI().contains("passwd-safe");
+        mv.getModelMap().put("PageTitle", Language.L(isSafe ? "修改初始密码" : "修改密码"));
+        if (isSafe) {
+            mv.getModelMap().put("Tip1", Language.L("修改初始密码"));
+            mv.getModelMap().put("Tip2", Language.L("为保障账户安全，请设置新密码"));
         }
         else {
             int ed = getIntParameter(request, "ed", 1);

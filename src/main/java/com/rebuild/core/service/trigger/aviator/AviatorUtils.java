@@ -16,6 +16,7 @@ import cn.devezhao.persist4j.metadata.MissingMetaExcetion;
 import com.alibaba.fastjson.JSON;
 import com.googlecode.aviator.AviatorEvaluator;
 import com.googlecode.aviator.AviatorEvaluatorInstance;
+import com.googlecode.aviator.Feature;
 import com.googlecode.aviator.Options;
 import com.googlecode.aviator.exception.ExpressionSyntaxErrorException;
 import com.googlecode.aviator.exception.StandardError;
@@ -79,6 +80,11 @@ public class AviatorUtils {
         AVIATOR.setOption(Options.ENABLE_PROPERTY_SYNTAX_SUGAR, Boolean.FALSE);
         AVIATOR.setOption(Options.ALLOWED_CLASS_SET, Collections.emptySet());
         AVIATOR.setOption(Options.TRACE_EVAL, Boolean.FALSE);
+
+        // 禁用模块加载（require/load）与内部变量，防止通过 io 模块读写服务器文件
+        AVIATOR.disableFeature(Feature.Module);
+        AVIATOR.disableFeature(Feature.InternalVars);
+        AVIATOR.removeModule("io");
 
         try {
             // https://commons.apache.org/proper/commons-lang/javadocs/api-release/index.html

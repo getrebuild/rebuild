@@ -18,6 +18,7 @@ import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.cache.CommonsCache;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.bizz.User;
 import com.rebuild.core.service.BaseService;
@@ -97,6 +98,8 @@ public class UserService extends BaseService {
         Application.getUserStore().refreshUser(record.getPrimary());
 
         if (notifyUser) {
+            // 新用户首次登录强制修改初始口令（2天内有效，自助注册不标记）
+            Application.getCommonsCache().put("MustChangePwd:" + record.getPrimary(), "2", CommonsCache.TS_DAY * 2);
             notifyNewUser(record, passwd);
         }
         return record;

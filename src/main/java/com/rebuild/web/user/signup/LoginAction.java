@@ -8,9 +8,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.web.user.signup;
 
 import cn.devezhao.commons.CalendarUtils;
-import java.time.LocalDate;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import cn.devezhao.commons.CodecUtils;
 import cn.devezhao.commons.EncryptUtils;
 import cn.devezhao.commons.ObjectUtils;
@@ -22,9 +19,9 @@ import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
 import com.rebuild.core.cache.CommonsCache;
 import com.rebuild.core.metadata.EntityHelper;
+import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.privileges.bizz.User;
-import com.rebuild.core.privileges.bizz.ZeroEntry;
 import com.rebuild.core.support.CommandArgs;
 import com.rebuild.core.support.KVStorage;
 import com.rebuild.core.support.License;
@@ -39,6 +36,9 @@ import org.apache.commons.lang.StringUtils;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -184,6 +184,22 @@ public class LoginAction extends BaseController {
     }
 
     /**
+     * 检查是否需要修改密码（初始/默认密码），并发放改密许可标记
+     *
+     * @param user
+     * @param resMap
+     */
+    protected static void checkMustChangePwd(ID user, Map<String, Object> resMap) {
+        final String mcpKey = "MustChangePwd:" + user;
+        String mcpType = Application.getCommonsCache().get(mcpKey);
+        if (mcpType != null) {
+            resMap.put("passwdSafeType", mcpType);
+            // 发放改密许可标记
+            Application.getCommonsCache().putx(CK_PASSWD_GRANT + user, true, TS_HOUR);
+        }
+    }
+
+    /**
      * 登录日志
      *
      * @param request
@@ -260,10 +276,7 @@ public class LoginAction extends BaseController {
         }
 
         User loginUser = Application.getUserStore().getUser(user);
-        if (!loginUser.isActive()
-                || !Application.getPrivilegesManager().allow(loginUser.getId(), ZeroEntry.AllowLogin)) {
-            return Language.L("用户未激活或不允许登录");
-        }
+        if (!UserHelper.isCanLogin(loginUser.getId())) return Language.L("用户未激活或不允许登录");
 
         if (checkPassword(user, password)) return null;
         return Language.L("用户名或密码错误");

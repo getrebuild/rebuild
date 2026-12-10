@@ -80,7 +80,7 @@ public class LoginController extends LoginAction {
         final String useToken = getParameter(request, "token");
         if (StringUtils.isNotBlank(useToken)) {
             ID tokenUser = AuthTokenManager.verifyToken(useToken, true, false);
-            if (tokenUser != null) {
+            if (UserHelper.isCanLogin(tokenUser)) {
                 loginSuccessed(request, response, tokenUser, false);
                 response.sendRedirect(CodecUtils.urlDecode(nexturl));
                 return null;
@@ -93,9 +93,8 @@ public class LoginController extends LoginAction {
         // 记住登录
         final String useAlt = ServletUtils.readCookie(request, CK_AUTOLOGIN);
         if (StringUtils.isNotBlank(useAlt)) {
-            final ID altUser = (ID) Application.getCommonsCache().getx(PREFIX_ALT + useAlt);
-
-            if (altUser != null && UserHelper.isActive(altUser)) {
+            ID altUser = (ID) Application.getCommonsCache().getx(PREFIX_ALT + useAlt);
+            if (UserHelper.isCanLogin(altUser)) {
                 Integer ed = loginSuccessed(request, response, altUser, true);
                 if (ed != null) nexturl = "../settings/passwd-expired?d=" + ed;
 
@@ -215,19 +214,16 @@ public class LoginController extends LoginAction {
 
         if (isRbMobile) {
             resMap = loginSuccessedH5(request, response, loginUser.getId());
+            if (!resMap.containsKey("passwdExpiredDays")) {
+                checkMustChangePwd(loginUser.getId(), resMap);
+            }
         } else {
             Integer ed = loginSuccessed(
                     request, response, loginUser.getId(), getBoolParameter(request, "autoLogin", false));
             if (ed != null) {
                 resMap.put("passwdExpiredDays", ed);
             } else {
-                final String mcpKey = "MustChangePwd:" + user;
-                String mcpType = Application.getCommonsCache().get(mcpKey);
-                if (mcpType != null) {
-                    resMap.put("passwdSafeType", mcpType);
-                    // 发放改密许可标记
-                    Application.getCommonsCache().putx(CK_PASSWD_GRANT + user, true, TS_HOUR);
-                }
+                checkMustChangePwd(loginUser.getId(), resMap);
             }
         }
         return RespBody.ok(resMap);
