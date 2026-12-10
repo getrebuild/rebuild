@@ -80,7 +80,7 @@ public class LoginController extends LoginAction {
         final String useToken = getParameter(request, "token");
         if (StringUtils.isNotBlank(useToken)) {
             ID tokenUser = AuthTokenManager.verifyToken(useToken, true, false);
-            if (tokenUser != null && UserHelper.isCanLogin(tokenUser)) {
+            if (UserHelper.isCanLogin(tokenUser)) {
                 loginSuccessed(request, response, tokenUser, false);
                 response.sendRedirect(CodecUtils.urlDecode(nexturl));
                 return null;
@@ -94,7 +94,7 @@ public class LoginController extends LoginAction {
         final String useAlt = ServletUtils.readCookie(request, CK_AUTOLOGIN);
         if (StringUtils.isNotBlank(useAlt)) {
             ID altUser = (ID) Application.getCommonsCache().getx(PREFIX_ALT + useAlt);
-            if (altUser != null && UserHelper.isCanLogin(altUser)) {
+            if (UserHelper.isCanLogin(altUser)) {
                 Integer ed = loginSuccessed(request, response, altUser, true);
                 if (ed != null) nexturl = "../settings/passwd-expired?d=" + ed;
 

@@ -364,7 +364,7 @@ public class ProtocolFilterParser {
         List<ID> ids = new ArrayList<>();
         for (String id : idsExpr.split("[,;|]")) {
             id = id.trim();
-            if (ID.isId(id)) ids.add(ID.valueOf(id));
+            if (ID.isId(id) && id.matches("[0-9a-zA-Z_-]+")) ids.add(ID.valueOf(id));
             else log.warn("Bad id string : {}", id);
         }
         if (ids.isEmpty()) return "(1=2)";

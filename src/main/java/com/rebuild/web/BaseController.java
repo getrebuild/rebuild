@@ -216,7 +216,8 @@ public abstract class BaseController extends Controller {
      */
     protected ID getIdParameterNotNull(HttpServletRequest request, String name) {
         String v = request.getParameter(name);
-        if (ID.isId(v)) return ID.valueOf(v);
+        if (v != null) v = v.trim();
+        if (ID.isId(v) && v.matches("[0-9a-zA-Z_-]+")) return ID.valueOf(v);
         throw new InvalidParameterException(Language.L("无效请求参数 (%s=%s)", name, v));
     }
 
@@ -232,7 +233,7 @@ public abstract class BaseController extends Controller {
         List<ID> idsList = new ArrayList<>();
         for (String id : v.split("[,;|]")) {
             id = id.trim();
-            if (ID.isId(id)) idsList.add(ID.valueOf(id));
+            if (ID.isId(id) && id.matches("[0-9a-zA-Z_-]+")) idsList.add(ID.valueOf(id));
             else log.warn("Bad id string : {}", id);
         }
         return idsList.toArray(new ID[0]);
