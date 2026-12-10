@@ -220,12 +220,13 @@ public class LoginController extends LoginAction {
             if (ed != null) {
                 resMap.put("passwdExpiredDays", ed);
             } else {
-                final String mcpKey = "MustChangePwd:" + user;
+                final ID userId = loginUser.getId();
+                final String mcpKey = "MustChangePwd:" + userId;
                 String mcpType = Application.getCommonsCache().get(mcpKey);
                 if (mcpType != null) {
                     resMap.put("passwdSafeType", mcpType);
                     // 发放改密许可标记
-                    Application.getCommonsCache().putx(CK_PASSWD_GRANT + user, true, TS_HOUR);
+                    Application.getCommonsCache().putx(CK_PASSWD_GRANT + userId, true, TS_HOUR);
                 }
             }
         }

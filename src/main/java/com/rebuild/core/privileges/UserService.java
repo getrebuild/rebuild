@@ -97,6 +97,8 @@ public class UserService extends BaseService {
         Application.getUserStore().refreshUser(record.getPrimary());
 
         if (notifyUser) {
+            // 新用户首次登录强制修改初始口令（自助注册不标记）
+            Application.getCommonsCache().put("MustChangePwd:" + record.getPrimary(), "2");
             notifyNewUser(record, passwd);
         }
         return record;
