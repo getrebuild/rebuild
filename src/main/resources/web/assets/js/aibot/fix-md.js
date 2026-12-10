@@ -32,20 +32,20 @@ const FixMd = {
   RE_MERMAID_SUBGRAPH_AFTER: /(\bsubgraph)(?=[^\s[({])/g,
   RE_MERMAID_COMMENT: /(\S)[ \t]+(%%.*)$/,
   RE_MERMAID_DIR: /^(\s*(?:flowchart|graph)[ \t]+(?:TB|TD|BT|RL|LR))(?=[^\s])/,
-  // 无标点分隔的粘连（模型漏掉换行）
-  RE_INLINE_HEADING: /(\S)(#{2,6})(?=[A-Za-z\u4e00-\u9fa5])/g,
-  RE_INLINE_OL: /([\u4e00-\u9fa5])(\d{1,3}\.)[ \t]*(?=[^\d\s])/g,
-  RE_INLINE_UL: /([A-Za-z0-9%)\]\u4e00-\u9fa5])([-*])[ \t]+(?=\S)/g,
-  RE_INLINE_UL_PLUS: /([\u4e00-\u9fa5)\]])(\+)[ \t]+(?=\S)/g,
+  // 无标点分隔的粘连（模型漏掉换行）。\uE001 为链接占位符后缀，保证链接后的列表/标题标记仍可识别
+  RE_INLINE_HEADING: /([^#\s])(#{2,6})(?=[A-Za-z\u4e00-\u9fa5\*]|[ \t])/g,
+  RE_INLINE_OL: /([\u4e00-\u9fa5\uE001])(\d{1,3}\.)[ \t]*(?=[^\d\s])/g,
+  RE_INLINE_UL: /([A-Za-z0-9%)\]\u4e00-\u9fa5\uE001])([-*])[ \t]+(?=\S)/g,
+  RE_INLINE_UL_PLUS: /([\u4e00-\u9fa5)\]\uE001])(\+)[ \t]+(?=\S)/g,
   // 无空格的裸列表标记（如「-甲-乙」），仅处理 - 与 +，不含 *（易与强调混淆）
   RE_BARE_UL_HEAD: /^-(?=[A-Za-z\u4e00-\u9fa5])/,
-  RE_BARE_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】])(-)(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_BARE_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】\uE001])(-)(?=[A-Za-z\u4e00-\u9fa5])/g,
   RE_BARE_UL_PLUS_HEAD: /^\+(?=[A-Za-z\u4e00-\u9fa5])/,
-  RE_BARE_UL_PLUS: /([\u4e00-\u9fa5，。！？；：、）)”』】])(\+)(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_BARE_UL_PLUS: /([\u4e00-\u9fa5，。！？；：、）)”』】\uE001])(\+)(?=[A-Za-z\u4e00-\u9fa5])/g,
   RE_BARE_UL_PLUS_WIDE: /([A-Za-z0-9%)\]])(\+)(?=[A-Za-z\u4e00-\u9fa5])/g,
-  RE_BARE_UL_PUNCT: /[，。！？；：、）)”』】]-[A-Za-z\u4e00-\u9fa5]/,
-  RE_BARE_UL_PLUS_PUNCT: /[，。！？；：、）)”』】]\+(?=[A-Za-z\u4e00-\u9fa5])/,
-  RE_SPACED_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】])[ \t]+([-*+]|\d{1,3}\.)[ \t]+(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_BARE_UL_PUNCT: /[，。！？；：、）)”』】\uE001]-[A-Za-z\u4e00-\u9fa5]/,
+  RE_BARE_UL_PLUS_PUNCT: /[，。！？；：、）)”』】\uE001]\+(?=[A-Za-z\u4e00-\u9fa5])/,
+  RE_SPACED_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】\uE001])[ \t]+([-*+]|\d{1,3}\.)[ \t]+(?=[A-Za-z\u4e00-\u9fa5])/g,
   RE_OL_RUN: /(\d{1,3})\.(?=[ \t]*[^\d\s])/g,
   RE_LIST_TAIL: /^([-*+]\s+.+?)((?:你可以直接告诉我|如需了解更多|如需进一步|如有疑问|欢迎随时)[^]*)$/,
   RE_URL_UL: /(https?:\/\/[!-~]+?)([-*+])(?=[\u4e00-\u9fa5])/g,
@@ -61,12 +61,79 @@ const FixMd = {
 
     const out = []
     for (const seg of FixMd.splitFence(md.split(/\r?\n/))) {
-      if (seg.fence) out.push(...FixMd.fixMermaid(seg.lines))
-      else out.push(...FixMd.ensureBlank(FixMd.alignTableSep(FixMd.unstickTable(FixMd.unstickInline(seg.lines)))))
+      if (seg.fence) {
+        out.push(...FixMd.fixMermaid(seg.lines))
+      } else {
+        // 先整体保护链接，避免 URL 中的中文/短横线被列表规则截断
+        const links = []
+        const lines = seg.lines.map((line) => FixMd.protectLinks(line, links))
+        out.push(...FixMd.ensureBlank(FixMd.alignTableSep(FixMd.unstickTable(FixMd.unstickInline(lines))))
+          .map((line) => FixMd.restoreLinks(line, links)))
+      }
     }
     md = out.join('\n')
 
     return md
+  },
+
+  // 用占位符保护 Markdown 链接/图片/自动链接，防止其中文路径与短横线被后续规则误拆
+  protectLinks(line, store) {
+    let out = ''
+    let i = 0
+    while (i < line.length) {
+      const open = line.indexOf('[', i)
+      const angle = line.indexOf('<http', i)
+
+      if (angle >= 0 && (open < 0 || angle < open)) {
+        const end = line.indexOf('>', angle)
+        if (end > angle) {
+          out += line.slice(i, angle) + FixMd.linkToken(line.slice(angle, end + 1), store)
+          i = end + 1
+          continue
+        }
+      }
+
+      if (open < 0) {
+        out += line.slice(i)
+        break
+      }
+
+      const close = line.indexOf(']', open + 1)
+      if (close < 0 || line[close + 1] !== '(') {
+        out += line.slice(i, open + 1)
+        i = open + 1
+        continue
+      }
+
+      // 链接目标可能含成对括号，按层级找到真正的右括号
+      let depth = 1
+      let j = close + 2
+      while (j < line.length && depth > 0) {
+        if (line[j] === '(') depth++
+        else if (line[j] === ')') depth--
+        j++
+      }
+      if (depth !== 0) {
+        out += line.slice(i)
+        break
+      }
+
+      const start = open > 0 && line[open - 1] === '!' ? open - 1 : open
+      out += line.slice(i, start) + FixMd.linkToken(line.slice(start, j), store)
+      i = j
+    }
+    return out
+  },
+
+  linkToken(text, store) {
+    const token = '\uE000' + store.length + '\uE001'
+    store.push(text)
+    return token
+  },
+
+  restoreLinks(line, store) {
+    if (!store.length) return line
+    return line.replace(/\uE000(\d+)\uE001/g, (m, i) => store[Number(i)] || m)
   },
 
   fenceInfo(line) {
@@ -222,7 +289,6 @@ const FixMd = {
           continue
         }
         let s = seg
-          .replace(/^(#{1,6})(?=[A-Za-z\u4e00-\u9fa5])/, '$1 ')
           .replace(new RegExp('(' + FixMd.GATE + ')(#{1,6})[ \\t]+(\\S)', 'g'), '$1\n$2 $3')
           .replace(new RegExp('(' + FixMd.GATE + ')(#{1,6})([A-Za-z\\u4e00-\\u9fa5])', 'g'), '$1\n$2 $3')
           .replace(new RegExp('(' + FixMd.GATE + ')([-*+]\\s{1,4}\\S)', 'g'), '$1\n$2')
@@ -231,13 +297,21 @@ const FixMd = {
         // 顶格行才拆无标点粘连，保留缩进列表与引用块的层级
         if (!FixMd.RE_LINE_PREFIX.test(seg)) {
           s = s
-            .replace(FixMd.RE_INLINE_HEADING, '$1\n$2 ')
+            .replace(FixMd.RE_INLINE_HEADING, (m, prev, hashes, off, str) => {
+              // 链接后粘连标题一律拆分；其余仅当标题符后紧跟文字/加粗时拆分（如「响应####服务时间」）
+              if (prev === '\uE001') return prev + '\n' + hashes
+              const after = str.slice(off + m.length)
+              return /^[A-Za-z\u4e00-\u9fa5\*]/.test(after) ? prev + '\n' + hashes : m
+            })
             .replace(FixMd.RE_INLINE_OL, FixMd.splitOrderedMarker)
             .replace(FixMd.RE_INLINE_UL, '$1\n$2 ')
             .replace(FixMd.RE_INLINE_UL_PLUS, '$1\n$2 ')
-            .replace(FixMd.RE_URL_UL, '$1\n$2 ')
-            .replace(FixMd.RE_URL_CJK, '$1\n')
+            .replace(FixMd.RE_URL_UL, FixMd.splitUrlUl)
+            .replace(FixMd.RE_URL_CJK, FixMd.splitUrlCjk)
           s = s
+            .split('\n')
+            .map(FixMd.fixHeading)
+            .join('\n')
             .split('\n')
             .map(FixMd.fixSpacedList)
             .join('\n')
@@ -265,38 +339,117 @@ const FixMd = {
     const col = off - start
     const inList = /^(?:[-*+]|\d{1,3}\.)\s/.test(str.slice(start, off))
     const caption = /(?:步骤|[第图表例式])$/.test(str.slice(Math.max(0, off - 1), off + 1))
-    return !caption && (col >= 6 || inList) ? ch + '\n' + num + ' ' : m
+    return !caption && (col >= 6 || inList || ch === '\uE001') ? ch + '\n' + num + ' ' : m
   },
 
-  // 带空格的列表标记粘连（如「- 甲 - 乙」），需列表上下文或连续出现
+  // 标题空格与标题后粘连的「键：值」列表项。仅处理无空格的标题（如「####服务时间-服务时间：」），
+  // 已是「#### 标题」的规范写法不拆，避免误伤「#### 系统配置管理-权限设置：操作手册」
+  fixHeading(line) {
+    const glue = /^(#{1,6})(?!#)(?!\s)([^\n-]{6,30})-([A-Za-z\u4e00-\u9fa5][^\n]*[：:，,][^\n]*)$/.exec(line)
+    if (glue) return glue[1] + ' ' + glue[2] + '\n- ' + glue[3]
+    return line.replace(/^(#{1,6})(?!#)(?=[A-Za-z\u4e00-\u9fa5\[\uE000*])/, '$1 ')
+  },
+
+  // URL 后紧跟中文时，仅在中文明前不是 URL 字符、且 URL 不以 / 或 - 结尾时拆分，
+  // 避免把「/2608-客户服务指南.md」「/中文」这类地址截断
+  splitUrlUl(m, url, mark, off, str) {
+    if (/^\[[^\]\n]+\]:[ \t]/.test(str)) return m
+    let j = off + url.length + 1
+    while (j < str.length && /[\u4e00-\u9fa5]/.test(str[j])) j++
+    if (j < str.length && /[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%\-]/.test(str[j])) return m
+    if (/[/-]$/.test(url)) return m
+    // URL 已含路径时，连字符更可能是地址的一部分（如「/index-中文」），不拆
+    const rest = url.replace(/^https?:\/\/[^/]+/i, '')
+    if (rest.indexOf('/') >= 0) return m
+    return url + '\n' + mark + ' '
+  },
+
+  splitUrlCjk(m, url, off, str) {
+    if (/^\[[^\]\n]+\]:[ \t]/.test(str)) return m
+    let j = off + url.length
+    while (j < str.length && /[\u4e00-\u9fa5]/.test(str[j])) j++
+    if (j < str.length && /[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%\-]/.test(str[j])) return m
+    if (/[/-]$/.test(url)) return m
+    return url + '\n'
+  },
+
+  // 带空格的列表标记粘连（如「- 甲 - 乙」），需列表上下文或连续出现；标题与有序列表项整行保留
   fixSpacedList(line) {
+    if (/^#{1,6}\s/.test(line) || /^\d{1,3}\.[ \t]+/.test(line)) return line
+
     const listHead = /^(?:[-*+]|\d{1,3}\.)[ \t]+/.test(line)
     let count = 0
+    let tokenSplit = false
     const out = line.replace(FixMd.RE_SPACED_UL, (m, ch, mk, off, str) => {
       const head = str.slice(Math.max(0, off - 4), off + 1)
       if (/(?:步骤|[第图表例式])\s*$/.test(head)) return m
       count++
+      if (ch === '\uE001') tokenSplit = true
       return ch + '\n' + mk + ' '
     })
-    return listHead || count >= 2 ? out : line
+    return listHead || count >= 2 || tokenSplit ? out : line
   },
 
   // 无空格裸列表标记：行首或连续出现时拆分，单个且无标点上下文时保持原样
   fixBareList(line) {
+    // 规范标题、有序列表项整行保留，不把其中的连字符当无序列表标记
+    if (/^#{1,6}\s/.test(line) || /^\d{1,3}\.[ \t]+/.test(line)) return line
+
     const plusHead = FixMd.RE_BARE_UL_PLUS_HEAD.test(line)
     const listPlus = /^\+[ \t]/.test(line)
+    const listHead = /^(?:[-*+]|\d{1,3}\.)[ \t]+/.test(line)
     const hasHead = FixMd.RE_BARE_UL_HEAD.test(line) || plusHead
-    const count = (line.match(FixMd.RE_BARE_UL) || []).length + (line.match(FixMd.RE_BARE_UL_PLUS) || []).length
-    const punct = FixMd.RE_BARE_UL_PUNCT.test(line) || FixMd.RE_BARE_UL_PLUS_PUNCT.test(line)
+    const ulCount = (line.match(FixMd.RE_BARE_UL) || []).length
+    const plusCount = (line.match(FixMd.RE_BARE_UL_PLUS) || []).length
+    const punct = FixMd.RE_BARE_UL_PUNCT.test(line)
+    const plusPunct = FixMd.RE_BARE_UL_PLUS_PUNCT.test(line)
     let s = line
     if (hasHead) {
       s = s.replace(FixMd.RE_BARE_UL_HEAD, '- ').replace(FixMd.RE_BARE_UL_PLUS_HEAD, '+ ')
     }
-    if (hasHead || count >= 2 || punct) {
-      s = s.replace(FixMd.RE_BARE_UL, '$1\n- ').replace(FixMd.RE_BARE_UL_PLUS, '$1\n+ ')
+    if (punct || ((hasHead || ulCount >= 2) && FixMd.canSplitBareUlRun(line))) {
+      s = s.replace(FixMd.RE_BARE_UL, '$1\n- ')
+    } else if ((listHead || hasHead) && ulCount === 1) {
+      // 单个粘连项仅在「长前缀 + 带句读/较长的后续内容」形态下拆分，
+      // 避免误伤「客户-供应商：」「华东区域销售管理部门-上海分公司」等复合词
+      s = s.replace(FixMd.RE_BARE_UL, (m, prev, dash, off, str) => {
+        const prefix = str.slice(0, off + prev.length).replace(/^(?:[-*+]|\d{1,3}\.)[ \t]+/, '')
+        const tail = str.slice(off + 2)
+        if (prefix.length < 10) return m
+        if (/^[^：:\n]{1,30}[：:]/.test(tail.trim())) return prev + '\n- '
+        return prefix.length >= 20 && (tail.length > 12 || /[：:，,]/.test(tail)) ? prev + '\n- ' : m
+      })
+    }
+    // + 号只在连续出现、紧跟标点或行首为 + 列表时拆分，避免误伤「主+备」这类正文
+    if (plusCount >= 2 || plusPunct || plusHead) {
+      s = s.replace(FixMd.RE_BARE_UL_PLUS, '$1\n+ ')
     }
     if (plusHead || listPlus) s = s.replace(FixMd.RE_BARE_UL_PLUS_WIDE, '$1\n+ ')
     return s
+  },
+
+  // 判断一行内多个裸连字符是否更像列表项而非复合词：
+  // 每段要么是「键：值」，要么是无句读的短词；任一段不满足（如「客户-供应商管理，华东-上海」）则整体不拆
+  canSplitBareUlRun(line) {
+    const re = new RegExp(FixMd.RE_BARE_UL.source, 'g')
+    const positions = []
+    let m
+    while ((m = re.exec(line))) positions.push(m.index + m[1].length)
+    if (!positions.length) return false
+
+    // 首个连字符前的列表项过短时，更像「客户端-供应商管理」这类复合词
+    const first = line.slice(0, positions[0]).replace(/^(?:[-*+]|\d{1,3}\.)[ \t]+/, '').trim()
+    if (first.length < 4) return false
+
+    for (let i = 0; i < positions.length; i++) {
+      const start = positions[i] + 1
+      const end = i + 1 < positions.length ? positions[i + 1] : line.length
+      const seg = line.slice(start, end).trim()
+      if (!seg) return false
+      if (/^[^：:\n]{1,30}[：:]/.test(seg)) continue
+      if (/[，。！？；：]/.test(seg)) return false
+    }
+    return true
   },
 
   // 列表项末尾粘连的收尾句
