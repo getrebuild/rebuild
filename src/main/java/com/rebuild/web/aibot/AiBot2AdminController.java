@@ -295,7 +295,7 @@ public class AiBot2AdminController extends BaseController {
 
     @GetMapping("aibot/tool-list")
     public RespBody toolList() {
-        return RespBody.ok(ToolDefs.listTools(true, true, false));
+        return RespBody.ok(ToolDefs.listTools(true, false));
     }
 
     @GetMapping("aibot/skill-list")

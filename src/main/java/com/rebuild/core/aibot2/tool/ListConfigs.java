@@ -440,8 +440,4 @@ public class ListConfigs implements Tool, AdminGuard {
         else t.put("templateTypeUnknown", true);
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

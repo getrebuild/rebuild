@@ -18,7 +18,7 @@
       <div class="rb-content">
         <div class="page-head">
           <div class="page-head-title">[[${bundle.L('工具')}]]</div>
-          <div class="page-head-description">[[${bundle.L('让 AI 不只回答问题，还能直接完成业务操作')}]]</div>
+          <div class="page-head-description">[[${bundle.L('让 AI 不只回答问题，还能直接完成业务操作。默认全部开启，只关闭明确不需要的能力')}]]</div>
         </div>
         <div class="main-content container-fluid aibot-tools pt-1">
           <div class="d-flex justify-content-end aibot-page-actions">
@@ -52,6 +52,7 @@
     </div>
     <th:block th:replace="~{/_include/footer}" />
     <script th:src="@{/assets/js/admin/config-comps.js}" type="text/babel"></script>
+    <script th:src="@{/assets/js/admin/aibot2/tool-meta.js}"></script>
     <script th:src="@{/assets/js/admin/aibot2/kits.js}" type="text/babel"></script>
   </body>
 </html>

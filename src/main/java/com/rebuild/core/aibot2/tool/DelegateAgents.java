@@ -14,9 +14,4 @@ package com.rebuild.core.aibot2.tool;
  * @since 2026/12
  */
 public class DelegateAgents extends RbvTool {
-
-    @Override
-    public boolean isSystem() {
-        return true;
-    }
 }

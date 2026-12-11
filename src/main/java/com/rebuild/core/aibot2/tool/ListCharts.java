@@ -110,8 +110,4 @@ public class ListCharts implements Tool {
                 new Object[]{"ok", dashboards.size(), dashboards});
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

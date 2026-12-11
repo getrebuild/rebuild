@@ -1,0 +1,27 @@
+/*!
+Copyright (c) REBUILD <https://getrebuild.com/> and/or its owners. All rights reserved.
+
+rebuild is dual-licensed under commercial and open source licenses (GPLv3).
+See LICENSE and COMMERCIAL in the project root for license information.
+*/
+
+// 工具分组与隐藏项（工具管理页、智能体工具选择器共用）
+
+// 按作用分组展示
+window.TOOL_GROUPS = [
+  { key: 'action', title: '业务操作' },
+  { key: 'knowledge', title: '知识与帮助' },
+  { key: 'build', title: '系统搭建' },
+  { key: 'external', title: '系统工具' },
+]
+
+// 不展示的工具（协作工具由智能体的协作配置决定）
+window.TOOL_HIDES = ['DelegateAgents']
+
+// 工具所属分组
+window.toolGroupOf = function (name) {
+  if (name.indexOf('Build') === 0 || name === 'GetConfigSchema' || name === 'ListConfigs' || name === 'ListEntities' || name === 'ListCharts') return 'build'
+  if (name === 'SearchKnowledge' || name === 'SearchHelp' || name === 'ReadWikiPage') return 'knowledge'
+  if (name === 'FetchUrl' || name === 'SuggestCustom' || name === 'DelegateAgents' || name === 'WriteFile' || name === 'UploadFile') return 'external'
+  return 'action'
+}

@@ -185,17 +185,14 @@ public class ToolDefs {
      * 列出工具定义
      *
      * @param includeDisabled
-     * @param includeSystem
      * @param includeSchema
      * @return
      */
-    public static List<JSONObject> listTools(boolean includeDisabled, boolean includeSystem, boolean includeSchema) {
+    public static List<JSONObject> listTools(boolean includeDisabled, boolean includeSchema) {
         Set<String> disabled = getDisabledTools();
         List<JSONObject> tools = new ArrayList<>();
         for (String toolName : TOOL_MAP.keySet()) {
-            Tool toolImpl = TOOL_MAP.get(toolName);
             if (disabled.contains(toolName) && !includeDisabled) continue;
-            if (toolImpl.isSystem() && !includeSystem) continue;
 
             JSONObject toolJson = getToolJson(toolName);
             if (toolJson == null) continue;
@@ -274,7 +271,7 @@ public class ToolDefs {
         String desc = json.getString("userDescription");
         if (StringUtils.isBlank(desc)) return null;
         return StringUtils.substringBefore(desc, "。")
-                .replaceAll("\\s*\\[(系统工具|商业工具)]", "").trim();
+                .replaceAll("\\s*\\[商业工具]", "").trim();
     }
 
     /**
@@ -302,7 +299,7 @@ public class ToolDefs {
 
     /**
      * 当前请求可用的用户工具名称。用于生成能力介绍：
-     * 过滤系统工具、未授权工具（全局禁用或智能体白名单外），以及当前身份不可用的管理/个人工具。
+     * 过滤未授权工具（全局禁用或智能体白名单外），以及当前身份不可用的管理/个人工具。
      *
      * @param agentTools
      * @return
@@ -325,7 +322,6 @@ public class ToolDefs {
             if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) {
                 if (!canDelegate) continue;
             } else {
-                if (tool.isSystem()) continue;
                 if (isToolDisabled(e.getKey(), agentTools)) continue;
             }
             if (!isAdmin && tool instanceof AdminGuard) continue;

@@ -107,8 +107,4 @@ public class UploadFile implements Tool {
         }
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

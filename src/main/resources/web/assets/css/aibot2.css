@@ -125,6 +125,22 @@ td[data-id='AibotSuggestQuestions'] {
   grid-column: 1 / -1;
 }
 
+.cap-picker-group {
+  grid-column: 1 / -1;
+  padding: 8px 2px 0;
+  color: #5c6777;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.cap-picker-group:first-child {
+  padding-top: 0;
+}
+
+html.theme-dark2 .cap-picker-group {
+  color: #c9d1da;
+}
+
 .cap-picker-list > label.custom-control {
   padding: 10px 10px 10px calc(10px + 1.38462rem + 10px);
   border-radius: 8px;
@@ -524,16 +540,18 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   vertical-align: middle;
 }
 
-/* 知识库分类分组 */
+/* 知识库分类分组（工具列表复用同一样式） */
 
-.aibot-kb .aibot-kb-table tbody > tr.group-title > td {
+.aibot-kb .aibot-kb-table tbody > tr.group-title > td,
+.aibot-tools .aibot-tools-table tbody > tr.group-title > td {
   padding: 0;
   border-top: 0;
   border-bottom: 1px solid #eef1f5;
   background-color: #f7f9fb;
 }
 
-.aibot-kb .kb-group-title {
+.aibot-kb .kb-group-title,
+.aibot-tools .kb-group-title {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -545,7 +563,8 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   user-select: none;
 }
 
-.aibot-kb .kb-group-title:hover {
+.aibot-kb .kb-group-title:hover,
+.aibot-tools .kb-group-title:hover {
   background-color: #f2f5f9;
 }
 
@@ -557,18 +576,21 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   background-color: transparent;
 }
 
-.aibot-kb .kb-group-title .zmdi {
+.aibot-kb .kb-group-title .zmdi,
+.aibot-tools .kb-group-title .zmdi {
   color: #98a3b2;
   font-size: 16px;
   line-height: 1;
   transition: transform 0.15s ease;
 }
 
-.aibot-kb .kb-group-title.collapsed .zmdi {
+.aibot-kb .kb-group-title.collapsed .zmdi,
+.aibot-tools .kb-group-title.collapsed .zmdi {
   transform: rotate(-90deg);
 }
 
-.aibot-kb .kb-group-name {
+.aibot-kb .kb-group-name,
+.aibot-tools .kb-group-name {
   color: #3c4858;
   max-width: 60%;
   overflow: hidden;
@@ -576,21 +598,25 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   white-space: nowrap;
 }
 
-.aibot-kb .kb-group-count {
+.aibot-kb .kb-group-count,
+.aibot-tools .kb-group-count {
   color: #9aa4b2;
   font-weight: 500;
 }
 
-html.theme-dark2 .aibot-kb .aibot-kb-table tbody > tr.group-title > td {
+html.theme-dark2 .aibot-kb .aibot-kb-table tbody > tr.group-title > td,
+html.theme-dark2 .aibot-tools .aibot-tools-table tbody > tr.group-title > td {
   background-color: var(--rb-dark-panel);
   border-color: rgba(255, 255, 255, 0.06);
 }
 
-html.theme-dark2 .aibot-kb .kb-group-title:hover {
+html.theme-dark2 .aibot-kb .kb-group-title:hover,
+html.theme-dark2 .aibot-tools .kb-group-title:hover {
   background-color: rgba(255, 255, 255, 0.04);
 }
 
-html.theme-dark2 .aibot-kb .kb-group-name {
+html.theme-dark2 .aibot-kb .kb-group-name,
+html.theme-dark2 .aibot-tools .kb-group-name {
   color: #c9d1da;
 }
 
@@ -605,6 +631,16 @@ html.theme-dark2 .aibot-kb .kb-group-name {
   z-index: 1;
   margin-top: -55px;
   margin-bottom: 20px;
+  /* 操作区上移后覆盖了页头描述，避免整行拦截文字选择 */
+  pointer-events: none;
+}
+
+.aibot-models .aibot-page-actions > *,
+.aibot-skills .aibot-page-actions > *,
+.aibot-tools .aibot-page-actions > *,
+.aibot-agents .aibot-page-actions > *,
+.aibot-miniapps .aibot-page-actions > * {
+  pointer-events: auto;
 }
 
 /* 技能/工具列表 */

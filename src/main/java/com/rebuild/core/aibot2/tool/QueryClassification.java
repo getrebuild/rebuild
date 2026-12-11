@@ -124,8 +124,4 @@ public class QueryClassification implements Tool {
         return row != null && row[0] != null ? (String) row[0] : null;
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }
