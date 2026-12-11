@@ -391,6 +391,65 @@ public class AiBot2AdminController extends BaseController {
         return RespBody.ok();
     }
 
+    @GetMapping("aibot/kb-pages")
+    public RespBody kbPages(HttpServletRequest request) {
+        ID knowledgeId = getIdParameterNotNull(request, "knowledgeId");
+        Object[] knowledge = Application.createQueryNoFilter(
+                        "select configId from AibotConfig where configId = ? and type = 'KNOWLEDGE'")
+                .setParameter(1, knowledgeId)
+                .unique();
+        if (knowledge == null) return RespBody.error(404);
+
+        // 清单一律只返回标题级字段，超大知识库限制条数，避免响应过大
+        final int maxPages = 5000;
+        Object[][] rows = Application.createQueryNoFilter(
+                        "select wikiPageId,title,pageType,pageIndex from AibotWikiPage"
+                                + " where knowledgeId = ? order by pageIndex")
+                .setParameter(1, knowledgeId)
+                .setLimit(maxPages, 0)
+                .array();
+
+        JSONArray pages = new JSONArray();
+        for (Object[] row : rows) {
+            JSONObject item = new JSONObject(true);
+            item.put("id", row[0]);
+            item.put("title", row[1]);
+            item.put("pageType", row[2]);
+            item.put("pageIndex", row[3]);
+            pages.add(item);
+        }
+
+        JSONObject data = new JSONObject(true);
+        data.put("pages", pages);
+        data.put("truncated", rows.length >= maxPages);
+        return RespBody.ok(data);
+    }
+
+    @GetMapping("aibot/kb-page")
+    public RespBody kbPage(HttpServletRequest request) {
+        ID knowledgeId = getIdParameterNotNull(request, "knowledgeId");
+        ID pageId = getIdParameterNotNull(request, "pageId");
+
+        Object[] page = Application.createQueryNoFilter(
+                        "select title,summary,content,pageType,pageIndex,links from AibotWikiPage"
+                                + " where wikiPageId = ? and knowledgeId = ?")
+                .setParameter(1, pageId)
+                .setParameter(2, knowledgeId)
+                .unique();
+        if (page == null) return RespBody.error(404);
+
+        Object links = JSONUtils.parseSafe((String) page[5]);
+        JSONObject data = new JSONObject(true);
+        data.put("id", pageId);
+        data.put("title", page[0]);
+        data.put("summary", page[1]);
+        data.put("content", page[2]);
+        data.put("pageType", page[3]);
+        data.put("pageIndex", page[4]);
+        data.put("links", links instanceof JSONArray ? links : new JSONArray());
+        return RespBody.ok(data);
+    }
+
     // - Agent
 
     @GetMapping("aibot/agent-list")

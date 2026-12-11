@@ -5,7 +5,7 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-// 工具分组与隐藏项（工具管理页、智能体工具选择器共用）
+// 工具/技能分组元数据（管理页与智能体选择器共用）
 
 // 按作用分组展示
 window.TOOL_GROUPS = [
@@ -24,4 +24,9 @@ window.toolGroupOf = function (name) {
   if (name === 'SearchKnowledge' || name === 'SearchHelp' || name === 'ReadWikiPage') return 'knowledge'
   if (name === 'FetchUrl' || name === 'SuggestCustom' || name === 'DelegateAgents' || name === 'WriteFile' || name === 'UploadFile') return 'external'
   return 'action'
+}
+
+// 描述中含“管理员”即管理员专用（仅作展示标记，不做权限拦截）
+window.isAdminSkill = function (description) {
+  return String(description || '').includes('管理员')
 }
