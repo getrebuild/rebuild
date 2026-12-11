@@ -68,6 +68,7 @@ public class ToolDefs {
         register(new CreateFeed());
         register(new CreateProjectTask());
         register(new ExportReport());
+        register(new WriteFile());
         register(new ApproveRecord());
         register(new SearchKnowledge());
         register(new ReadWikiPage());
