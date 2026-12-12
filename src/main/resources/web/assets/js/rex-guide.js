@@ -36,6 +36,7 @@ const __injectRexGuideStyle = function () {
 .rex-guide-qicon { color: #7b4bff; }
 .rex-guide-go { margin-left: auto; color: #ccc; }
 .rex-guide-q:hover .rex-guide-go { color: #7b4bff; }
+.rex-guide-mcp-code { margin-top: 12px; }
 `
   $('<style id="rex-guide-style"></style>').text(css).appendTo(document.head)
 }
@@ -208,6 +209,99 @@ const __showRexGuide = function (configured, isAdmin) {
   }
 }
 
+// ~~ MCP 引导（独立弹窗）
+const __showMcpGuide = function (force) {
+  if (!rb.currentUser) return
+  if (!force && $storage.get('McpGuideEnd-' + rb.currentUser)) return
+  if (window.tourStarted) return
+  if ($('.modal.show:not(.aibot)')[0]) return
+  // 避免在个人设置页自动重置用户正在查看/生成的秘钥
+  if (location.pathname.includes('/settings')) return
+
+  const render = function (ak) {
+    __injectRexGuideStyle()
+
+    let name = rb._aibotName || 'Rex AI 助手'
+    let modal
+    let copyBtn
+    const hide = function () {
+      modal && modal.hide()
+    }
+
+    const mcpCode = {
+      mcpServers: {
+        rebuild: {
+          url: (rb.homeUrl || location.origin + (rb.baseUrl || '') + '/') + 'gw/mcp/sse',
+          headers: {
+            Authorization: 'Bearer ' + ak,
+          },
+          disabled: false,
+        },
+      },
+    }
+
+    RbHeroModal.show({
+      ref: (c) => (modal = c),
+      icon: <i className="mdi mdi-shimmer" />,
+      title: `让 ${name} 接入更多 AI 客户端`,
+      subtitle: '复制下方 MCP 配置，粘贴到 WorkBuddy、QoderWork 等客户端即可使用',
+      footer: (
+        <React.Fragment>
+          <span className="rex-guide-hint">点击右上角头像 - 个人设置 - MCP 接入</span>
+          <button type="button" className="rex-guide-btn plain" onClick={hide}>
+            知道了
+          </button>
+          <button
+            type="button"
+            className="rex-guide-btn"
+            ref={(c) => (copyBtn = c)}
+            onClick={() => {
+              $clipboard2(copyBtn, JSON.stringify(mcpCode, null, 2))
+              RbHighbar.success($L('配置已复制，请粘贴到 AI 客户端使用'))
+            }}>
+            复制配置
+          </button>
+        </React.Fragment>
+      ),
+      children: (
+        <div>
+          <div className="rex-guide-steps">
+            <div className="rex-guide-step">
+              <span className="rex-guide-num">1</span>
+              <span className="rex-guide-st">复制 MCP 代码</span>
+              <span className="rex-guide-sd">点击 [复制配置]</span>
+            </div>
+            <div className="rex-guide-step">
+              <span className="rex-guide-num">2</span>
+              <span className="rex-guide-st">粘贴到 AI 客户端</span>
+              <span className="rex-guide-sd">WorkBuddy、QoderWork</span>
+            </div>
+          </div>
+          <div className="rex-guide-mcp-code">
+            <CodeViewport code={mcpCode} type="json" />
+          </div>
+          <div className="rex-guide-note">个人秘钥等同于你的账号权限，请勿共享</div>
+        </div>
+      ),
+    })
+
+    if (!force) $storage.set('McpGuideEnd-' + rb.currentUser, 'yes')
+  }
+
+  if (force) {
+    render('rbk-DEBUG-ONLY-DO-NOT-USE')
+    return
+  }
+
+  $.post('/settings/access-token/generate', (res) => {
+    if (res.error_code === 0 && res.data && res.data.token) {
+      render(res.data.token)
+    } else {
+      console.warn('[RexGuide] Generate AK failed:', res.error_msg)
+    }
+  })
+}
+
 window.__RexGuideScene = window.__RexGuideScene || 0
 window.__checkRexGuide = function () {
   if (window.top !== window.self) return
@@ -215,14 +309,20 @@ window.__checkRexGuide = function () {
   if (location.pathname.includes('/aibot')) return
   if (location.pathname.includes('/admin')) return
   if (!rb.currentUser) return
-  if (!~~window.__RexGuideScene && $storage.get('RexGuideEnd-' + rb.currentUser)) return
+  if (!~~window.__RexGuideScene && $storage.get('RexGuideEnd-' + rb.currentUser)) {
+    __showMcpGuide()
+    return
+  }
 
   $.get('/aibot/check-configured', function (res) {
     let configured = !!res.data
     let isAdmin = !!rb.isAdminUser
 
     const scene = ~~window.__RexGuideScene
-    if (scene === 1) {
+    if (scene === 4) {
+      __showMcpGuide(true)
+      return
+    } else if (scene === 1) {
       configured = false
       isAdmin = true
     } else if (scene === 2) {
@@ -230,17 +330,26 @@ window.__checkRexGuide = function () {
       isAdmin = false
     } else if (scene === 3) {
       configured = true
-    } else if (configured) {
-      if (!$('.aibot-shift')[0]) return
-      if ($storage.get('RexGuideEnd-' + rb.currentUser)) return
-    } else if (isAdmin) {
-      if (~~$storage.get('RexGuideCfgCount-' + rb.currentUser) >= 3) return
-      if (sessionStorage.getItem('RexGuideCfgSess-' + rb.currentUser)) return
-    } else {
-      if ($storage.get('RexGuideUserEnd-' + rb.currentUser)) return
+    }
+
+    let skipMain = false
+    if (scene === 0) {
+      if (configured) {
+        if (!$('.aibot-shift')[0]) skipMain = true
+        else if ($storage.get('RexGuideEnd-' + rb.currentUser)) skipMain = true
+      } else if (isAdmin) {
+        if (~~$storage.get('RexGuideCfgCount-' + rb.currentUser) >= 3) skipMain = true
+        else if (sessionStorage.getItem('RexGuideCfgSess-' + rb.currentUser)) skipMain = true
+      } else {
+        if ($storage.get('RexGuideUserEnd-' + rb.currentUser)) skipMain = true
+      }
     }
 
     if (window.tourStarted) return
+    if (skipMain) {
+      __showMcpGuide()
+      return
+    }
     __showRexGuide(configured, isAdmin)
   })
 }

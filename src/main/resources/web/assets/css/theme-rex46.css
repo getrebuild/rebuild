@@ -92,11 +92,11 @@ html:not(.theme-dark2) body ::selection {
 }
 
 /* 仅着色真链接：无 href 锚点遵循 Bootstrap 的 color: inherit 语义 */
-html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge) {
+html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.list-group-item) {
   color: var(--rex-primary);
 }
 
-html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):hover {
+html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.list-group-item):hover {
   color: var(--rex-primary-strong);
 }
 
@@ -968,6 +968,13 @@ html:not(.theme-dark2) body .protable .table tbody tr.active .column-fixed {
 
 html:not(.theme-dark2) body .dataTables_wrapper .rb-datatable-header.header-fixed {
   background-color: transparent;
+}
+
+/* 列表组选中态：底色/描边跟随主题，文字保持白色（基线写死经典蓝，且会被全局链接色覆盖） */
+html:not(.theme-dark2) body .list-group-item.active {
+  background-color: var(--rex-primary);
+  border-color: var(--rex-primary);
+  color: #fff;
 }
 
 /* 合并记录表内的链接悬停 */

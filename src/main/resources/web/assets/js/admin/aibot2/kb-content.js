@@ -111,7 +111,7 @@ class KbContent extends React.Component {
       <div className="row">
         <div className="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 kb-content-nav">
           <div className="card shadow-none mb-0">
-            <div className="card-header card-header-divider d-flex align-items-center justify-content-between">
+            <div className="card-header d-flex align-items-center justify-content-between">
               <span>{$L('目录')}</span>
               <small className="text-muted">{navPages.length}</small>
             </div>
@@ -226,8 +226,7 @@ class KbContent extends React.Component {
     this.setState({ currentId: pageId, loading: true, error: null, page: null })
     if (push) this._pushUrl(pageId)
 
-    const url = `/admin/integration/aibot/kb-page?knowledgeId=${encodeURIComponent(this.props.knowledgeId)}`
-      + `&pageId=${encodeURIComponent(pageId)}`
+    const url = `/admin/integration/aibot/kb-page?knowledgeId=${encodeURIComponent(this.props.knowledgeId)}` + `&pageId=${encodeURIComponent(pageId)}`
     $.get(url, (res) => {
       if (seq !== this._reqSeq) return
       if (res.error_code === 0) {

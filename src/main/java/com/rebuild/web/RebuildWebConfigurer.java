@@ -91,6 +91,7 @@ public class RebuildWebConfigurer implements WebMvcConfigurer, ErrorViewResolver
         thymeleafViewResolver.addStaticVariable(WebConstants.ENV, Application.devMode() ? "dev" : "production");
         thymeleafViewResolver.addStaticVariable(WebConstants.COMMERCIAL, License.getCommercialType());
         thymeleafViewResolver.addStaticVariable(WebConstants.BASE_URL, AppUtils.getContextPath());
+        thymeleafViewResolver.addStaticVariable(WebConstants.HOME_URL, RebuildConfiguration.getHomeUrl());
         thymeleafViewResolver.addStaticVariable(WebConstants.APP_NAME, RebuildConfiguration.get(AppName));
         if (QiniuCloud.instance().available()) {
             thymeleafViewResolver.addStaticVariable(WebConstants.STORAGE_URL, RebuildConfiguration.get(StorageURL));
