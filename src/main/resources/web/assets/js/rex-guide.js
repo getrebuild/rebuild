@@ -309,7 +309,7 @@ const __showMcpGuide = function () {
       ),
     })
 
-    // $storage.set('McpGuideEnd-' + rb.currentUser, 'yes')
+    $storage.set('McpGuideEnd-' + rb.currentUser, 'yes')
   }
 
   render()
