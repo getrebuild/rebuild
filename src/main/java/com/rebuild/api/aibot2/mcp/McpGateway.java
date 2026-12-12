@@ -10,6 +10,7 @@ package com.rebuild.api.aibot2.mcp;
 import cn.devezhao.persist4j.engine.ID;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.utils.AppUtils;
@@ -79,6 +80,8 @@ public class McpGateway {
         }
 
         UserContextHolder.setUser(user);
+        // MCP 请求不走 Web 拦截器，主动清理线程上下文，避免复用线程时残留 AI 会话的 agent/anonymous 状态
+        AibotContextHolder.clear();
         try {
             String result = MCP_SERVER.handle(body);
             if (result == null) {
@@ -89,6 +92,7 @@ public class McpGateway {
 
         } finally {
             UserContextHolder.clear();
+            AibotContextHolder.clear();
         }
     }
 
