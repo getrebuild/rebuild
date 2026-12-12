@@ -210,56 +210,80 @@ const __showRexGuide = function (configured, isAdmin) {
 }
 
 // ~~ MCP 引导（独立弹窗）
-const __showMcpGuide = function (force) {
+const __showMcpGuide = function () {
   if (!rb.currentUser) return
-  if (!force && $storage.get('McpGuideEnd-' + rb.currentUser)) return
+  if ($storage.get('McpGuideEnd-' + rb.currentUser)) return
   if (window.tourStarted) return
   if ($('.modal.show:not(.aibot)')[0]) return
   // 避免在个人设置页自动重置用户正在查看/生成的秘钥
   if (location.pathname.includes('/settings')) return
 
-  const render = function (ak) {
+  const render = function () {
     __injectRexGuideStyle()
 
     let name = rb._aibotName || 'Rex AI 助手'
     let modal
     let copyBtn
+    let mcpCodeEl
+    let accessKey = null
+    let generating = false
     const hide = function () {
       modal && modal.hide()
     }
 
-    const mcpCode = {
-      mcpServers: {
-        rebuild: {
-          url: (rb.homeUrl || location.origin + (rb.baseUrl || '') + '/') + 'gw/mcp/sse',
-          headers: {
-            Authorization: 'Bearer ' + ak,
-          },
-          disabled: false,
-        },
-      },
+    const mcpUrl = (rb.homeUrl || location.origin + (rb.baseUrl || '') + '/') + 'gw/mcp/sse'
+    const buildInstruction = function (ak) {
+      return [
+        '请帮我配置 rebuild MCP 服务，配置信息如下：',
+        '',
+        '【MCP 配置信息】',
+        '- Server 名称：rebuild',
+        '- 传输协议：Streamable HTTP（MCP 2025-03-26）',
+        `- URL：${mcpUrl}`,
+        `- 请求头：Authorization: Bearer ${ak}`,
+        '',
+        '注：以上包含我的个人秘钥，仅用于本次配置，请勿输出到代码仓库或公开日志。若已配置过同名且地址/密钥一致的 MCP，可直接跳过；若新增配置后需重载工具列表，请先提示我重启应用或新开对话。',
+      ].join('\n')
+    }
+    const placeholderInstruction = buildInstruction('<个人密钥>')
+
+    // AK 先占位，点击复制时再获取；同一次弹窗内复用
+    const copyInstruction = function (target) {
+      const doCopy = function (ak) {
+        const text = buildInstruction(ak)
+        // 获取到秘钥后，占位处同步显示
+        $(mcpCodeEl).find('pre').text(text)
+        $clipboard2(target, text)
+        RbHighbar.success($L('接入指令已复制，发送给 AI 客户端即可'))
+      }
+      if (accessKey) return doCopy(accessKey)
+      if (generating) return
+      generating = true
+      $.post('/settings/access-token/generate', (res) => {
+        generating = false
+        if (res.error_code === 0 && res.data && res.data.token) {
+          accessKey = res.data.token
+          doCopy(accessKey)
+        } else {
+          console.warn('[RexGuide] Generate AK failed:', res.error_msg)
+          RbHighbar.error($L('获取个人秘钥失败，请稍后重试'))
+        }
+      })
     }
 
     RbHeroModal.show({
       ref: (c) => (modal = c),
       icon: <i className="mdi mdi-shimmer" />,
       title: `让 ${name} 接入更多 AI 客户端`,
-      subtitle: '复制下方 MCP 配置，粘贴到 WorkBuddy、QoderWork 等客户端即可使用',
+      subtitle: '复制接入指令发给 AI 客户端，自动完成 MCP 配置',
       footer: (
         <React.Fragment>
           <span className="rex-guide-hint">点击右上角头像 - 个人设置 - MCP 接入</span>
           <button type="button" className="rex-guide-btn plain" onClick={hide}>
             知道了
           </button>
-          <button
-            type="button"
-            className="rex-guide-btn"
-            ref={(c) => (copyBtn = c)}
-            onClick={() => {
-              $clipboard2(copyBtn, JSON.stringify(mcpCode, null, 2))
-              RbHighbar.success($L('配置已复制，请粘贴到 AI 客户端使用'))
-            }}>
-            复制配置
+          <button type="button" className="rex-guide-btn" ref={(c) => (copyBtn = c)} onClick={() => copyInstruction(copyBtn)}>
+            复制接入指令
           </button>
         </React.Fragment>
       ),
@@ -268,38 +292,27 @@ const __showMcpGuide = function (force) {
           <div className="rex-guide-steps">
             <div className="rex-guide-step">
               <span className="rex-guide-num">1</span>
-              <span className="rex-guide-st">复制 MCP 代码</span>
-              <span className="rex-guide-sd">点击 [复制配置]</span>
+              <span className="rex-guide-st">复制接入指令</span>
+              <span className="rex-guide-sd">点击 [复制接入指令]</span>
             </div>
             <div className="rex-guide-step">
               <span className="rex-guide-num">2</span>
-              <span className="rex-guide-st">粘贴到 AI 客户端</span>
+              <span className="rex-guide-st">发送给 AI 客户端</span>
               <span className="rex-guide-sd">WorkBuddy、QoderWork</span>
             </div>
           </div>
-          <div className="rex-guide-mcp-code">
-            <CodeViewport code={mcpCode} type="json" />
+          <div className="rex-guide-mcp-code" ref={(c) => (mcpCodeEl = c)}>
+            <CodeViewport code={placeholderInstruction} onCopy={(e) => copyInstruction(e.currentTarget)} />
           </div>
-          <div className="rex-guide-note">个人秘钥等同于你的账号权限，请勿共享</div>
+          <div className="rex-guide-note">接入指令包含你的个人秘钥，请勿分享给他人</div>
         </div>
       ),
     })
 
-    if (!force) $storage.set('McpGuideEnd-' + rb.currentUser, 'yes')
+    // $storage.set('McpGuideEnd-' + rb.currentUser, 'yes')
   }
 
-  if (force) {
-    render('rbk-DEBUG-ONLY-DO-NOT-USE')
-    return
-  }
-
-  $.post('/settings/access-token/generate', (res) => {
-    if (res.error_code === 0 && res.data && res.data.token) {
-      render(res.data.token)
-    } else {
-      console.warn('[RexGuide] Generate AK failed:', res.error_msg)
-    }
-  })
+  render()
 }
 
 window.__RexGuideScene = window.__RexGuideScene || 0
@@ -319,10 +332,7 @@ window.__checkRexGuide = function () {
     let isAdmin = !!rb.isAdminUser
 
     const scene = ~~window.__RexGuideScene
-    if (scene === 4) {
-      __showMcpGuide(true)
-      return
-    } else if (scene === 1) {
+    if (scene === 1) {
       configured = false
       isAdmin = true
     } else if (scene === 2) {

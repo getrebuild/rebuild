@@ -1745,7 +1745,13 @@ class CodeViewport extends React.Component {
     return (
       <div className="code-viewport">
         <pre ref={(c) => (this._$code = c)}>LOADING</pre>
-        <a className="copy" title={$L('复制')} onClick={(e) => $clipboard2(e.currentTarget, $(this._$code).text())}>
+        <a
+          className="copy"
+          title={$L('复制')}
+          onClick={(e) => {
+            if (typeof this.props.onCopy === 'function') this.props.onCopy(e, $(this._$code).text())
+            else $clipboard2(e.currentTarget, $(this._$code).text())
+          }}>
           <i className="icon mdi mdi-content-copy" />
         </a>
       </div>

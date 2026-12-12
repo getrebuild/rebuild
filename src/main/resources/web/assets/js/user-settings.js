@@ -520,18 +520,49 @@ class DlgAccessKey extends RbAlert {
 
 // MCP 接入配置
 const _renderMcpConfig = function () {
-  const code = {
-    mcpServers: {
-      rebuild: {
-        url: window.__PageConfig.mcpServerUrl,
-        headers: {
-          Authorization: 'Bearer <' + $L('个人秘钥') + '>',
-        },
-        disabled: false,
-      },
-    },
+  const mcpUrl = (rb.homeUrl || location.origin + (rb.baseUrl || '') + '/') + 'gw/mcp/sse'
+  const buildInstruction = function (ak) {
+    return [
+      '请帮我配置 rebuild MCP 服务，配置信息如下：',
+      '',
+      '【MCP 配置信息】',
+      '- Server 名称：rebuild',
+      '- 传输协议：Streamable HTTP（MCP 2025-03-26）',
+      `- URL：${mcpUrl}`,
+      `- 请求头：Authorization: Bearer ${ak}`,
+      '',
+      '注：以上包含我的个人秘钥，仅用于本次配置，请勿输出到代码仓库或公开日志。若已配置过同名且地址/密钥一致的 MCP，可直接跳过；若新增配置后需重载工具列表，请先提示我重启应用或新开对话。',
+    ].join('\n')
   }
 
   const $mcp = $('.J_mcpConfig')
-  renderRbcomp(<CodeViewport code={code} type="json" />, $mcp[0])
+  let accessKey = null
+  let generating = false
+
+  // AK 先占位，点击复制时再获取；同一次访问内复用
+  const copyInstruction = function (target) {
+    const doCopy = function (ak) {
+      const text = buildInstruction(ak)
+      // 获取到秘钥后，占位处同步显示
+      $mcp.find('pre').text(text)
+      $clipboard2(target, text)
+      RbHighbar.success($L('接入指令已复制，发送给 AI 客户端即可'))
+    }
+    if (accessKey) return doCopy(accessKey)
+    if (generating) return
+    generating = true
+    $.post('/settings/access-token/generate', (res) => {
+      generating = false
+      if (res.error_code === 0 && res.data && res.data.token) {
+        accessKey = res.data.token
+        _hasAk = true
+        $('.J_ak-generate').text($L('重置'))
+        doCopy(accessKey)
+      } else {
+        RbHighbar.error($L('获取个人秘钥失败，请稍后重试'))
+      }
+    })
+  }
+
+  renderRbcomp(<CodeViewport code={buildInstruction('<个人秘钥>')} onCopy={(e) => copyInstruction(e.currentTarget)} />, $mcp[0])
 }
