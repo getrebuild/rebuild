@@ -59,7 +59,7 @@ public class NavManager extends BaseLayoutManager {
                     new Object[]{"account-box-phone", "通讯录", "BUILTIN", NAV_CONTACT},
                     new Object[]{"mdi-progress-check", "审批中心", "BUILTIN", NAV_APPROVAL},
                     new Object[]{"shape", "项目", "BUILTIN", NAV_PROJECT},
-                    new Object[]{"mdi-view-grid", "微应用", "BUILTIN", NAV_MINAPP},
+                    new Object[]{"mdi-hexagon-multiple", "微应用", "BUILTIN", NAV_MINAPP},
             });
 
     public static final NavManager instance = new NavManager();
