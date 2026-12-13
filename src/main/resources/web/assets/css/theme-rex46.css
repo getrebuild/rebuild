@@ -631,6 +631,48 @@ html:not(.theme-dark2) body .btn-danger:hover {
   border-color: var(--rex-err-strong);
 }
 
+/* 描边按钮：基线 outline 规则特异性低于上式，需在主题内补齐 */
+html:not(.theme-dark2) body .btn-primary.btn-outline {
+  background-color: var(--rex-card);
+  background-image: none;
+  border-color: var(--rex-primary);
+  box-shadow: none;
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .btn-primary.btn-outline:not(:disabled):hover {
+  background-color: var(--rex-primary-weak);
+  border-color: var(--rex-primary-strong);
+  color: var(--rex-primary-strong);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.1);
+}
+
+/* btn-group 拼接边沿用基线 !important 的 #206ff2，需同步为主题主色 */
+html:not(.theme-dark2) body .btn-group .btn-primary.btn-outline:first-child {
+  border-left-color: var(--rex-primary) !important;
+  border-bottom-color: var(--rex-primary) !important;
+}
+
+html:not(.theme-dark2) body .btn-group .btn-primary.btn-outline:last-child,
+html:not(.theme-dark2) body .btn-group .btn-primary.btn-outline.dropdown-toggle {
+  border-right-color: var(--rex-primary) !important;
+  border-bottom-color: var(--rex-primary) !important;
+}
+
+html:not(.theme-dark2) body .btn-danger.btn-outline {
+  background-color: var(--rex-card);
+  background-image: none;
+  border-color: var(--rex-err);
+  color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .btn-danger.btn-outline:not(:disabled):hover {
+  background-color: rgba(240, 68, 56, 0.06);
+  border-color: var(--rex-err-strong);
+  color: var(--rex-err-strong);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.1);
+}
+
 html:not(.theme-dark2) body .btn-success {
   background-color: var(--rex-ok);
   border-color: var(--rex-ok);

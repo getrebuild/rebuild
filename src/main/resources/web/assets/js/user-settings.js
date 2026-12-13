@@ -445,6 +445,11 @@ function _initAccessKey() {
           this.hide()
           _revokeAk()
         },
+        countdown: 5,
+        onRendered: function () {
+          $(this._$cancel).removeClass('btn-secondary').addClass('btn-outline btn-danger').attr('disabled', true)
+          setTimeout(() => $(this._$cancel).attr('disabled', false), 5000)
+        },
       })
     } else {
       RbAlert.create(<strong>{$L('注意!!! 请勿将个人秘钥分享给他人')}</strong>, $L('安全提示'), {
