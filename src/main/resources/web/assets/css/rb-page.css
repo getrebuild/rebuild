@@ -819,6 +819,10 @@ div.dataTables_filter .filter-badge:hover .close {
   .modal.rbalert .modal-dialog {
     margin: 16px;
   }
+
+  .modal.rbalert .modal-dialog.modal-dialog-centered {
+    min-height: calc(100% - 32px);
+  }
 }
 
 .modal-body.iframe {
