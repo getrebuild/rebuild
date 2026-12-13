@@ -60,6 +60,10 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("kb/{knowledgeId}/content")
     public ModelAndView pageKbContent(@PathVariable String knowledgeId, HttpServletResponse response) throws IOException {
+        if (!License.isCommercial()) {
+            return RbvMissingController.errorUnsupported(null);
+        }
+
         ID knowledgeId2 = ID.isId(knowledgeId) ? ID.valueOf(knowledgeId) : null;
         if (knowledgeId2 == null) {
             response.sendError(404);
