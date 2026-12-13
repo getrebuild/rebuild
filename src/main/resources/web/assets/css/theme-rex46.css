@@ -784,7 +784,7 @@ html:not(.theme-dark2) body .input-group-append > .btn-secondary + .btn-secondar
   border-bottom-right-radius: 0 !important;
 }
 
-html:not(.theme-dark2) body .input-group-append > .btn-secondary:last-child {
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-append:last-child > .btn-secondary {
   border-top-right-radius: 9px !important;
   border-bottom-right-radius: 9px !important;
 }

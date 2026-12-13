@@ -39,15 +39,15 @@ const FixMd = {
   RE_INLINE_UL_PLUS: /([\u4e00-\u9fa5)\]\uE001])(\+)[ \t]+(?=\S)/g,
   // 无空格的裸列表标记（如「-甲-乙」），仅处理 - 与 +，不含 *（易与强调混淆）
   RE_BARE_UL_HEAD: /^-(?=[A-Za-z\u4e00-\u9fa5])/,
-  RE_BARE_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】\uE001])(-)(?=[A-Za-z\u4e00-\u9fa5])/g,
+  RE_BARE_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】」\uE001])(-)(?=[A-Za-z\u4e00-\u9fa5])/g,
   RE_BARE_UL_PLUS_HEAD: /^\+(?=[A-Za-z\u4e00-\u9fa5])/,
   RE_BARE_UL_PLUS: /([\u4e00-\u9fa5，。！？；：、）)”』】\uE001])(\+)(?=[A-Za-z\u4e00-\u9fa5])/g,
   RE_BARE_UL_PLUS_WIDE: /([A-Za-z0-9%)\]])(\+)(?=[A-Za-z\u4e00-\u9fa5])/g,
-  RE_BARE_UL_PUNCT: /[，。！？；：、）)”』】\uE001]-[A-Za-z\u4e00-\u9fa5]/,
+  RE_BARE_UL_PUNCT: /[，。！？；：、）)”』】」\uE001]-[A-Za-z\u4e00-\u9fa5]/,
   RE_BARE_UL_PLUS_PUNCT: /[，。！？；：、）)”』】\uE001]\+(?=[A-Za-z\u4e00-\u9fa5])/,
   RE_SPACED_UL: /([\u4e00-\u9fa5，。！？；：、）)”』】\uE001])[ \t]+([-*+]|\d{1,3}\.)[ \t]+(?=[A-Za-z\u4e00-\u9fa5])/g,
   RE_OL_RUN: /(\d{1,3})\.(?=[ \t]*[^\d\s])/g,
-  RE_LIST_TAIL: /^([-*+]\s+.+?)((?:你可以直接告诉我|如需了解更多|如需进一步|如有疑问|欢迎随时)[^]*)$/,
+  RE_LIST_TAIL: /^((?:[-*+]|\d{1,3}\.)\s+.+?)((?:你可以直接告诉我|如需了解更多|如需进一步|如有疑问|欢迎随时|你确认[^，。\n]{0,15}后(?=[，,。]))[^]*)$/,
   RE_URL_UL: /(https?:\/\/[!-~]+?)([-*+])(?=[\u4e00-\u9fa5])/g,
   RE_URL_CJK: /(https?:\/\/[!-~]+?)(?=[\u4e00-\u9fa5])/g,
   RE_LINE_PREFIX: /^[ \t>]/,
@@ -347,7 +347,18 @@ const FixMd = {
   fixHeading(line) {
     const glue = /^(#{1,6})(?!#)(?!\s)([^\n-]{6,30})-([A-Za-z\u4e00-\u9fa5][^\n]*[：:，,][^\n]*)$/.exec(line)
     if (glue) return glue[1] + ' ' + glue[2] + '\n- ' + glue[3]
-    return line.replace(/^(#{1,6})(?!#)(?=[A-Za-z\u4e00-\u9fa5\[\uE000*])/, '$1 ')
+
+    line = line.replace(/^(#{1,6})(?!#)(?=[A-Za-z\u4e00-\u9fa5\[\uE000*])/, '$1 ')
+    const hm = /^(#{1,6})\s+(.+)$/.exec(line)
+    if (!hm) return line
+
+    // 标题内联了「标题-要点：说明-要点：说明」列表时，拆出标题与列表项
+    const parts = hm[2].replace(FixMd.RE_BARE_UL, '$1\n- ').split('\n')
+    if (parts.length >= 3 && parts[0].length <= 20
+      && parts.slice(1).every((s) => s.indexOf('：') >= 0 || s.indexOf(':') >= 0)) {
+      return hm[1] + ' ' + parts.join('\n')
+    }
+    return line
   },
 
   // URL 后紧跟中文时，仅在中文明前不是 URL 字符、且 URL 不以 / 或 - 结尾时拆分，
@@ -394,6 +405,9 @@ const FixMd = {
   fixBareList(line) {
     // 规范标题、有序列表项整行保留，不把其中的连字符当无序列表标记
     if (/^#{1,6}\s/.test(line) || /^\d{1,3}\.[ \t]+/.test(line)) return line
+
+    // 「2.说明」缺少空格不会被识别为有序列表项
+    if (/^\d{1,3}\.(?=[^\s\d])/.test(line)) line = line.replace(/^(\d{1,3})\./, '$1. ')
 
     const plusHead = FixMd.RE_BARE_UL_PLUS_HEAD.test(line)
     const listPlus = /^\+[ \t]/.test(line)
