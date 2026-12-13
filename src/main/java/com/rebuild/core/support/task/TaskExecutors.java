@@ -20,12 +20,14 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.ThreadPoolExecutor;
@@ -60,9 +62,13 @@ public class TaskExecutors extends DistributedJobLock {
             new LinkedBlockingQueue<>());
 
     // 智能体协作：并行执行子智能体，与通用任务池隔离，避免长时间模型调用挤占后台任务
-    private static final ExecutorService DELEGATE_EXEC = new ThreadPoolExecutor(
-            4, 4, 0L, TimeUnit.SECONDS,
-            new LinkedBlockingQueue<>());
+    // 固定线程数 + 有界队列，队列满时直接拒绝，避免无限排队拖垮内存与父请求
+    private static final int DELEGATE_POOL_SIZE = 4;
+    private static final int DELEGATE_QUEUE_SIZE = 64;
+    private static final ThreadPoolExecutor DELEGATE_EXEC = new ThreadPoolExecutor(
+            DELEGATE_POOL_SIZE, DELEGATE_POOL_SIZE, 0L, TimeUnit.SECONDS,
+            new ArrayBlockingQueue<>(DELEGATE_QUEUE_SIZE),
+            new ThreadPoolExecutor.AbortPolicy());
 
     // 延迟执行
     private static final ScheduledExecutorService SCHEDULED41 = Executors.newScheduledThreadPool(MAX_TASKS_NUMBER);
@@ -164,6 +170,13 @@ public class TaskExecutors extends DistributedJobLock {
      * @return
      */
     public static <T> List<Future<T>> submitAll(List<Callable<T>> tasks) {
+        // 先做容量预检，避免部分任务已提交、部分被拒绝后出现结果缺失
+        int free = DELEGATE_EXEC.getMaximumPoolSize() - DELEGATE_EXEC.getActiveCount()
+                + DELEGATE_EXEC.getQueue().remainingCapacity();
+        if (free < tasks.size()) {
+            throw new RejectedExecutionException("Delegate queue is full");
+        }
+
         List<Future<T>> futures = new ArrayList<>(tasks.size());
         for (Callable<T> task : tasks) {
             futures.add(DELEGATE_EXEC.submit(task));
@@ -249,6 +262,11 @@ public class TaskExecutors extends DistributedJobLock {
         t = SCHEDULED41.shutdownNow();
         if (!t.isEmpty()) {
             log.warn("{} scheduled command(s) were interrupted", t.size());
+        }
+
+        t = DELEGATE_EXEC.shutdownNow();
+        if (!t.isEmpty()) {
+            log.warn("{} delegate task(s) were interrupted", t.size());
         }
     }
 
