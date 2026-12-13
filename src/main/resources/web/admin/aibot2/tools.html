@@ -3,7 +3,7 @@
   <head>
     <th:block th:replace="~{/_include/header}" />
     <link rel="stylesheet" type="text/css" th:href="@{/assets/css/aibot2.css}" />
-    <meta name="page-help" content="https://getrebuild.com/features/ai-knowledge" />
+    <meta name="page-help" content="https://www.getrebuild.com/docs/rex-ai/kits" />
     <title>Rex AI [[${bundle.L('工具')}]]</title>
   </head>
   <body>
@@ -18,7 +18,7 @@
       <div class="rb-content">
         <div class="page-head">
           <div class="page-head-title">[[${bundle.L('工具')}]]</div>
-          <div class="page-head-description">[[${bundle.L('让 AI 不只回答问题，还能直接完成业务操作')}]]</div>
+          <div class="page-head-description">[[${bundle.L('让 AI 不只回答问题，还能直接完成业务操作。默认全部开启，只关闭明确不需要的能力')}]]</div>
         </div>
         <div class="main-content container-fluid aibot-tools pt-1">
           <div class="d-flex justify-content-end aibot-page-actions">
@@ -33,7 +33,6 @@
                   <thead>
                     <tr>
                       <th>[[${bundle.L('工具')}]]</th>
-                      <th width="140">[[${bundle.L('类型')}]]</th>
                       <th width="90">[[${bundle.L('启用')}]]</th>
                     </tr>
                   </thead>
@@ -52,6 +51,7 @@
     </div>
     <th:block th:replace="~{/_include/footer}" />
     <script th:src="@{/assets/js/admin/config-comps.js}" type="text/babel"></script>
+    <script th:src="@{/assets/js/admin/aibot2/tool-meta.js}"></script>
     <script th:src="@{/assets/js/admin/aibot2/kits.js}" type="text/babel"></script>
   </body>
 </html>

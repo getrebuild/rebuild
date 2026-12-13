@@ -113,6 +113,9 @@ public class Message implements Serializable {
         JSONObject d;
         if (Message.ROLE_USER.equals(role) && userReqJson != null) {
             d = (JSONObject) JSONUtils.clone(userReqJson);
+            // 计划模式已下线，忽略旧客户端或历史消息中的相关字段
+            d.remove("planMode");
+            d.remove("planConfirmed");
         } else {
             d = toSimpleJSON();
             if (reasoning != null) d.put("reasoning", reasoning);

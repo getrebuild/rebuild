@@ -30,7 +30,9 @@
                       </tr>
                       <tr>
                         <td>[[${bundle.L('服务地址')}]]</td>
-                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}" th:data-form-text="${bundle.L('填写到版本路径（如 `/v1`）为止，不要包含 `/chat/completions`')}">[[${AibotDSUrl ?:bundle.L('未配置')}]]</td>
+                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}" th:data-form-text="${bundle.L('填写到版本路径（如 `/v1`）为止，不要包含 `/chat/completions`')}">
+                          [[${AibotDSUrl ?:bundle.L('未配置')}]]
+                        </td>
                       </tr>
                       <tr>
                         <td>[[${bundle.L('秘钥')}]]</td>
@@ -161,8 +163,8 @@
                 <div class="card-header card-header-divider">[[${bundle.L('MCP 接入')}]]</div>
                 <div class="card-body">
                   <p class="mb-1">[[${bundle.L('通过 MCP 接入，可以在 WorkBuddy、QoderWork 等支持 MCP 协议的 AI 客户端中直接调用 Rex AI 助手。')}]]</p>
-                  <p th:utext="${bundle.L('注意 [个人秘钥](%s) 需替换成自己的，切勿共享。', '/settings/user#secure')}"></p>
-                  <div class="J_mcpConfig" th:data-url="${_McpServerUrl}"></div>
+                  <p class="mb-3">[[${bundle.L('点击右上角头像 - 个人设置，在安全设置中获取你的个人秘钥。')}]]</p>
+                  <div class="J_mcpConfig" th:data-url="${homeUrl + 'gw/mcp/sse'}"></div>
                 </div>
               </div>
             </div>

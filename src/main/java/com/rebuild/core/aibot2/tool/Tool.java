@@ -13,8 +13,6 @@ import com.openai.models.FunctionDefinition;
 import com.openai.models.FunctionParameters;
 import com.openai.models.chat.completions.ChatCompletionFunctionTool;
 import com.openai.models.chat.completions.ChatCompletionTool;
-import com.rebuild.core.Application;
-import com.rebuild.core.support.CommandArgs;
 import org.springframework.util.Assert;
 
 /**
@@ -22,8 +20,6 @@ import org.springframework.util.Assert;
  * @since 2025/4/19
  */
 public interface Tool {
-
-    boolean HIDDEN_SYSTEM = !(Application.devMode() || CommandArgs.getBoolean(CommandArgs._AiBotDangersTool));
 
     /**
      * 定义
@@ -53,15 +49,6 @@ public interface Tool {
                 ChatCompletionFunctionTool.builder()
                         .function(fnDef)
                         .build());
-    }
-
-    /**
-     * 是否为系统工具（仅供AI/内部使用，不对用户展示）
-     *
-     * @return
-     */
-    default boolean isSystem() {
-        return false;
     }
 
     /**

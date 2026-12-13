@@ -55,8 +55,4 @@ public class GetConfigSchema implements Tool {
         return content;
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

@@ -35,8 +35,4 @@ public class SuggestCustom implements Tool {
                 new Object[]{"ok", message});
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

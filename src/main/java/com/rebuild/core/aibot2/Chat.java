@@ -203,7 +203,7 @@ public class Chat implements Serializable {
         Message message = new Message(ROLE_USER, userMessage, null, null, null);
         messages.add(message);
 
-        String systemPrompt = agent.buildSystemPrompt(null, false, false);
+        String systemPrompt = agent.buildSystemPrompt(null);
         String model = agent.visionModel();
         chatLogger().logSession(StringUtils.defaultIfBlank(model, agent.model()), systemPrompt);
         chatLogger().log("USER", userMessage);
@@ -222,9 +222,6 @@ public class Chat implements Serializable {
      * @return
      */
     private ChatCompletionCreateParams.Builder requestParams(String userMessage, ChatRequest chatRequest) {
-        boolean planMode = chatRequest != null && chatRequest.getPlanMode();
-        boolean planConfirmed = chatRequest != null && chatRequest.getPlanConfirmed();
-
         // 本轮提问先入队，历史裁剪窗口据此计算
         if (userMessage != null) messages.add(new Message(ROLE_USER, userMessage, null, null, chatRequest));
 
@@ -237,7 +234,7 @@ public class Chat implements Serializable {
         }
 
         String systemPrompt = agent.buildSystemPrompt(
-                chatRequest == null ? null : chatRequest.getSkill(), planMode, planConfirmed);
+                chatRequest == null ? null : chatRequest.getSkill());
         if (memoryRounds != null) systemPrompt += "\n\n" + SystemPromptBuilder.buildTruncatedHistoryPrompt(memoryRounds);
 
         // logSession 靠日志文件为空判断是否写会话头，必须在 log(USER) 之前调用

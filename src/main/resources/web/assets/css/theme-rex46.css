@@ -92,11 +92,11 @@ html:not(.theme-dark2) body ::selection {
 }
 
 /* 仅着色真链接：无 href 锚点遵循 Bootstrap 的 color: inherit 语义 */
-html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge) {
+html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.list-group-item) {
   color: var(--rex-primary);
 }
 
-html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):hover {
+html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.list-group-item):hover {
   color: var(--rex-primary-strong);
 }
 
@@ -631,6 +631,48 @@ html:not(.theme-dark2) body .btn-danger:hover {
   border-color: var(--rex-err-strong);
 }
 
+/* 描边按钮：基线 outline 规则特异性低于上式，需在主题内补齐 */
+html:not(.theme-dark2) body .btn-primary.btn-outline {
+  background-color: var(--rex-card);
+  background-image: none;
+  border-color: var(--rex-primary);
+  box-shadow: none;
+  color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .btn-primary.btn-outline:not(:disabled):hover {
+  background-color: var(--rex-primary-weak);
+  border-color: var(--rex-primary-strong);
+  color: var(--rex-primary-strong);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.1);
+}
+
+/* btn-group 拼接边沿用基线 !important 的 #206ff2，需同步为主题主色 */
+html:not(.theme-dark2) body .btn-group .btn-primary.btn-outline:first-child {
+  border-left-color: var(--rex-primary) !important;
+  border-bottom-color: var(--rex-primary) !important;
+}
+
+html:not(.theme-dark2) body .btn-group .btn-primary.btn-outline:last-child,
+html:not(.theme-dark2) body .btn-group .btn-primary.btn-outline.dropdown-toggle {
+  border-right-color: var(--rex-primary) !important;
+  border-bottom-color: var(--rex-primary) !important;
+}
+
+html:not(.theme-dark2) body .btn-danger.btn-outline {
+  background-color: var(--rex-card);
+  background-image: none;
+  border-color: var(--rex-err);
+  color: var(--rex-err);
+}
+
+html:not(.theme-dark2) body .btn-danger.btn-outline:not(:disabled):hover {
+  background-color: rgba(240, 68, 56, 0.06);
+  border-color: var(--rex-err-strong);
+  color: var(--rex-err-strong);
+  box-shadow: 0 1px 0 rgba(16, 24, 40, 0.1);
+}
+
 html:not(.theme-dark2) body .btn-success {
   background-color: var(--rex-ok);
   border-color: var(--rex-ok);
@@ -742,7 +784,7 @@ html:not(.theme-dark2) body .input-group-append > .btn-secondary + .btn-secondar
   border-bottom-right-radius: 0 !important;
 }
 
-html:not(.theme-dark2) body .input-group-append > .btn-secondary:last-child {
+html:not(.theme-dark2) body .input-group:not(.input-search) > .input-group-append:last-child > .btn-secondary {
   border-top-right-radius: 9px !important;
   border-bottom-right-radius: 9px !important;
 }
@@ -968,6 +1010,13 @@ html:not(.theme-dark2) body .protable .table tbody tr.active .column-fixed {
 
 html:not(.theme-dark2) body .dataTables_wrapper .rb-datatable-header.header-fixed {
   background-color: transparent;
+}
+
+/* 列表组选中态：底色/描边跟随主题，文字保持白色（基线写死经典蓝，且会被全局链接色覆盖） */
+html:not(.theme-dark2) body .list-group-item.active {
+  background-color: var(--rex-primary);
+  border-color: var(--rex-primary);
+  color: #fff;
 }
 
 /* 合并记录表内的链接悬停 */

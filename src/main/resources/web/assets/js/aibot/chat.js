@@ -68,7 +68,6 @@ class Chat extends React.Component {
     this.state = {
       ...props,
       messages: [],
-      confirmAction: null,
       agents: null,
       agentId: null,
       defaultDisabled: false,
@@ -82,14 +81,7 @@ class Chat extends React.Component {
     return (
       <RF>
         <div className={`chat ${this.props.standalone ? 'chat-standalone' : ''}`} ref={(c) => (this._$chat = c)}>
-          <ChatMessages
-            _Chat={this}
-            agents={this.state.agents}
-            agentId={this.state.agentId}
-            agentIcon={this.currentAgentIcon()}
-            confirmAction={this.state.confirmAction}
-            ref={(c) => (this._ChatMessages = c)}
-          />
+          <ChatMessages _Chat={this} agents={this.state.agents} agentId={this.state.agentId} agentIcon={this.currentAgentIcon()} ref={(c) => (this._ChatMessages = c)} />
           <ChatInput _Chat={this} ref={(c) => (this._ChatInput = c)} />
         </div>
         <ChatSidebar _Chat={this} ref={(c) => (this._ChatSidebar = c)} />
@@ -131,7 +123,7 @@ class Chat extends React.Component {
     return this.state.agentId ? null : agents[0]
   }
 
-  // 当前智能体的功能开关（allowUpload/allowSkill/allowNewChat），未配置时视为不允许
+  // 当前智能体的功能开关（allowUpload/allowSkill），未配置时视为不允许
   agentFeature(feat) {
     const current = this.getCurrentAgent()
     if (!current) return true
@@ -154,7 +146,6 @@ class Chat extends React.Component {
 
   // 切换智能体即开新会话，沿用上次选择的 agent
   switchAgent(agentId) {
-    if (!this.agentFeature('allowNewChat')) return
     if (this._ChatInput && this._ChatInput.state.postState !== 0) return
     agentId = agentId || null
     if (agentId === (this.state.agentId || null)) return
@@ -183,7 +174,7 @@ class Chat extends React.Component {
       __streamController = null
     }
 
-    this.setState({ chatid: chatid || null, confirmAction: null, agentId: agentId || null, viewAsAdmin: null, defaultDisabled: false })
+    this.setState({ chatid: chatid || null, agentId: agentId || null, viewAsAdmin: null, defaultDisabled: false })
     if (!keepView) this._ChatMessages.setMessages([], true, null)
     // 新会话标题回到默认智能体名称（默认智能体禁用时同样使用）
     if (!chatid && !keepView && typeof this.props.onAgentChanged === 'function') this.props.onAgentChanged(null)
@@ -242,21 +233,6 @@ class Chat extends React.Component {
 
         this._ChatMessages.setMessages(messages, true, d.suggestQuestions || null)
         this._ChatMessages.scrollToBottom(true)
-
-        // 最后一条用户消息带 planMode 且未确认执行时，恢复 planMode 状态
-        const lastUserMsg = messages.filter((m) => m.role === 'user').pop()
-        if (lastUserMsg && lastUserMsg.planMode && !lastUserMsg.planConfirmed) {
-          this._ChatInput.setState({ planMode: true })
-        }
-        // 最后一条用户消息带 planMode 且 AI 已回复完成，且回复中包含 PLAN_READY 标记
-        if (messages.length >= 2) {
-          const last = messages[messages.length - 1]
-          const prev = messages[messages.length - 2]
-          if (prev.role === 'user' && prev.planMode && (last.role === 'assistant' || last.role === 'ai') && !last.pending) {
-            const content = last.content || ''
-            if (content.includes('<!-- PLAN_READY -->')) this._ChatInput._showPlanConfirm()
-          }
-        }
 
         if (_preset) {
           this._ChatInput.applyPreset(_preset)
@@ -375,20 +351,12 @@ class Chat extends React.Component {
     this._pendingChatid = null
     this._pendingTicks = 0
   }
-
-  showConfirm(action) {
-    this.setState({ confirmAction: action })
-  }
-
-  hideConfirm() {
-    this.setState({ confirmAction: null })
-  }
 }
 
 class ChatInput extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { postState: 0, attach: [], activeSkill: null, planMode: false, planConfirmed: false }
+    this.state = { postState: 0, attach: [], activeSkill: null }
   }
 
   render() {
@@ -551,27 +519,15 @@ class ChatInput extends React.Component {
 
     const content = this.state.content.trim()
 
-    // /new /ref /plan
-    const m = content.match(/^\/(new|ref|plan)(?:\s+([\s\S]*))?$/)
+    // /new /ref
+    const m = content.match(/^\/(new|ref)(?:\s+([\s\S]*))?$/)
     const cmd = m ? m[1] : null
     const remaining = m ? m[2] || '' : content
 
     // eslint-disable-next-line no-undef
     if (cmd) $showFireworks(_Chat._$chat)
 
-    let planMode = this.state.planMode
     let attach = this.state.attach
-
-    if (cmd === 'plan' && !remaining) {
-      this.setState({ planMode: !planMode })
-      _Chat.hideConfirm()
-      this.reset()
-      return
-    }
-    if (cmd === 'plan') {
-      planMode = true
-      this.setState({ planMode: true })
-    }
 
     const refChatid = cmd === 'ref' ? _Chat.state.chatid : null
     if (refChatid) attach = [...attach, { refChat: refChatid, id: $random('attach-', true) }]
@@ -590,17 +546,13 @@ class ChatInput extends React.Component {
       content: remaining,
       attach: this.state.attach,
       skill: _Chat.agentFeature('allowSkill') ? this.state.activeSkill : null,
-      planMode,
-      planConfirmed: this.state.planConfirmed || false,
       sendTime: Date.now(),
     }
 
-    const onDone = (aiContent) => {
+    const onDone = () => {
       this.setState({ postState: 0 })
-      if (planMode && (aiContent || '').includes('<!-- PLAN_READY -->')) this._showPlanConfirm()
     }
 
-    _Chat && _Chat.hideConfirm()
     _Chat && (_Chat.props.sendMode === 'post' ? _Chat.send(data, onDone) : _Chat.sendStream(data, onDone))
 
     this.reset()
@@ -636,7 +588,7 @@ class ChatInput extends React.Component {
 
   reset(autoFocus) {
     if (this._$editable) this._$editable.innerHTML = ''
-    this.setState({ content: '', attach: [], postState: 0, activeSkill: null, planConfirmed: false }, () => {
+    this.setState({ content: '', attach: [], postState: 0, activeSkill: null }, () => {
       if (autoFocus) this.focus()
     })
   }
@@ -649,21 +601,6 @@ class ChatInput extends React.Component {
     if (value === undefined) return this._$editable ? this._$editable.innerText : this.state.content || ''
     if (this._$editable) this._$editable.innerText = value
     this.setState({ content: value })
-  }
-
-  _showPlanConfirm() {
-    const _Chat = this.props._Chat
-    _Chat.showConfirm({
-      message: $L('方案已生成，是否确认执行？'),
-      cancelText: $L('修改需求'),
-      onConfirm: () => {
-        _Chat.hideConfirm()
-        this.setState({ planMode: false, planConfirmed: true }, () => {
-          if (this._$editable) this._$editable.innerText = $L('确认执行上述方案')
-          this.setState({ content: $L('确认执行上述方案') }, () => this.hanldeSend())
-        })
-      },
-    })
   }
 
   applyPreset(preset) {
@@ -757,7 +694,7 @@ class ChatWelcome extends React.Component {
           <img src={`${rb.baseUrl}/assets/img/rex-logo-outline-512x512.png`} alt="AI" />
         </div>
         {!$empty(this.props.welcome) && <p className="welcome-line">{this.props.welcome}</p>}
-        {agents.length > 1 && this.props.allowNewChat && (
+        {agents.length > 1 && (
           <ul className="nav nav-tabs nav-tabs-segment welcome-agents">
             {agents.map((a) => {
               const active = (a.id || null) === agentId
@@ -823,15 +760,12 @@ class ChatMessages extends React.Component {
             suggestions={this.state.suggestQuestions || []}
             agents={this.props.agents}
             agentId={this.props.agentId}
-            allowNewChat={this.props._Chat.agentFeature('allowNewChat')}
             onSuggest={(q) => this._handleSuggestClick(q)}
             onSwitchAgent={(agentId) => this.props._Chat.switchAgent && this.props._Chat.switchAgent(agentId)}
           />
         )}
         {messages.map((item, idx) => {
-          const isLast = idx === messages.length - 1
-          const isAi = item.role === 'assistant' || item.role === 'ai'
-          return <ChatMessage {...item} key={idx} _ChatMessages={this} agentIcon={this.props.agentIcon} confirmAction={isLast && isAi ? this.props.confirmAction : null} />
+          return <ChatMessage {...item} key={idx} _ChatMessages={this} agentIcon={this.props.agentIcon} />
         })}
       </RbScroller>
     )
@@ -881,12 +815,6 @@ class ChatMessages extends React.Component {
     this.setState(state, () => {
       this.scrollToBottom(forceScroll)
     })
-  }
-
-  componentDidUpdate(prevProps) {
-    if (this.props.confirmAction !== prevProps.confirmAction) {
-      this.scrollToBottom(true)
-    }
   }
 
   componentDidMount() {
@@ -1264,26 +1192,6 @@ class ChatMessage extends React.Component {
                 <i className="mdi mdi-alert-circle-outline fs-14 down-1 mr-1" />
                 {this.state.error}
               </span>
-            </div>
-          )}
-          {this.props.confirmAction && (
-            <div className="card">
-              <div className="card-body">
-                <p className="text-bold mb-2">{this.props.confirmAction.message}</p>
-                <div className="d-flex align-items-center">
-                  <button type="button" className="btn btn-sm btn-primary" onClick={() => this.props.confirmAction.onConfirm()}>
-                    {this.props.confirmAction.confirmText || $L('确认')}
-                  </button>
-                  <a
-                    className="btn btn-sm btn-link ml-2"
-                    onClick={() => {
-                      const _Chat = this.props._ChatMessages.props._Chat
-                      _Chat.hideConfirm()
-                    }}>
-                    {this.props.confirmAction.cancelText || $L('取消')}
-                  </a>
-                </div>
-              </div>
             </div>
           )}
         </div>
@@ -1749,18 +1657,16 @@ class ChatSidebar extends React.Component {
     return (
       <div className={`chat-sidebar ${this.state.show && 'show'}`} ref={(c) => (this._$el = c)}>
         <div className="chat-new">
-          {this.props._Chat.agentFeature('allowNewChat') && (
-            <a
-              className="btn"
-              onClick={() => {
-                this.props._Chat.initChat()
-                this.setState({ current: null })
-                if (!this.props._Chat.props.standalone || window.innerWidth < 900) this.toggleShow(false)
-              }}>
-              <i className="mdi mdi-chat-plus-outline mr-1 icon" />
-              {$L('新会话')}
-            </a>
-          )}
+          <a
+            className="btn"
+            onClick={() => {
+              this.props._Chat.initChat()
+              this.setState({ current: null })
+              if (!this.props._Chat.props.standalone || window.innerWidth < 900) this.toggleShow(false)
+            }}>
+            <i className="mdi mdi-chat-plus-outline mr-1 icon" />
+            {$L('新会话')}
+          </a>
         </div>
         <RbScroller className="chat-list auto-scroller" ref={(c) => (this._Scroller = c)}>
           {this._renderGroupedList()}

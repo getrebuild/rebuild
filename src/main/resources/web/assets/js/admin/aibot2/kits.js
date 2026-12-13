@@ -173,9 +173,7 @@ class KbList extends React.Component {
     const kw = (keyword || '').toLowerCase()
     const items = data.filter((item) => {
       if (!kw) return true
-      return [item.name, item.description, _kbCatOf(item)].some(
-        (v) => v && String(v).toLowerCase().includes(kw),
-      )
+      return [item.name, item.description, _kbCatOf(item)].some((v) => v && String(v).toLowerCase().includes(kw))
     })
 
     if (items.length === 0) {
@@ -234,7 +232,14 @@ class KbList extends React.Component {
     } else if (item.wikiStatus === 'FAILED') {
       pages = <span className="badge badge-danger">{$L('索引失败')}</span>
     } else if (item.wikiStatus === 'READY') {
-      pages = item.pageCount || 0
+      pages =
+        item.pageCount > 0 ? (
+          <a href={`${rb.baseUrl}/admin/aibot2/kb/${item.id}/content`} title={$L('查看内容')}>
+            {item.pageCount}
+          </a>
+        ) : (
+          0
+        )
     } else {
       pages = <span className="badge badge-secondary">{$L('未索引')}</span>
     }
@@ -503,42 +508,47 @@ class SkillList extends React.Component {
   }
 
   render() {
-    return this.props.data.map((item) => {
-      const cfg = item.config || {}
-      return (
-        <tr key={item.id}>
-          <td>
-            <div className="kit-cell">
-              <KitIconSkill />
-              <div className="kit-text">
-                <div className="kit-name">{item.name}</div>
-                <div className="kit-sub text-muted" title={cfg.description || null}>
-                  {cfg.description || $L('暂无描述')}
-                </div>
+    return (this.props.data || []).map((item) => this._renderRow(item))
+  }
+
+  _renderRow(item) {
+    const cfg = item.config || {}
+    return (
+      <tr key={item.id}>
+        <td>
+          <div className="kit-cell">
+            <KitIconSkill />
+            <div className="kit-text">
+              <div className="kit-name">
+                {item.name}
+                {isAdminSkill(cfg.description) && <span className="badge badge-warning ml-1">{$L('限管理员')}</span>}
+              </div>
+              <div className="kit-sub text-muted" title={cfg.description || null}>
+                {cfg.description || $L('暂无描述')}
               </div>
             </div>
-          </td>
-          <td className="text-muted">
-            {cfg.prompt ? (
-              <span className="kit-prompt" title={cfg.prompt}>
-                {cfg.prompt}
-              </span>
-            ) : (
-              <NoValue />
-            )}
-          </td>
-          <td className="actions kit-actions">
-            {ShowEnable(item.isDisabled, item.id)}
-            <a title={$L('编辑')} className="icon" onClick={() => _editSkill(item)}>
-              <i className="zmdi zmdi-edit" />
-            </a>
-            <a title={$L('删除')} className="icon danger-hover" onClick={() => _deleteSkill(item)}>
-              <i className="zmdi zmdi-delete" />
-            </a>
-          </td>
-        </tr>
-      )
-    })
+          </div>
+        </td>
+        <td className="text-muted">
+          {cfg.prompt ? (
+            <span className="kit-prompt" title={cfg.prompt}>
+              {cfg.prompt}
+            </span>
+          ) : (
+            <NoValue />
+          )}
+        </td>
+        <td className="actions kit-actions">
+          {ShowEnable(item.isDisabled, item.id)}
+          <a title={$L('编辑')} className="icon" onClick={() => _editSkill(item)}>
+            <i className="zmdi zmdi-edit" />
+          </a>
+          <a title={$L('删除')} className="icon danger-hover" onClick={() => _deleteSkill(item)}>
+            <i className="zmdi zmdi-delete" />
+          </a>
+        </td>
+      </tr>
+    )
   }
 }
 
@@ -787,8 +797,16 @@ class DlgSkillEdit extends RbModalHandler {
 
 // ~~ Tools
 
+// 工具/技能分组与隐藏项（与智能体选择器共用，定义见 tool-meta.js）
+const { TOOL_GROUPS, TOOL_HIDES, toolGroupOf, isAdminSkill } = window
+
 let _toolsData = []
 class ToolList extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { collapsed: {} }
+  }
+
   static load() {
     const $body = $('#toolsList').closest('.aibot-tools-body')
     $.get('/admin/integration/aibot/tool-list', (res) => {
@@ -801,60 +819,94 @@ class ToolList extends React.Component {
   }
 
   render() {
-    return this.props.data.map((item) => {
-      let desc = item.userDescription || item.description || ''
-      const sysTool = desc.includes('[系统工具]')
-      const commercialTool = desc.includes('[商业工具]')
-      desc = desc.replace(/\s*\[(系统工具|商业工具)]/g, '').trim()
+    const data = (this.props.data || []).filter((item) => !TOOL_HIDES.includes(item.name))
+    const grouped = {}
+    data.forEach((item) => {
+      const key = toolGroupOf(item.name)
+      if (!grouped[key]) grouped[key] = []
+      grouped[key].push(item)
+    })
 
-      const _saveFn = (checked, e) => {
-        if (rb.commercial < 1) {
-          RbAlertFree43.create()
-          return
-        }
+    const rows = []
+    TOOL_GROUPS.forEach((group) => {
+      const items = grouped[group.key] || []
+      if (!items.length) return
 
-        if (checked) {
-          this._saveToolsDisabled(item.name, checked)
-          return
-        }
+      // 分组样式与知识库分类保持一致
+      const open = !this.state.collapsed[group.key]
+      rows.push(
+        <tr key={`group-${group.key}`} className="group-title" onClick={() => this._toggleGroup(group.key)}>
+          <td colSpan="2">
+            <span className={`kb-group-title${open ? '' : ' collapsed'}`}>
+              <i className="zmdi zmdi-chevron-down" />
+              <span className="kb-group-name">{$L(group.title)}</span>
+              <span className="kb-group-count">({items.length})</span>
+            </span>
+          </td>
+        </tr>,
+      )
+      if (open) items.forEach((item) => rows.push(this._renderTool(item)))
+    })
 
-        const input = e ? e.target : null
-        const doSave = () => this._saveToolsDisabled(item.name, false)
-        let confirmed = false
-        RbAlert.create($L('关闭后 Rex AI 将失去此能力。确定关闭吗？'), {
-          onConfirm: function () {
-            confirmed = true
-            this.hide()
-            doSave()
-          },
-          onHide: () => {
-            if (!confirmed && input) input.checked = true
-          },
-        })
+    return rows
+  }
+
+  _toggleGroup(key) {
+    const collapsed = { ...this.state.collapsed }
+    collapsed[key] = !collapsed[key]
+    this.setState({ collapsed: collapsed })
+  }
+
+  _renderTool(item) {
+    let desc = item.userDescription || item.description || ''
+    const commercialTool = desc.includes('[商业工具]')
+    desc = desc.replace(/\s*\[商业工具]/, '').trim()
+
+    const _saveFn = (checked, e) => {
+      if (rb.commercial < 1) {
+        RbAlertFree43.create()
+        return
       }
 
-      return (
-        <tr key={item.name}>
-          <td>
-            <div className="kit-cell">
-              <KitIconTool />
-              <div className="kit-text">
-                <div className="kit-name">{item.name}</div>
-                <div className="kit-sub text-muted" title={desc || null}>
-                  {desc || $L('暂无说明')}
-                </div>
+      if (checked) {
+        this._saveToolsDisabled(item.name, true)
+        return
+      }
+
+      const input = e ? e.target : null
+      const doSave = () => this._saveToolsDisabled(item.name, false)
+      let confirmed = false
+      RbAlert.create($L('关闭后 Rex AI 将失去此能力。确定关闭吗？'), {
+        onConfirm: function () {
+          confirmed = true
+          this.hide()
+          doSave()
+        },
+        onHide: () => {
+          if (!confirmed && input) input.checked = true
+        },
+      })
+    }
+
+    return (
+      <tr key={item.name}>
+        <td>
+          <div className="kit-cell">
+            <KitIconTool />
+            <div className="kit-text">
+              <div className="kit-name">
+                {item.name}
+                {commercialTool && <span className="badge badge-info ml-1">商业工具</span>}
+              </div>
+              <div className="kit-sub text-muted" title={desc || null}>
+                {desc}
               </div>
             </div>
-          </td>
-          <td>
-            {sysTool && <span className="badge badge-secondary">{$L('系统')}</span>}
-            {commercialTool && <span className="badge badge-info ml-1">{$L('商业')}</span>}
-            {!sysTool && !commercialTool && <NoValue />}
-          </td>
-          <td>{sysTool ? <span className="badge badge-secondary">{$L('内置')}</span> : ShowEnable(item.disabled, item.name, _saveFn)}</td>
-        </tr>
-      )
-    })
+          </div>
+        </td>
+        <td>{ShowEnable(item.disabled, item.name, _saveFn)}</td>
+      </tr>
+    )
   }
 
   _saveToolsDisabled(name, checked) {

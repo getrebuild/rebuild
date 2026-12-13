@@ -47,6 +47,8 @@ import static com.rebuild.core.aibot2.tool.ToolHelper.compactJson;
 @Slf4j
 public class ToolDefs {
 
+    public static final String TOOL_DELEGATE_AGENTS = "DelegateAgents";
+
     private static final Map<String, JSONObject> TOOL_JSON_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Tool> TOOL_MAP = new LinkedHashMap<>();
 
@@ -66,6 +68,7 @@ public class ToolDefs {
         register(new CreateFeed());
         register(new CreateProjectTask());
         register(new ExportReport());
+        register(new WriteFile());
         register(new ApproveRecord());
         register(new SearchKnowledge());
         register(new ReadWikiPage());
@@ -90,6 +93,7 @@ public class ToolDefs {
         register(new BuildDeleteEntity());
         register(new BuildDeleteField());
         register(new BuildMinAppPage());
+        register(new DelegateAgents());
     }
 
     /**
@@ -124,13 +128,19 @@ public class ToolDefs {
                 && UserHelper.isAdmin(UserContextHolder.getUser());
 
         Set<String> agentTools = agent != null ? agent.getTools() : null;
+        // 协作工具不进入智能体普通工具白名单，配置了协作智能体且处于主智能体层级时自动提供
+        boolean canDelegate = agent != null && agent.hasSubAgents()
+                && AibotContextHolder.getDelegateDepth() == 0;
 
         // 禁用工具仍发送给模型，调用时由 execute 拦截并返回禁用说明，
         // 使模型能向用户解释功能未开放（与 RbvTool 商业版提示同模式）
         return TOOL_MAP.entrySet().stream()
                 .filter(e -> isAdmin || !(e.getValue() instanceof AdminGuard))
                 .filter(e -> !anonymous || !(e.getValue() instanceof PersonalGuard))
-                .filter(e -> agentTools == null || agentTools.contains(e.getKey()))
+                .filter(e -> {
+                    if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) return canDelegate;
+                    return agentTools == null || agentTools.contains(e.getKey());
+                })
                 .map(e -> e.getValue().def())
                 .collect(Collectors.toList());
     }
@@ -175,17 +185,14 @@ public class ToolDefs {
      * 列出工具定义
      *
      * @param includeDisabled
-     * @param includeSystem
      * @param includeSchema
      * @return
      */
-    public static List<JSONObject> listTools(boolean includeDisabled, boolean includeSystem, boolean includeSchema) {
+    public static List<JSONObject> listTools(boolean includeDisabled, boolean includeSchema) {
         Set<String> disabled = getDisabledTools();
         List<JSONObject> tools = new ArrayList<>();
         for (String toolName : TOOL_MAP.keySet()) {
-            Tool toolImpl = TOOL_MAP.get(toolName);
             if (disabled.contains(toolName) && !includeDisabled) continue;
-            if (toolImpl.isSystem() && !includeSystem) continue;
 
             JSONObject toolJson = getToolJson(toolName);
             if (toolJson == null) continue;
@@ -264,7 +271,7 @@ public class ToolDefs {
         String desc = json.getString("userDescription");
         if (StringUtils.isBlank(desc)) return null;
         return StringUtils.substringBefore(desc, "。")
-                .replaceAll("\\s*\\[(系统工具|商业工具)]", "").trim();
+                .replaceAll("\\s*\\[商业工具]", "").trim();
     }
 
     /**
@@ -292,7 +299,7 @@ public class ToolDefs {
 
     /**
      * 当前请求可用的用户工具名称。用于生成能力介绍：
-     * 过滤系统工具、未授权工具（全局禁用或智能体白名单外），以及当前身份不可用的管理/个人工具。
+     * 过滤未授权工具（全局禁用或智能体白名单外），以及当前身份不可用的管理/个人工具。
      *
      * @param agentTools
      * @return
@@ -303,11 +310,20 @@ public class ToolDefs {
                 && UserContextHolder.getUser(true) != null
                 && UserHelper.isAdmin(UserContextHolder.getUser());
 
+        // 协作工具由系统在主智能体层级自动提供，不受智能体工具白名单约束，
+        // 此处与 tools() 保持一致，避免能力清单漏报使模型误以为该能力不可用
+        AibotAgent agent = AibotContextHolder.getAgent();
+        boolean canDelegate = agent != null && agent.hasSubAgents()
+                && AibotContextHolder.getDelegateDepth() == 0;
+
         Set<String> names = new LinkedHashSet<>();
         for (Map.Entry<String, Tool> e : TOOL_MAP.entrySet()) {
             Tool tool = e.getValue();
-            if (tool.isSystem()) continue;
-            if (isToolDisabled(e.getKey(), agentTools)) continue;
+            if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) {
+                if (!canDelegate) continue;
+            } else {
+                if (isToolDisabled(e.getKey(), agentTools)) continue;
+            }
             if (!isAdmin && tool instanceof AdminGuard) continue;
             if (anonymous && tool instanceof PersonalGuard) continue;
             names.add(e.getKey());
@@ -355,7 +371,18 @@ public class ToolDefs {
                 throw new KnownToolException("Tool not found: " + toolName);
             }
 
-            if (isToolDisabled(toolName, currentAgentTools())) {
+            if (TOOL_DELEGATE_AGENTS.equals(toolName)) {
+                AibotAgent agent = AibotContextHolder.getAgent();
+                if (agent == null || !agent.hasSubAgents() || AibotContextHolder.getDelegateDepth() > 0) {
+                    log.warn("Delegate agents not allowed : {}", toolName);
+                    throw new KnownToolException("当前会话不支持智能体协作");
+                }
+                if (getDisabledTools().contains(toolName)) {
+                    log.warn("Tool disabled : {}", toolName);
+                    throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
+                            + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
+                }
+            } else if (isToolDisabled(toolName, currentAgentTools())) {
                 log.warn("Tool disabled : {}", toolName);
                 throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
                         + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");

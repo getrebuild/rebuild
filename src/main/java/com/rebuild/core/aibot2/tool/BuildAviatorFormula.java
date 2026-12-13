@@ -14,9 +14,4 @@ import com.rebuild.core.privileges.AdminGuard;
  * @since 2026/10/18
  */
 public class BuildAviatorFormula extends RbvTool implements AdminGuard {
-
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

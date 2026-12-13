@@ -74,6 +74,16 @@ public class StreamEcho {
     }
 
     /**
+     * 只查询中断状态，不消费标记（供协作子任务检查父会话是否已停止）
+     *
+     * @param chatid
+     * @return
+     */
+    public static boolean peekInterrupt(ID chatid) {
+        return INTERRUPTED_CHATS.contains(chatid);
+    }
+
+    /**
      * @param chatid
      * @return
      */
