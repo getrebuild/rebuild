@@ -7,7 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 /* global InitModels */
 
 class Onboarding extends React.Component {
-  state = { busy: false, mode: 'modules', count: 0 }
+  state = { busy: false, mode: 'ai', count: 0 }
 
   render() {
     return (
@@ -31,13 +31,12 @@ class Onboarding extends React.Component {
 
   _submitText() {
     if (this.state.busy) return $L('导入中…')
-    return this.state.mode === 'package' ? $L('导入资源包') : $L('导入所选模块')
+    return $L('导入资源包')
   }
 
   _summary() {
     if (this.state.mode === 'ai') return $L('接入模型后就能用')
-    if (this.state.mode === 'package') return this.state.count > 0 ? $L('已选择应用资源包') : $L('请选择应用资源包')
-    return $L('已选 %s 个', this.state.count)
+    return this.state.count > 0 ? $L('已选择应用资源包') : $L('请选择应用资源包')
   }
 
   _sync = () => {
@@ -45,20 +44,15 @@ class Onboarding extends React.Component {
     if (!models) return
 
     const mode = models.getMode()
-    const count = mode === 'package' ? (models.getPackage() ? 1 : 0) : mode === 'modules' ? models.getSelected().length : 0
+    const count = mode === 'package' && models.getPackage() ? 1 : 0
     this.setState({ mode, count })
   }
 
   _submit = () => {
     const models = this._$models
-    if (!models || this.state.busy) return
+    if (!models || this.state.busy || models.getMode() !== 'package') return
 
-    if (models.getMode() === 'package') {
-      this._post('/onboarding/restore-package', JSON.stringify({ package: models.getPackage() }), $L('导入成功，即将进入系统'), 1500)
-      return
-    }
-
-    this._post(`/onboarding/imports?key=${$encode(models.getSelected().join(','))}`, null, $L('导入成功，即将进入系统'), 1500)
+    this._post('/onboarding/restore-package', JSON.stringify({ package: models.getPackage() }), $L('导入成功，即将进入系统'), 1500)
   }
 
   _post(url, data, okText, delay) {

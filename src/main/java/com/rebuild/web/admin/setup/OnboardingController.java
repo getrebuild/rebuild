@@ -11,6 +11,7 @@ import cn.devezhao.commons.web.ServletUtils;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.api.RespBody;
 import com.rebuild.core.DefinedException;
+import com.rebuild.core.metadata.MetadataSorter;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.support.setup.RbSystemPackageRestorer;
 import com.rebuild.utils.CommonsUtils;
@@ -40,7 +41,9 @@ public class OnboardingController extends BaseController {
     @GetMapping
     public ModelAndView page(HttpServletRequest request) {
         if (!isAdminUser(request)) throw new DefinedException("NOT ALLOWED");
-        return createModelAndView("/admin/setup/onboarding");
+        ModelAndView mv = createModelAndView("/admin/setup/onboarding");
+        mv.getModel().put("hasEntities", MetadataSorter.sortEntities(null, false, false).length > 0);
+        return mv;
     }
 
     @PostMapping("imports")

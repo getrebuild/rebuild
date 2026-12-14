@@ -9,7 +9,7 @@
       }
       body.rb-onboarding {
         min-width: 992px;
-        background: #fff;
+        background: #fff !important;
       }
       .onboarding {
         display: flex;
@@ -92,9 +92,6 @@
       .onboarding-content .init-models form > div {
         padding-bottom: 5px;
       }
-      .onboarding-content .install-guide {
-        padding: 0 0 16px;
-      }
       .onboarding-content .install-guide h5 {
         font-size: 15px;
         font-weight: 600;
@@ -164,6 +161,11 @@
         <th:block th:replace="~{/_include/spinner}" />
       </div>
     </div>
+    <script>
+      window.__PageConfig = {
+        hasEntities: '[[${hasEntities}]]' === 'true',
+      }
+    </script>
     <th:block th:replace="~{/_include/footer}" />
     <script th:src="@{/assets/js/admin/init-models.js}" type="text/babel"></script>
     <script th:src="@{/assets/js/admin/onboarding.js}" type="text/babel"></script>

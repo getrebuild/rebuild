@@ -499,12 +499,16 @@ body:has(.aibot.modal.show) {
 
 .aibot.aibot-dock .modal-dialog {
   position: fixed !important;
-  top: 60px !important;
+  top: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
   left: auto !important;
   height: auto;
   box-shadow: -0.5rem 0 2rem rgba(0, 0, 0, 0.175) !important;
+}
+
+body:has(.rb-top-header) .aibot.aibot-dock .modal-dialog {
+  top: 60px !important;
 }
 
 .aibot .modal-content {

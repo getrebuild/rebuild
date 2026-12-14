@@ -80,7 +80,8 @@ public class AgentDefs {
                 .setMonthlyTokenLimit(conf.getLong("monthlyTokenLimit"))
                 .setAllowNewChat(Boolean.TRUE.equals(conf.getBoolean("allowNewChat")))
                 .setAllowUpload(Boolean.TRUE.equals(conf.getBoolean("allowUpload")))
-                .setAllowSkill(Boolean.TRUE.equals(conf.getBoolean("allowSkill")));
+                .setAllowSkill(Boolean.TRUE.equals(conf.getBoolean("allowSkill")))
+                .setHideReasoning(Boolean.TRUE.equals(conf.getBoolean("hideReasoning")));
         applyModelConfig(agent, conf);
         return agent;
     }

@@ -313,6 +313,7 @@ public class ChatStreamExecutor {
     private void echoReasoning(String reasoningDelta) {
         fullReasoning.append(reasoningDelta);
 
+        if (chat.getAgent() != null && chat.getAgent().isHideReasoning()) return;
         if (reasoningEchoStopped || clientGone) return;
         if (fullReasoning.length() > MAX_REASONING_ECHO_CHARS) {
             reasoningEchoStopped = true;
