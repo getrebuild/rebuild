@@ -131,19 +131,7 @@ alter table `smsend_log`
   add column `FROM_SOURCE` char(20) comment '触发源 ID';
 
 -- #68 (v4.3)
--- ************ Entity [DataSyncerConfig] DDL ************
-create table if not exists `data_syncer_config` (
-  `CONFIG_ID`          char(20) not null,
-  `BELONG_ENTITY`      varchar(100) not null comment '所属实体',
-  `NAME`               varchar(100) not null comment '名称',
-  `CONFIG`             text(65535) comment '同步配置',
-  `IS_DISABLED`        char(1) default 'F' comment '是否禁用',
-  `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
-  `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
-  `MODIFIED_BY`        char(20) not null comment '修改人',
-  `CREATED_BY`         char(20) not null comment '创建人',
-  primary key  (`CONFIG_ID`)
-)Engine=InnoDB;
+-- Entity DataSyncerConfig 已于 v4.6 移除（保留版本号占位）
 
 -- #67 (v4.2)
 alter table `user`
