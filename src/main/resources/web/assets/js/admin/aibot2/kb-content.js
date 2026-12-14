@@ -9,6 +9,10 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 const _kbTitleToId = {}
 
+const _kbListUrl = (location.pathname.indexOf('/admin/integration/aibot-kb') !== -1
+  ? `${rb.baseUrl}/admin/integration/aibot-kb`
+  : `${rb.baseUrl}/admin/aibot2/kb`)
+
 const _kbEscAttr = function (s) {
   return String(s || '')
     .replace(/&/g, '&amp;')
@@ -163,7 +167,7 @@ class KbContent extends React.Component {
       return (
         <div className="text-center text-muted py-5">
           <p>{$L('暂无可查看的内容，请先在知识库列表点击「重建」生成内容')}</p>
-          <a className="btn btn-secondary btn-sm" href={`${rb.baseUrl}/admin/aibot2/kb`}>
+          <a className="btn btn-secondary btn-sm" href={_kbListUrl}>
             {$L('返回知识库')}
           </a>
         </div>

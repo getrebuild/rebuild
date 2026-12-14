@@ -3,7 +3,8 @@
   <head>
     <th:block th:replace="~{/_include/header}" />
     <link rel="stylesheet" type="text/css" th:href="@{/assets/css/aibot2.css}" />
-    <title>[[${knowledgeName}]] · [[${bundle.L('知识库内容')}]]</title>
+    <meta name="page-help" content="https://getrebuild.com/docs/admin/integration-aibot" />
+    <title>[[${knowledgeName}]] · Rex AI [[${bundle.L('知识库')}]]</title>
   </head>
   <body>
     <div class="rb-wrapper rb-fixed-sidebar rb-collapsible-sidebar rb-collapsible-sidebar-hide-logo rb-color-header" th:classappend="${sideCollapsedClazz}">
