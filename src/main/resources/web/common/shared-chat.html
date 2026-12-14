@@ -1,9 +1,8 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
   <head>
-    <th:block th:replace="~{/_include/header(style='dark2')}" />
+    <th:block th:replace="~{/_include/header(style='dark2', rex='none')}" />
     <meta name="viewport" content="minimal-ui,width=device-width,initial-scale=1,minimum-scale=1,maximum-size=1,user-scalable=no" />
-    <link rel="stylesheet" type="text/css" th:href="@{/assets/css/theme-dark2.css}" />
     <link rel="stylesheet" type="text/css" th:href="@{/assets/css/chat-view.css}" />
     <title>[[${chatName ?: bundle.L('AI 会话分享')}]]</title>
     <style>
