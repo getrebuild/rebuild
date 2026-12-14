@@ -9,6 +9,10 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 const _kbTitleToId = {}
 
+const _kbListUrl = (location.pathname.indexOf('/admin/integration/aibot-kb') !== -1
+  ? `${rb.baseUrl}/admin/integration/aibot-kb`
+  : `${rb.baseUrl}/admin/aibot2/kb`)
+
 const _kbEscAttr = function (s) {
   return String(s || '')
     .replace(/&/g, '&amp;')
@@ -109,11 +113,11 @@ class KbContent extends React.Component {
     const navPages = this.state.pages.filter((p) => p.pageType !== 'INDEX')
     return (
       <div className="row">
-        <div className="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 kb-content-nav">
+        <div className="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 pr-0 kb-content-nav">
           <div className="card shadow-none mb-0">
-            <div className="card-header d-flex align-items-center justify-content-between">
+            <div className="card-header">
               <span>{$L('目录')}</span>
-              <small className="text-muted">{navPages.length}</small>
+              <small className="text-muted ml-1">({navPages.length})</small>
             </div>
             <div className="list-group list-group-flush">
               {navPages.map((p) => (
@@ -163,7 +167,7 @@ class KbContent extends React.Component {
       return (
         <div className="text-center text-muted py-5">
           <p>{$L('暂无可查看的内容，请先在知识库列表点击「重建」生成内容')}</p>
-          <a className="btn btn-secondary btn-sm" href={`${rb.baseUrl}/admin/aibot2/kb`}>
+          <a className="btn btn-secondary btn-sm" href={_kbListUrl}>
             {$L('返回知识库')}
           </a>
         </div>

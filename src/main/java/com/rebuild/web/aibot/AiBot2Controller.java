@@ -102,6 +102,7 @@ public class AiBot2Controller extends BaseController {
             Message respMessage = chat.post(chatRequest);
             JSONObject respJson = respMessage.toJSON();
             respJson.remove("toolHistory");
+            if (chat.getAgent() != null && chat.getAgent().isHideReasoning()) respJson.remove("reasoning");
             ServletUtils.writeJson(resp, respJson.toJSONString());
         } catch (Throwable ex) {
             log.error("chat-post", ex);
@@ -270,9 +271,11 @@ public class AiBot2Controller extends BaseController {
         ID agentId = null;
         if (chatid != null) {
             Chat chat = ChatManager.getChat(chatid);
+            boolean hideReasoning = chat.getAgent() != null && chat.getAgent().isHideReasoning();
             chat.getMessages().forEach(m -> {
                 JSONObject j = m.toJSON();
                 j.remove("toolHistory");
+                if (hideReasoning) j.remove("reasoning");
                 messages.add(j);
             });
             agentId = chat.getAgent().getAgentId();
@@ -302,8 +305,7 @@ public class AiBot2Controller extends BaseController {
             String welcome = publish == null ? null : publish.getString("welcome");
             if (StringUtils.isBlank(welcome)) welcome = RebuildConfiguration.get(ConfigurationItem.AibotWelcome);
             if (StringUtils.isBlank(welcome)) {
-                String aibotName = RebuildConfiguration.get(ConfigurationItem.AibotName);
-                welcome = String.format(Language.L("%s，我帮你"), aibotName);
+                welcome = user == null ? Language.L("我们要做什么？") : Language.L("%s，我们要做什么？", UserHelper.getName(user));
             }
 
             JSON welcomeMsg = JSONUtils.toJSONObject(

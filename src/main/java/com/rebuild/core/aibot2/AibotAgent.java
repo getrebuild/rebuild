@@ -161,6 +161,10 @@ public class AibotAgent implements Serializable {
     @Setter
     @Accessors(chain = true)
     private boolean allowSkill;
+    @Getter
+    @Setter
+    @Accessors(chain = true)
+    private boolean hideReasoning;
 
     public OpenAIClient client() {
         if (StringUtils.isBlank(dsUrl) && StringUtils.isBlank(dsSecret)) return Config.getClient();

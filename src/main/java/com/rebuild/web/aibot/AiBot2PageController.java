@@ -60,29 +60,28 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("kb/{knowledgeId}/content")
     public ModelAndView pageKbContent(@PathVariable String knowledgeId, HttpServletResponse response) throws IOException {
-        if (!License.isCommercial()) {
-            return RbvMissingController.errorUnsupported(null);
-        }
-
-        ID knowledgeId2 = ID.isId(knowledgeId) ? ID.valueOf(knowledgeId) : null;
-        if (knowledgeId2 == null) {
-            response.sendError(404);
-            return null;
-        }
-
-        Object[] knowledge = Application.createQueryNoFilter(
-                        "select name from AibotConfig where configId = ? and type = 'KNOWLEDGE'")
-                .setParameter(1, knowledgeId2)
-                .unique();
+        Object[] knowledge = findKnowledge(knowledgeId);
         if (knowledge == null) {
             response.sendError(404);
             return null;
         }
 
         ModelAndView mv = createModelAndView("/admin/aibot2/kb-content");
-        mv.getModelMap().put("knowledgeId", knowledgeId2);
-        mv.getModelMap().put("knowledgeName", StringUtils.defaultIfBlank((String) knowledge[0], "知识库"));
+        mv.getModelMap().put("knowledgeId", knowledge[0]);
+        mv.getModelMap().put("knowledgeName", knowledge[1]);
         return mv;
+    }
+
+    static Object[] findKnowledge(String knowledgeId) {
+        ID knowledgeId2 = ID.isId(knowledgeId) ? ID.valueOf(knowledgeId) : null;
+        if (knowledgeId2 == null) return null;
+
+        Object[] knowledge = Application.createQueryNoFilter(
+                        "select name from AibotConfig where configId = ? and type = 'KNOWLEDGE'")
+                .setParameter(1, knowledgeId2)
+                .unique();
+        if (knowledge == null) return null;
+        return new Object[] { knowledgeId2, StringUtils.defaultIfBlank((String) knowledge[0], "知识库") };
     }
 
     @GetMapping("skills")

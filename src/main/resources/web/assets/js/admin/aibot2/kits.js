@@ -234,7 +234,9 @@ class KbList extends React.Component {
     } else if (item.wikiStatus === 'READY') {
       pages =
         item.pageCount > 0 ? (
-          <a href={`${rb.baseUrl}/admin/aibot2/kb/${item.id}/content`} title={$L('查看内容')}>
+          <a
+            href={`${rb.baseUrl}${location.pathname.indexOf('/admin/integration/aibot-kb') !== -1 ? '/admin/integration/aibot-kb' : '/admin/aibot2/kb'}/${item.id}/content`}
+            title={$L('查看内容')}>
             {item.pageCount}
           </a>
         ) : (

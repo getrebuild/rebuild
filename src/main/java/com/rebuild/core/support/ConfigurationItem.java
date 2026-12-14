@@ -45,7 +45,7 @@ public enum ConfigurationItem {
     OpenSignUpAllowDomain,
 
     // 动态登录背景图
-    LiveWallpaper(true),
+    LiveWallpaper(false),
     // 自定登录背景图
     CustomWallpaper,
 

@@ -197,7 +197,7 @@ public class Installer implements InstallState {
 
         // 站内信通知管理员
         String viewUrl = AppUtils.getContextPath("/onboarding");
-        String content = Language.L("系统已就绪。你可以导入业务模块、到应用商店挑一套现成的，或试试 AI 智能搭建，上线你的第一个业务应用。");
+        String content = Language.L("系统已就绪。你可以到应用商店挑一套现成的，或试试 AI 智能搭建，上线你的第一个业务应用。");
         content += String.format("[%s](%s)", Language.L("开始使用"), viewUrl);
         Application.getNotifications().send(MessageBuilder.createMessage(UserService.ADMIN_USER, content));
     }
