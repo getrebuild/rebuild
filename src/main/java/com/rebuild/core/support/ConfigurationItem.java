@@ -70,7 +70,7 @@ public enum ConfigurationItem {
     DBBackupsEnable(true),
 
     // 数据备份保留时间（0为禁用）
-    DBBackupsKeepingDays(90),
+    DBBackupsKeepingDays(30),
 
     // 允许同一用户多个会话
     MultipleSessions(true),
