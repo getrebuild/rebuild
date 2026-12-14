@@ -21,7 +21,7 @@ class Onboarding extends React.Component {
             </button>
           )}
           <span className="onboarding-count">{this._summary()}</span>
-          <a className="onboarding-skip" href={`${rb.baseUrl}/dashboard/home`}>
+          <a className="onboarding-skip" href={`${rb.baseUrl}/dashboard/home`} onClick={() => $storage.set('OnboardingSkip', new Date().toDateString())}>
             {$L('下次提醒我')}
           </a>
         </div>
@@ -78,5 +78,9 @@ class Onboarding extends React.Component {
 }
 
 $(document).ready(() => {
+  if ($storage.get('OnboardingSkip') === new Date().toDateString()) {
+    location.replace(rb.baseUrl + '/dashboard/home')
+    return
+  }
   renderRbcomp(<Onboarding />, $('#onboardingRoot')[0])
 })
