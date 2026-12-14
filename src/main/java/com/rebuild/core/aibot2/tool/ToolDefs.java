@@ -80,14 +80,14 @@ public class ToolDefs {
         register(new BuildChart());
         register(new BuildEntity());
         register(new BuildField());
+        register(new BuildFormLayout());
+        register(new BuildListLayout());
+        register(new BuildNavMenu());
+        register(new BuildAviatorFormula());
         // @rbv
         register(new BuildTrigger());
         register(new BuildTransform());
         register(new BuildReportTemplate());
-        register(new BuildAviatorFormula());
-        register(new BuildFormLayout());
-        register(new BuildListLayout());
-        register(new BuildNavMenu());
         register(new BuildApp());
         register(new BuildFrontJsCode());
         register(new BuildDeleteEntity());
