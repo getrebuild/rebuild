@@ -357,7 +357,8 @@ window.__checkRexGuide = function () {
 
     if (window.tourStarted) return
     if (skipMain) {
-      __showMcpGuide()
+      // 仅在 AI 已配置时引导 MCP，避免还没接入 AI 就先弹 MCP
+      if (configured) __showMcpGuide()
       return
     }
     __showRexGuide(configured, isAdmin)
