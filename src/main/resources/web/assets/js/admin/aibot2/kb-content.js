@@ -109,11 +109,11 @@ class KbContent extends React.Component {
     const navPages = this.state.pages.filter((p) => p.pageType !== 'INDEX')
     return (
       <div className="row">
-        <div className="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 kb-content-nav">
+        <div className="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 pr-0 kb-content-nav">
           <div className="card shadow-none mb-0">
-            <div className="card-header d-flex align-items-center justify-content-between">
+            <div className="card-header">
               <span>{$L('目录')}</span>
-              <small className="text-muted">{navPages.length}</small>
+              <small className="text-muted ml-1">({navPages.length})</small>
             </div>
             <div className="list-group list-group-flush">
               {navPages.map((p) => (
