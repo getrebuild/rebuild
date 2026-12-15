@@ -11,6 +11,7 @@ import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.openai.models.chat.completions.ChatCompletionContentPart;
+import com.openai.models.chat.completions.ChatCompletionContentPartText;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.chat.completions.ChatCompletionMessage;
 import com.openai.models.chat.completions.ChatCompletionMessageFunctionToolCall;
@@ -242,6 +243,7 @@ public class Chat implements Serializable {
         if (userMessage != null) chatLogger().log("USER", userMessage);
 
         String truncatedMark = memoryRounds != null ? buildTruncatedMark(memoryRounds) : null;
+        List<ChatCompletionContentPart> imageParts = chatRequest == null ? null : chatRequest.getImageParts();
 
         ChatCompletionCreateParams.Builder builder = Config.createBuilder(systemPrompt, agent);
         for (int i = 0; i < reqMessages.size(); i++) {
@@ -272,8 +274,18 @@ public class Chat implements Serializable {
                 truncatedMark = null;
             }
 
-            if (isUser) builder.addUserMessage(content);
-            else builder.addAssistantMessage(content);
+            if (isUser) {
+                boolean currentUser = userMessage != null && i == reqMessages.size() - 1;
+                if (currentUser && imageParts != null && !imageParts.isEmpty()) {
+                    List<ChatCompletionContentPart> parts = new ArrayList<>();
+                    parts.add(ChatCompletionContentPart.ofText(
+                            ChatCompletionContentPartText.builder().text(content).build()));
+                    parts.addAll(imageParts);
+                    builder.addUserMessageOfArrayOfContentParts(parts);
+                } else {
+                    builder.addUserMessage(content);
+                }
+            } else builder.addAssistantMessage(content);
         }
 
         builder.tools(agent.tools())

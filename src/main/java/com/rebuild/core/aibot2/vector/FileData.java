@@ -7,6 +7,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.vector;
 
+import com.openai.models.chat.completions.ChatCompletionContentPart;
+import com.openai.models.chat.completions.ChatCompletionContentPartImage;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AiBotException;
 import com.rebuild.core.aibot2.Config;
@@ -22,6 +24,8 @@ import org.apache.commons.lang3.StringUtils;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 文件
@@ -44,6 +48,8 @@ public class FileData implements VectorData {
     private final DocumentContentParser documentParser;
     private final AudioTranscriber audioTranscriber;
     private final File imagesDir;
+
+    private File resolvedFile;
 
     public FileData(String filepath) {
         this(filepath, null);
@@ -77,6 +83,54 @@ public class FileData implements VectorData {
         String cached = imagesDir == null ? Application.getCommonsCache().get(fileKey) : null;
         if (cached != null) return cached;
 
+        File file = resolveFile();
+
+        String content;
+        boolean cacheable = true;
+        try {
+            String mimeType = Config.TIKA.detect(file);
+
+            if (mimeType != null && mimeType.startsWith("image/")) {
+                if (fileSupport.visionAvailable()) {
+                    content = fileSupport.describeImage(file);
+                } else {
+                    content = imagesDir == null ? null : "图片文件（未配置视觉模型，未生成图片描述）";
+                }
+                persistStandaloneImage(file, mimeType);
+            } else if (AudioTranscriber.isAudioFile(file, mimeType) && audioTranscriber.available()) {
+                content = audioTranscriber.transcribe(file, filePath);
+            } else {
+                DocumentContentParser.ParsedContent parsed = documentParser.parse(file, mimeType);
+                content = parsed.text;
+                cacheable = parsed.complete;
+            }
+            content = StringUtils.trim(content);
+
+            if (StringUtils.isBlank(content)) content = "无法识别文件";
+            // 知识库构建由 KnowledgeBuilder 按资料上限截断，聊天推送仍限制在上下文范围内
+            else if (imagesDir == null) content = VectorData.truncate(content);
+
+        } catch (Throwable e) {
+            throw new AiBotException("无法识别文件:" + CommonsUtils.getRootMessage(e));
+        }
+
+        String name = QiniuCloud.parseFileName(filePath);
+        String res = String.format("文件（%s，fileKey=%s）内容如下：", name, filePath)
+                + NN + content + NN +
+                String.format("文件（%s，fileKey=%s）内容结束", name, filePath);
+        if (cacheable && imagesDir == null) Application.getCommonsCache().put(fileKey, res);
+        return res;
+    }
+
+    /**
+     * 定位并校验文件（实例内缓存结果）
+     *
+     * @return
+     */
+    public File resolveFile() {
+        if (resolvedFile != null) return resolvedFile;
+
+        final String filePath = fileOrPath.toString();
         File file = null;
         if (fileOrPath instanceof File) {
             file = (File) fileOrPath;
@@ -117,41 +171,43 @@ public class FileData implements VectorData {
             throw new AiBotException("文件大小超过限制（50MB）");
         }
 
-        String content;
-        boolean cacheable = true;
+        resolvedFile = file;
+        return file;
+    }
+
+    /**
+     * 转为多模态图片内容块，非图片或无法处理时返回 null
+     *
+     * @return
+     */
+    public ChatCompletionContentPart toImagePart() {
         try {
+            File file = resolveFile();
             String mimeType = Config.TIKA.detect(file);
+            if (mimeType == null || !mimeType.startsWith("image/")) return null;
 
-            if (mimeType != null && mimeType.startsWith("image/")) {
-                if (fileSupport.visionAvailable()) {
-                    content = fileSupport.describeImage(file);
-                } else {
-                    content = imagesDir == null ? null : "图片文件（未配置视觉模型，未生成图片描述）";
+            List<File> tempFiles = new ArrayList<>();
+            try {
+                File normalized = fileSupport.normalizeImage(file, tempFiles);
+                if (normalized == null) {
+                    log.warn("Skip direct image (cannot normalize) : {}", file.getName());
+                    return null;
                 }
-                persistStandaloneImage(file, mimeType);
-            } else if (AudioTranscriber.isAudioFile(file, mimeType) && audioTranscriber.available()) {
-                content = audioTranscriber.transcribe(file, filePath);
-            } else {
-                DocumentContentParser.ParsedContent parsed = documentParser.parse(file, mimeType);
-                content = parsed.text;
-                cacheable = parsed.complete;
+                String normalizedMime = StringUtils.defaultIfBlank(Config.TIKA.detect(normalized), mimeType);
+                String base64 = CommonsUtils.fileToBase64(normalized);
+                return ChatCompletionContentPart.ofImageUrl(
+                        ChatCompletionContentPartImage.builder()
+                                .imageUrl(ChatCompletionContentPartImage.ImageUrl.builder()
+                                        .url(String.format("data:%s;base64,%s", normalizedMime, base64))
+                                        .build())
+                                .build());
+            } finally {
+                tempFiles.forEach(FileUtils::deleteQuietly);
             }
-            content = StringUtils.trim(content);
-
-            if (StringUtils.isBlank(content)) content = "无法识别文件";
-            // 知识库构建由 KnowledgeBuilder 按资料上限截断，聊天推送仍限制在上下文范围内
-            else if (imagesDir == null) content = VectorData.truncate(content);
-
-        } catch (Throwable e) {
-            throw new AiBotException("无法识别文件:" + CommonsUtils.getRootMessage(e));
+        } catch (Exception e) {
+            log.warn("Skip direct image : {}", fileOrPath, e);
+            return null;
         }
-
-        String name = QiniuCloud.parseFileName(filePath);
-        String res = String.format("文件（%s，fileKey=%s）内容如下：", name, filePath)
-                + NN + content + NN +
-                String.format("文件（%s，fileKey=%s）内容结束", name, filePath);
-        if (cacheable && imagesDir == null) Application.getCommonsCache().put(fileKey, res);
-        return res;
     }
 
     private void persistStandaloneImage(File file, String mimeType) {

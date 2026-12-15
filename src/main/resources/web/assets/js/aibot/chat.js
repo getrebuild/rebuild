@@ -923,6 +923,13 @@ class ChatMessage extends React.Component {
 
         // 工具执行中的进度提示，收到正文或思考内容后清除
         if (data.type === '_tool') {
+          if (!data.content) {
+            // 工具执行结束，清除残留提示并恢复等待提示
+            this._clearStallTimers()
+            this.setState({ toolHint: null, waitResp: 1, stallHint: null })
+            this._startStallWatch()
+            return
+          }
           // waitResp 置 0 隐藏初始空转圈，避免与状态条重复
           this._clearStallTimers()
           this.setState({ toolHint: data.content, waitResp: 0, stallHint: null })

@@ -179,7 +179,7 @@ public class ChatStreamExecutor {
                     if (StreamEcho.isInterrupted(chatRequest.getChatid())) {
                         chatLogger().logEvent("Chat interrupted");
                         interrupted = true;
-                        resp.stream().close();
+                        resp.close();
                     }
                 });
 
@@ -204,6 +204,7 @@ public class ChatStreamExecutor {
                 this.finish(maxRounds);
                 return;
             }
+            this.echoTool("");
             this.runRound(maxRounds - 1);
         }
     }
