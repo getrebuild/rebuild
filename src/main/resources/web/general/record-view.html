@@ -54,7 +54,7 @@
                 <a class="dropdown-item J_report"><i class="icon mdi mdi-microsoft-excel"></i> [[${bundle.L('报表')}]]</a>
               </div>
             </div>
-            <div class="col-12 col-lg-6 J_aibot" th:if="${_AiBot != null && _AllowUseAiBot == true}">
+            <div class="col-12 col-lg-6 J_aibot" th:if="${_AiBot != null && _AllowUseAiBot == true && aiAssistantDisabled != true}">
               <button class="btn btn-secondary dropdown-toggle" type="button" data-toggle="dropdown"><i class="icon mdi mdi-shimmer ai-color"></i> Rex AI</button>
               <div class="dropdown-menu dropdown-menu-right">
                 <a class="dropdown-item J_aibot-action" data-action="explain"><i class="icon mdi mdi-text-box-search-outline"></i> [[${bundle.L('解读这条记录')}]]</a>
@@ -141,6 +141,7 @@
         forceSubView: true,
         statsField: true,
         easyAction: [(${easyAction ?:'null'})],
+        aiAssistantDisabled: [[${aiAssistantDisabled}]],
       }
     </script>
     <script th:src="@{/assets/js/feeds/feeds-post.js}" type="text/babel"></script>

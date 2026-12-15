@@ -83,6 +83,10 @@ public class EasyEntityConfigProps {
      */
     public static final String HIDE_VIEW_ASIDE = "hideViewAside";
     /**
+     * 禁用详情页 AI 助手入口
+     */
+    public static final String AI_ASSISTANT_DISABLED = "aiAssistantDisabled";
+    /**
      * 启用列表单字段编辑
      */
     public static final String ENABLED_LIST_EDITABLE41 = "enabledListEditable";

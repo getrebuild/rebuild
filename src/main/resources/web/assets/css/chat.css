@@ -577,6 +577,7 @@ body:has(.rb-top-header) .aibot.aibot-dock .modal-dialog {
 
 .ai-color,
 .ai-color.btn > .icon,
+.btn .icon.ai-color,
 .aibot-icon::before,
 .aibot-shift .icon::before {
   background: linear-gradient(90deg, #fe5281, #a928bf, #474efe);

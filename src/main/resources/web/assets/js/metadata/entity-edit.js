@@ -57,6 +57,7 @@ $(document).ready(() => {
     extConfig.enabledListEditable = $val('#enabledListEditable')
     extConfig.enabledViewEditable = $val('#enabledViewEditable')
     extConfig.hideViewAside = $val('#hideViewAside')
+    extConfig.aiAssistantDisabled = $val('#aiAssistantDisabled')
     extConfig.enableRecordMerger = $val('#enableRecordMerger')
 
     // v3.6
@@ -200,6 +201,7 @@ $(document).ready(() => {
   if (wpc.extConfig.enabledListEditable) $('#enabledListEditable').attr('checked', true)
   if (wpc.extConfig.enabledViewEditable) $('#enabledViewEditable').attr('checked', true)
   if (wpc.extConfig.hideViewAside) $('#hideViewAside').attr('checked', true)
+  if (wpc.extConfig.aiAssistantDisabled) $('#aiAssistantDisabled').attr('checked', true)
   // v3.6
   if (wpc.extConfig.detailsCopiable) $('#detailsCopiable').attr('checked', true)
   // v4.6

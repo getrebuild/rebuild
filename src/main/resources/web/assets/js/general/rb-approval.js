@@ -59,7 +59,7 @@ class ApprovalProcessor extends React.Component {
     return (
       <div className="alert alert-warning shadow-sm">
         <span className="close">
-          {this.state.imApprover && this.state.imApproveState === 1 && rb._allowUseAiBot === true && (
+          {this.state.imApprover && this.state.imApproveState === 1 && rb._allowUseAiBot === true && !(window.__PageConfig && window.__PageConfig.aiAssistantDisabled === true) && (
             <button type="button" className="btn btn-secondary" onClick={this.aiSuggest}>
               {$L('AI 审批建议')}
             </button>
