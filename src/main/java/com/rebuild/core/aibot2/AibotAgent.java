@@ -210,6 +210,16 @@ public class AibotAgent implements Serializable {
         return defaultIfBlank(visionModel, Config.getVisionModel());
     }
 
+    /**
+     * 主模型是否直接看图：需配置视觉模型且与使用模型同名，否则由视觉模型转换文字
+     *
+     * @return
+     */
+    public boolean visionNative() {
+        String vision = StringUtils.trimToNull(visionModel());
+        return available() && vision != null && vision.equals(StringUtils.trimToNull(model()));
+    }
+
     public Double temperature() {
         Double v = (temperature != null) ? temperature : parseDouble(get(AibotTemperature), "temperature");
         return (v != null && v >= 0 && v <= 2) ? v : null;

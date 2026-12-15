@@ -208,7 +208,7 @@ public class AibotConfigService extends BaseConfigurationService {
         }
         // 公开访问会以绑定用户身份调用接口与工具，管理员绑定等同于对外放开管理权限
         if (UserHelper.isAdmin(ID.valueOf(bindUser))) {
-            throw new DataSpecificationException(Language.L("公开访问绑定的用户不能是管理员，请改用专用账号"));
+            throw new DataSpecificationException(Language.L("公开访问绑定的用户不能是管理员，请改用其他账号"));
         }
     }
 

@@ -17,6 +17,7 @@ import com.openai.models.chat.completions.ChatCompletionMessageToolCall;
 import com.openai.models.chat.completions.ChatCompletionStreamOptions;
 import com.rebuild.core.aibot2.ReasoningExtractor.FeedResult;
 import com.rebuild.core.aibot2.ReasoningExtractor.ThinkTagParser;
+import com.rebuild.core.aibot2.tool.ToolDefs;
 import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -53,6 +54,8 @@ public class ChatStreamExecutor {
 
     // 思考内容推送上限。退化模型的思考可能极长且大量重复，超出后仅落库不再推送
     static final int MAX_REASONING_ECHO_CHARS = 65535;
+    // 静默阶段（如生成大段工具入参）定期推送进度，避免前端空闲超时与代理断连
+    static final long PROGRESS_ECHO_INTERVAL = 3000L;
 
     private final Chat chat;
     private final ChatRequest chatRequest;
@@ -74,6 +77,7 @@ public class ChatStreamExecutor {
     private final Map<Integer, String[]> toolCallAccumulator = new LinkedHashMap<>();
     private boolean interrupted;
     private boolean clientGone;
+    private long lastEchoAt;
     private String finishReason;
 
     private PrintWriter writer;
@@ -131,6 +135,7 @@ public class ChatStreamExecutor {
         finishReason = null;
         reasoningFound = false;
         thinkParser = new ThinkTagParser();
+        lastEchoAt = System.currentTimeMillis();
 
         // API 调用前检查中断标志
         if (StreamEcho.isInterrupted(chatRequest.getChatid())) {
@@ -176,10 +181,12 @@ public class ChatStreamExecutor {
 
                     chunk.usage().ifPresent(u -> chat.addTokenUsage(u.totalTokens()));
 
+                    maybeEchoProgress();
+
                     if (StreamEcho.isInterrupted(chatRequest.getChatid())) {
                         chatLogger().logEvent("Chat interrupted");
                         interrupted = true;
-                        resp.stream().close();
+                        resp.close();
                     }
                 });
 
@@ -204,6 +211,7 @@ public class ChatStreamExecutor {
                 this.finish(maxRounds);
                 return;
             }
+            this.echoTool("");
             this.runRound(maxRounds - 1);
         }
     }
@@ -321,6 +329,7 @@ public class ChatStreamExecutor {
             return;
         }
 
+        lastEchoAt = System.currentTimeMillis();
         try {
             StreamEcho.echo(reasoningDelta, writer, "_reasoning");
         } catch (Exception e) {
@@ -342,6 +351,7 @@ public class ChatStreamExecutor {
     private void echoText(String content) {
         if (clientGone) return;
 
+        lastEchoAt = System.currentTimeMillis();
         try {
             StreamEcho.text(content, writer);
         } catch (Exception e) {
@@ -363,6 +373,7 @@ public class ChatStreamExecutor {
     private void echoTool(String hint) {
         if (clientGone) return;
 
+        lastEchoAt = System.currentTimeMillis();
         try {
             StreamEcho.echo(hint, writer, "_tool");
         } catch (Exception e) {
@@ -374,6 +385,20 @@ public class ChatStreamExecutor {
         if (clientGone) {
             chatLogger().logEvent("Client disconnected, continuing stream");
         }
+    }
+
+    /**
+     * 长时间无输出时推送进度提示（如模型正在生成大段工具入参或隐藏思考过程）
+     */
+    private void maybeEchoProgress() {
+        if (clientGone || writer == null) return;
+        if (System.currentTimeMillis() - lastEchoAt < PROGRESS_ECHO_INTERVAL) return;
+
+        String toolName = null;
+        for (String[] entry : toolCallAccumulator.values()) {
+            if (StringUtils.isNotBlank(entry[1])) toolName = entry[1];
+        }
+        echoTool(StringUtils.isNotBlank(toolName) ? ToolDefs.userHint(toolName) : "正在思考…");
     }
 
     /**

@@ -257,6 +257,13 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .search-input-gs::placeho
 }
 
 @media (max-width: 767.98px) {
+  /* 窄屏 rb-right-navbar 为 fixed，header 上的 backdrop-filter 会使其改为相对 header 定位，导致顶部留白 */
+  html:not(.theme-dark2) body .rb-wrapper:not(.rb-offcanvas-menu) .rb-top-header {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background-color: var(--rex-card);
+  }
+
   html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-right-navbar {
     background-color: rgba(255, 255, 255, 0.96);
     -webkit-backdrop-filter: blur(12px);
@@ -432,6 +439,10 @@ html:not(.theme-dark2) body .rb-left-sidebar .ps-container > .ps-scrollbar-y-rai
   html:not(.theme-dark2) body .rb-wrapper .rb-left-sidebar {
     background: linear-gradient(180deg, var(--rex-nav-bg-1) 0%, var(--rex-nav-bg-2) 100%);
     border-bottom: 1px solid var(--rex-nav-border);
+  }
+
+  html:not(.theme-dark2) body .rb-left-sidebar .left-sidebar-spacer {
+    border-top: 0 none;
   }
 
   html:not(.theme-dark2) body .rb-left-sidebar .left-sidebar-toggle {

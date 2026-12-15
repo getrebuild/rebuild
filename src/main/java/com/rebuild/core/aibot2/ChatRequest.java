@@ -12,6 +12,7 @@ import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.openai.models.chat.completions.ChatCompletionContentPart;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.vector.FileData;
@@ -34,6 +35,12 @@ import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * 单次会话请求
@@ -54,6 +61,11 @@ public class ChatRequest {
     private static final int MAX_VECTOR_CHARS = 50000;
 
     private String vectorDataContent;
+
+    private final Map<String, FileData> fileDataCache = new HashMap<>();
+    private List<ChatCompletionContentPart> imageParts;
+    private final Set<String> directImageFiles = new HashSet<>();
+    private boolean imagePartsBuilt;
 
     public ChatRequest(HttpServletRequest request, ID chatid) {
         this((JSONObject) ServletUtils.getRequestJson(request), chatid);
@@ -129,7 +141,7 @@ public class ChatRequest {
             // 内部/后台调用不新建引用内容，仅允许复用已缓存的解析结果
             Object[] cached = queryCachedAttach(attach.toJSONString());
             if (cached == null) return null;
-            vectorDataContent = (String) cached[0];
+            vectorDataContent = StringUtils.trimToNull((String) cached[0]);
             return vectorDataContent;
         }
 
@@ -139,7 +151,7 @@ public class ChatRequest {
         String attachKey = attach.toJSONString();
         Object[] e = queryCachedAttach(attachKey);
         if (e != null) {
-            vectorDataContent = (String) e[0];
+            vectorDataContent = StringUtils.trimToNull((String) e[0]);
             return vectorDataContent;
         }
 
@@ -157,28 +169,85 @@ public class ChatRequest {
             } else if (JSONUtils.wellFormat(orListFilter)) {
                 vdc.addVectorData(new ListData(JSONObject.parseObject(orListFilter)));
             } else if (StringUtils.isNotBlank(orFile)) {
-                vdc.addVectorData(new FileData(orFile));
+                buildImageParts();
+                if (!directImageFiles.contains(orFile)) {
+                    vdc.addVectorData(fileData(orFile));
+                }
             } else if (ID.isId(refChat)) {
                 vdc.addVectorData(new RefChatData(ID.valueOf(refChat)));
             }
         }
 
         String vector = StringUtils.trim(vdc.toVector());
-        if (StringUtils.isEmpty(vector)) return null;
-        if (vector.length() > MAX_VECTOR_CHARS) {
+        if (StringUtils.isNotEmpty(vector) && vector.length() > MAX_VECTOR_CHARS) {
             vector = vector.substring(0, MAX_VECTOR_CHARS) + "\n\n...（引用内容过长，已截断）";
         }
-        vectorDataContent = vector;
+
+        // 图片直传时无文本向量，仍需落库附件记录，供会话删除时清理文件
+        if (StringUtils.isEmpty(vector) && !(persistAttach && hasFileAttach(attach))) return null;
+        vectorDataContent = StringUtils.trimToNull(vector);
 
         if (persistAttach) {
             RecordBuilder.builder(EntityHelper.AibotChatAttach)
                     .add("chatId", chatid)
                     .add("content", attachKey)
-                    .add("vectorData", vectorDataContent)
+                    .add("vectorData", StringUtils.defaultString(vector))
                     .save(UserService.SYSTEM_USER);
         }
 
         return vectorDataContent;
+    }
+
+    /**
+     * 本轮图片附件内容块（仅主模型支持视觉时生成），可多次调用
+     *
+     * @return 无图片时返回空列表
+     */
+    public List<ChatCompletionContentPart> getImageParts() {
+        buildImageParts();
+        return imageParts;
+    }
+
+    private void buildImageParts() {
+        if (imagePartsBuilt) return;
+        imagePartsBuilt = true;
+        imageParts = new ArrayList<>();
+
+        JSONArray attach = (JSONArray) reqJson.get("attach");
+        if (CollectionUtils.isEmpty(attach)) return;
+        AibotAgent agent = AibotContextHolder.getAgent();
+        if (agent == null || !agent.visionNative()) return;
+
+        for (int i = 0; i < attach.size(); i++) {
+            JSONObject item = attach.getJSONObject(i);
+            if (item == null) continue;
+
+            String orFile = item.getString("file");
+            if (StringUtils.isBlank(orFile) || directImageFiles.contains(orFile)) continue;
+
+            ChatCompletionContentPart part = fileData(orFile).toImagePart();
+            if (part != null) {
+                directImageFiles.add(orFile);
+                imageParts.add(part);
+            }
+        }
+    }
+
+    private FileData fileData(String fileKey) {
+        FileData fd = fileDataCache.get(fileKey);
+        if (fd == null) {
+            fd = new FileData(fileKey);
+            fileDataCache.put(fileKey, fd);
+        }
+        return fd;
+    }
+
+    private static boolean hasFileAttach(JSONArray attach) {
+        for (int i = 0; i < attach.size(); i++) {
+            JSONObject item = attach.getJSONObject(i);
+            if (item != null && StringUtils.isNotBlank(item.getString("file"))) return true;
+        }
+        return false;
     }
 
     private Object[] queryCachedAttach(String attachKey) {

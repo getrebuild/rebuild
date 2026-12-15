@@ -38,9 +38,6 @@ import org.xml.sax.ContentHandler;
 import org.xml.sax.SAXException;
 
 import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
-import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
@@ -51,7 +48,6 @@ import java.net.URL;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -67,11 +63,8 @@ import static com.rebuild.core.aibot2.vector.VectorData.NN;
 class DocumentContentParser {
 
     private static final int MAX_EMBEDDED_IMAGES = 20;
-    private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
     private static final int MAX_BATCH_IMAGE_BYTES = 12 * 1024 * 1024;
     private static final int VISION_BATCH_SIZE = 4;
-    private static final int MAX_IMAGE_PIXELS = 40_000_000;
-    private static final int MAX_IMAGE_EDGE = 2048;
 
     private final AibotFileSupport fileSupport;
     private final File imagesDir;
@@ -406,7 +399,7 @@ class DocumentContentParser {
      */
     private void normalizeEmbeddedImages(EmbeddedImages embeddedImages) {
         for (EmbeddedImage item : embeddedImages.items) {
-            File normalized = normalizeImage(item.file, embeddedImages);
+            File normalized = fileSupport.normalizeImage(item.file, embeddedImages.tempFiles);
             if (normalized == null) {
                 embeddedImages.failures.add(item.label + "未识别，图片格式不受支持或压缩失败");
                 embeddedImages.complete = false;
@@ -478,69 +471,6 @@ class DocumentContentParser {
                         .append("）未识别，视觉模型请求失败");
             }
             return false;
-        }
-    }
-
-    private File normalizeImage(File imageFile, EmbeddedImages embeddedImages) {
-        File tempFile = null;
-        try {
-            String mimeType = Config.TIKA.detect(imageFile);
-            BufferedImage image;
-            int width;
-            int height;
-            try (ImageInputStream input = ImageIO.createImageInputStream(imageFile)) {
-                if (input == null) return null;
-                Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-                if (!readers.hasNext()) return null;
-                ImageReader reader = readers.next();
-                try {
-                    reader.setInput(input, true, true);
-                    width = reader.getWidth(0);
-                    height = reader.getHeight(0);
-                    if ((long) width * height > MAX_IMAGE_PIXELS) return null;
-                    boolean direct = imageFile.length() <= MAX_IMAGE_BYTES
-                            && width <= MAX_IMAGE_EDGE && height <= MAX_IMAGE_EDGE
-                            && ("image/png".equals(mimeType) || "image/jpeg".equals(mimeType));
-                    if (direct) return imageFile;
-                    image = reader.read(0);
-                } finally {
-                    reader.dispose();
-                }
-            }
-            if (image == null) return null;
-
-            double scale = Math.min(1d, (double) MAX_IMAGE_EDGE / Math.max(width, height));
-            int targetWidth = Math.max(1, (int) Math.round(width * scale));
-            int targetHeight = Math.max(1, (int) Math.round(height * scale));
-            boolean alpha = image.getColorModel().hasAlpha();
-            BufferedImage normalized = new BufferedImage(targetWidth, targetHeight,
-                    alpha ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB);
-            Graphics2D graphics = normalized.createGraphics();
-            try {
-                graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-                graphics.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
-                if (!alpha) {
-                    graphics.setColor(Color.WHITE);
-                    graphics.fillRect(0, 0, targetWidth, targetHeight);
-                }
-                graphics.drawImage(image, 0, 0, targetWidth, targetHeight, null);
-            } finally {
-                graphics.dispose();
-            }
-
-            tempFile = fileSupport.createTempFile("kb-img-" + CommonsUtils.randomHex()
-                    + (alpha ? ".png" : ".jpg"));
-            if (!ImageIO.write(normalized, alpha ? "png" : "jpg", tempFile)
-                    || tempFile.length() > MAX_IMAGE_BYTES) {
-                FileUtils.deleteQuietly(tempFile);
-                return null;
-            }
-            embeddedImages.tempFiles.add(tempFile);
-            return tempFile;
-        } catch (Exception e) {
-            FileUtils.deleteQuietly(tempFile);
-            log.warn("Failed to normalize embedded image : {}", imageFile.getName(), e);
-            return null;
         }
     }
 
