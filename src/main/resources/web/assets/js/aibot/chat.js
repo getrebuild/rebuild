@@ -288,15 +288,22 @@ class Chat extends React.Component {
           this._notifyPending = onChunk
           // 累加正文内容，完成后交由调用方判断
           let fullContent = ''
+          let interrupted = false
           fetchStream(
             `${rb.baseUrl}/aibot2/post/chat-stream?chatid=${this.state.chatid || ''}&model=&noload&agent=${this.state.agentId || ''}`,
             data,
             (chunk) => {
+              if (chunk && chunk.reconnectable) {
+                interrupted = true
+                this._onStreamInterrupted(onChunk)
+                return
+              }
               if (chunk && chunk.type === '_chatid') this._ChatSidebar && this._ChatSidebar._loadChatList()
               if (chunk && chunk.content && !chunk.type) fullContent += chunk.content
               typeof onChunk === 'function' && onChunk(chunk)
             },
             () => {
+              if (interrupted) return
               typeof onChunk === 'function' && onChunk({ type: '_done' })
               typeof onDone === 'function' && onDone(fullContent)
               this._ChatSidebar && this._ChatSidebar._loadChatList()
@@ -307,6 +314,21 @@ class Chat extends React.Component {
     }, 20)
   }
 
+  // 流空闲超时或网络中断后改为轮询落库结果（后端不中断，继续生成并保存）
+  _onStreamInterrupted(onChunk) {
+    const chatid = this.state.chatid
+    if (!chatid) {
+      typeof onChunk === 'function' && onChunk({ error: $L('请求超时，请重试') })
+      typeof onChunk === 'function' && onChunk({ type: '_done' })
+      this._ChatInput && this._ChatInput.setState({ postState: 0 })
+      return
+    }
+
+    typeof onChunk === 'function' && onChunk({ type: '_tool', content: $L('连接中断，后台仍在处理…') })
+    this._notifyPending = onChunk
+    this._startPendingPoll(chatid)
+  }
+
   // 轮询检测 AI 回答是否已落库（刷新中断场景）
   _startPendingPoll(chatid) {
     this._stopPendingPoll()
@@ -315,8 +337,8 @@ class Chat extends React.Component {
     this._pendingTicks = 0
 
     this._pendingTimer = setInterval(() => {
-      // 约 5 分钟仍未落库则放弃轮询
-      if (++this._pendingTicks > 100) {
+      // 约 20 分钟仍未落库则放弃轮询
+      if (++this._pendingTicks > 400) {
         this._stopPendingPoll()
         this._ChatInput && this._ChatInput.setState({ postState: 0 })
         if (typeof this._notifyPending === 'function') {
@@ -899,7 +921,7 @@ class ChatMessage extends React.Component {
         if (data.error) {
           this._clearStallTimers()
           const msg = typeof data.error === 'string' ? data.error : (data.error && data.error.message) || $L('请求错误')
-          this.setState({ error: msg, waitResp: 0, stallHint: null })
+          this.setState({ error: msg, waitResp: 0, toolHint: null, stallHint: null })
           return
         }
 
@@ -990,6 +1012,7 @@ class ChatMessage extends React.Component {
         images: this.props.images !== undefined ? this.props.images : this.state.images,
         waitResp: 0,
         reasoningOpen: false,
+        toolHint: null,
         stallHint: null,
       })
       return
@@ -1442,7 +1465,7 @@ function fetchStream(url, data, onChunk, onDone) {
     idleTimer = setTimeout(() => {
       idleTimer = null
       controller.abort()
-      typeof onChunk === 'function' && onChunk({ error: $L('回答超时，请重试') })
+      typeof onChunk === 'function' && onChunk({ error: $L('回答超时，请重试'), reconnectable: true })
       finish(false)
     }, STREAM_IDLE_TIMEOUT)
   }
@@ -1525,7 +1548,7 @@ function fetchStream(url, data, onChunk, onDone) {
         return
       }
       console.error('Error on stream :', err)
-      typeof onChunk === 'function' && onChunk({ error: err && err.message ? String(err.message) : String(err) })
+      typeof onChunk === 'function' && onChunk({ error: err && err.message ? String(err.message) : String(err), reconnectable: true })
       finish(false)
     })
 }

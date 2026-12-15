@@ -87,18 +87,22 @@ public class UsersGetting extends BaseController {
 
         JSONArray found = new JSONArray();
 
-        if ("User".equals(type) && StringUtils.isBlank(query)) {
+        if ("User".equals(type)) {
             final ID user = getRequestUser(request);
             // @所有人
-            if (getBoolParameter(request, "atall")) {
+            if (StringUtils.isBlank(query) && getBoolParameter(request, "atall")) {
                 if (Application.getPrivilegesManager().allow(user, AllowAtAllUsers)) {
                     found.add(JSONUtils.toJSONObject(
                             new String[]{"id", "text"}, new Object[]{USER_ALLS, Language.L("所有人")}));
                 }
             }
             // @Rex
-            if (getBoolParameter(request, "aibot")) {
-                if (Application.getPrivilegesManager().allow(user, AllowUseAiBot) || !License.isCommercial()) {
+            if (getBoolParameter(request, "aibot")
+                    && (Application.getPrivilegesManager().allow(user, AllowUseAiBot) || !License.isCommercial())) {
+                boolean matched = StringUtils.isBlank(query)
+                        || StringUtils.containsIgnoreCase("Rex", query)
+                        || StringUtils.containsIgnoreCase(QuickCodeReindexTask.generateQuickCode("Rex"), query);
+                if (matched) {
                     found.add(JSONUtils.toJSONObject(
                             new String[]{"id", "text"}, new Object[]{AIBOT_USER, "Rex"}));
                 }
@@ -113,6 +117,7 @@ public class UsersGetting extends BaseController {
             final User ifUser = m instanceof User ? (User) m : null;
             if (ifUser != null) {
                 if (!ifUser.isActive()) continue;
+                if (UserHelper.isSystemUser(ifUser.getId())) continue;
                 name = ifUser.getFullName();
             }
 
