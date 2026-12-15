@@ -702,8 +702,8 @@ var _initGlobalSearch = function () {
   })
 
   // v4.5
-  if ($('.aibot-shift')[0]) {
-    $('<a class="badge aibot-quick" data-aibot="1"><i class="icon mdi mdi-shimmer ai-color"></i> ' + $L('用 Rex 搜索') + '</a>').appendTo($gs)
+  if (rb._allowUseAiBot === true) {
+    $('<a class="badge aibot-quick" data-aibot="1"><i class="icon mdi mdi-shimmer ai-color"></i> ' + $L('用 Rex AI 搜索') + '</a>').appendTo($gs)
   }
 
   $('.sidebar-elements li').each(function (idx, item) {
@@ -721,7 +721,7 @@ var _initGlobalSearch = function () {
     if ($(this).hasClass('aibot-quick')) {
       $('.search-container .dropdown-toggle').dropdown('toggle')
       var content = s || $L('帮我找一条记录，先问我要找什么。')
-      window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: false } }, false)
+      window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: true } }, false)
       return
     }
     $storage.set('GlobalSearch-gs', s || '')
@@ -752,7 +752,7 @@ var _initGlobalSearch = function () {
       if ($active.hasClass('aibot-quick')) {
         $('.search-container .dropdown-toggle').dropdown('toggle')
         var content = s || $L('帮我找一条记录，先问我要找什么。')
-        window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: false } }, false)
+        window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: true } }, false)
         return
       }
       $storage.set('GlobalSearch-gs', s || '')
@@ -788,12 +788,12 @@ var _initGlobalCreate = function () {
   var $gc = $('.global-create2 .dropdown-menu')
 
   // v4.5
-  if ($('.aibot-shift')[0]) {
-    $('<a class="dropdown-item aibot-quick"><i class="icon mdi mdi-shimmer ai-color"></i>' + $L('用 Rex 新建') + '</a>')
+  if (rb._allowUseAiBot === true) {
+    $('<a class="dropdown-item aibot-quick"><i class="icon mdi mdi-shimmer ai-color"></i>' + $L('用 Rex AI 新建') + '</a>')
       .appendTo($gc)
       .on('click', function () {
         var content = $L('帮我新建一条记录，先问我要建哪类记录、填哪些内容。')
-        window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: false } }, false)
+        window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: true } }, false)
       })
   }
 
