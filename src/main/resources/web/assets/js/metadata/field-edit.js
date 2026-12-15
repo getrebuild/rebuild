@@ -872,6 +872,7 @@ const __TYPE2TYPE = {
   'IMAGE': ['FILE'],
   'FILE': ['IMAGE'],
   'REFERENCE': ['N2NREFERENCE', 'ANYREFERENCE'],
+  'N2NREFERENCE': ['REFERENCE'],
 }
 class FieldTypeCast extends RbFormHandler {
   render() {
