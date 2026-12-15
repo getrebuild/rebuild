@@ -22,6 +22,7 @@ import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.privileges.bizz.CombinedRole;
 import com.rebuild.core.privileges.bizz.Department;
 import com.rebuild.core.privileges.bizz.User;
+import com.rebuild.core.privileges.bizz.ZeroEntry;
 import com.rebuild.core.service.approval.FlowNode;
 import com.rebuild.core.service.query.QueryHelper;
 import com.rebuild.core.support.RebuildConfiguration;
@@ -118,6 +119,19 @@ public class UserHelper {
             log.error("No bizz found : {}", bizzId);
         }
         return false;
+    }
+
+    /**
+     * 用户是否可登录
+     *
+     * @param userId
+     * @return
+     */
+    public static boolean isCanLogin(ID userId) {
+        return userId != null && isActive(userId)
+                && Application.getPrivilegesManager().allow(userId, ZeroEntry.AllowLogin)
+                && !userId.equals(UserService.SYSTEM_USER)
+                && !userId.equals(UserService.AIBOT_USER);
     }
 
     /**

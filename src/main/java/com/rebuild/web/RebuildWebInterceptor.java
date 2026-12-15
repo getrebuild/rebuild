@@ -132,7 +132,8 @@ public class RebuildWebInterceptor implements AsyncHandlerInterceptor, InstallSt
             request.setAttribute("UseRex46LightStyle", useRex46Light);
         }
 
-        final String requestUri = re.getRequestUri();
+        // 先解码再去除矩阵参数（如 `;jsessionid=xxx`、`%3B`），避免 `/admin;/systems` 绕过二次验证
+        final String requestUri = CodecUtils.urlDecode(re.getRequestUri()).replaceAll(";[^/]*", "");
 
         // 服务暂不可用
         if (!Application.isStateReady()) {
