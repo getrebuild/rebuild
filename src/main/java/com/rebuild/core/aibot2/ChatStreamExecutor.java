@@ -395,20 +395,10 @@ public class ChatStreamExecutor {
         if (System.currentTimeMillis() - lastEchoAt < PROGRESS_ECHO_INTERVAL) return;
 
         String toolName = null;
-        int argLength = 0;
         for (String[] entry : toolCallAccumulator.values()) {
             if (StringUtils.isNotBlank(entry[1])) toolName = entry[1];
-            if (entry[2] != null) argLength += entry[2].length();
         }
-
-        String hint;
-        if (StringUtils.isNotBlank(toolName)) {
-            hint = ToolDefs.userHint(toolName);
-            if (argLength > 0) hint += "（已生成 " + argLength + " 字符）";
-        } else {
-            hint = "正在思考…";
-        }
-        echoTool(hint);
+        echoTool(StringUtils.isNotBlank(toolName) ? ToolDefs.userHint(toolName) : "正在思考…");
     }
 
     /**
