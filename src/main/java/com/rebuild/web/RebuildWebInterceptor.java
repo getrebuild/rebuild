@@ -129,8 +129,9 @@ public class RebuildWebInterceptor implements AsyncHandlerInterceptor, InstallSt
             }
         }
 
-        // 先解码再去除矩阵参数（如 `;jsessionid=xxx`、`%3B`），避免 `/admin;/systems` 绕过二次验证
-        final String requestUri = CodecUtils.urlDecode(re.getRequestUri()).replaceAll(";[^/]*", "");
+        // 去除矩阵参数（如 `;jsessionid=xxx`、`%3B`），避免 `/admin;/systems` 绕过二次验证
+        // 解码前先去除一次：容器按原始 URI 去除矩阵参数，先解码会把 `;%2Ferror` 变成 `/error` 而被视为免登录
+        final String requestUri = CodecUtils.urlDecode(re.getRequestUri().replaceAll(";[^/]*", "")).replaceAll(";[^/]*", "");
 
         // 服务暂不可用
         if (!Application.isStateReady()) {
