@@ -410,31 +410,33 @@ public abstract class ChatManager {
      *
      * @param chatid
      * @param agent
-     * @param userContent 首条用户提问
+     * @param userContent 首条用户提问（消息内容）
      * @param aiContent 首轮 AI 回答
+     * @param rawUserContent 首条用户提问（请求原文，可为 null）
      */
-    public static void scheduleAutoTitle(ID chatid, AibotAgent agent, String userContent, String aiContent) {
+    public static void scheduleAutoTitle(ID chatid, AibotAgent agent, String userContent, String aiContent, String rawUserContent) {
         ThreadPool.exec(() -> {
             try {
-                autoTitle(chatid, agent, userContent, aiContent);
+                autoTitle(chatid, agent, userContent, aiContent, rawUserContent);
             } catch (Exception ex) {
                 log.warn("Failed to generate chat title : {}", chatid, ex);
             }
         });
     }
 
-    private static void autoTitle(ID chatid, AibotAgent agent, String userContent, String aiContent) {
+    private static void autoTitle(ID chatid, AibotAgent agent, String userContent, String aiContent, String rawUserContent) {
         Object[] chat = Application.createQueryNoFilter("select subject,source from AibotChat where chatId = ?")
                 .setParameter(1, chatid)
                 .unique();
         if (chat == null) return;
         if (chat[1] != null && chat[1].toString().startsWith(SOURCE_SYS)) return;
 
-        // 与 initChat 初始标题不一致说明已被重命名，不再覆盖
+        // 与 initChat 初始标题不一致说明已被重命名，不再覆盖（带附件时消息内容含向量前缀，兼容请求原文）
         String autoSubject = StringUtils.isBlank(userContent) ? "新会话" : CommonsUtils.maxstr(userContent, 40);
-        if (!autoSubject.equals(chat[0])) return;
+        String rawSubject = StringUtils.isBlank(rawUserContent) ? "新会话" : CommonsUtils.maxstr(rawUserContent, 40);
+        if (!autoSubject.equals(chat[0]) && !rawSubject.equals(chat[0])) return;
 
-        String title = buildChatTitle(agent, userContent, aiContent);
+        String title = buildChatTitle(agent, StringUtils.defaultIfBlank(rawUserContent, userContent), aiContent);
         if (title == null) return;
 
         // 只写 subject，不触碰修改时间（避免影响会话列表排序）

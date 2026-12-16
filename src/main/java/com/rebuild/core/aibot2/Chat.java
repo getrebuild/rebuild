@@ -466,7 +466,10 @@ public class Chat implements Serializable {
                     break;
                 }
             }
-            ChatManager.scheduleAutoTitle(getChatid(), agent, userContent, aiMessage);
+            // 带附件时消息内容含向量前缀，初始标题取自请求原文，需一并传入比对
+            String rawContent = chatRequest == null || chatRequest.getReqJson() == null
+                    ? null : chatRequest.getReqJson().getString("content");
+            ChatManager.scheduleAutoTitle(getChatid(), agent, userContent, aiMessage, rawContent);
         }
         return message;
     }
