@@ -22,6 +22,7 @@ import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.service.AibotChatService;
 import com.rebuild.core.metadata.EntityHelper;
+import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.CommonsUtils;
@@ -53,6 +54,26 @@ public abstract class ChatManager {
     public static final String VISIBLE_WHERE = "createdBy <> '" + UserService.SYSTEM_USER + "'"
             + " and (createdBy <> '" + UserService.AIBOT_USER + "' or source = '" + SOURCE_PUB + "')"
             + " and (source is null or source not like '" + SOURCE_SYS + "%')";
+
+    /**
+     * 是否为不在用户会话列表内展示的系统会话
+     */
+    public static boolean isSystemChat(ID createdBy, String source) {
+        return UserService.SYSTEM_USER.equals(createdBy)
+                || (UserService.AIBOT_USER.equals(createdBy) && !SOURCE_PUB.equals(source))
+                || (source != null && source.startsWith(SOURCE_SYS));
+    }
+
+    /**
+     * 会话归属人显示名：访客（公开访问匿名会话）、系统（系统会话）、其余为用户姓名
+     */
+    public static String getChatOwnerName(ID createdBy, String source) {
+        if (UserService.AIBOT_USER.equals(createdBy)) {
+            return SOURCE_PUB.equals(source) ? Language.L("访客") : Language.L("系统");
+        }
+        if (UserService.SYSTEM_USER.equals(createdBy)) return Language.L("系统");
+        return UserHelper.getName(createdBy);
+    }
 
     // 摘要输入上限（字符），只取最近内容避免超出模型上下文
     private static final int SUMMARY_MAX_CHARS = 12000;
@@ -254,11 +275,11 @@ public abstract class ChatManager {
 
         AibotAgent prevAgent = AibotContextHolder.swapAgent(chat.getAgent());
         try {
-            String result;
+            Message aiMessage;
             try {
                 List<File> files = params.getFiles();
                 if (CollectionUtils.isEmpty(files)) {
-                    result = chat.ask(params.getUserContent());
+                    aiMessage = chat.ask(params.getUserContent());
                 } else {
                     // 通过 AI 视觉能力识别图片内容并返回文本描述（支持多张图片）
                     List<ChatCompletionContentPart> parts = new ArrayList<>();
@@ -282,7 +303,7 @@ public abstract class ChatManager {
                                         .build()));
                     }
 
-                    result = chat.ask(params.getUserContent(), parts);
+                    aiMessage = chat.ask(params.getUserContent(), parts);
                 }
             } catch (Exception ex) {
                 // 失败时落库用户消息与错误消息，避免历史中出现无回复的提问（落库失败不掩盖原始异常）
@@ -294,9 +315,7 @@ public abstract class ChatManager {
                 throw ex;
             }
 
-            // 补充 AI 消息后落库
-            chat.completionAfter(result, null, null);
-            return new String[]{result, chatid.toLiteral()};
+            return new String[]{aiMessage.getContent(), chatid.toLiteral()};
         } finally {
             AibotContextHolder.restoreAgent(prevAgent);
             chat.endRun();

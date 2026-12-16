@@ -103,23 +103,6 @@ public class ChatExecutor {
     }
 
     /**
-     * 执行并直接返回内容（不保存消息）
-     *
-     * @return
-     */
-    public String runContent() {
-        ChatCompletion resp = createChat(builder.build(), chat.chatLogger(), chat.getAgent());
-        accumulateUsage(resp);
-        ChatCompletion.Choice choice = firstChoice(resp);
-        ChatCompletionMessage ai = choice.message();
-        lastFinishReason = finishReasonOf(choice);
-
-        ai = executeToolCalls(ai, new String[1]);
-        logFinishReasonIfAbnormal(lastFinishReason, chat.chatLogger());
-        return ai.content().orElse("") + roundsLimitNoticeIfNeed(ai) + truncatedNoticeIfNeed(ai);
-    }
-
-    /**
      * 轮次耗尽仍有未完成工具调用时给出提示
      *
      * @param ai

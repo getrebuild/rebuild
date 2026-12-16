@@ -1,0 +1,29 @@
+{
+  "type": "function",
+  "userDescription": "发送通知",
+  "function": {
+    "name": "SendMessage",
+    "description": "发送通知给指定用户、部门或团队，可选站内信、短信、邮件通道（默认站内信）。当用户想通知、提醒某位同事或某个部门/团队（如「给张三发条站内信提醒他跟进客户」「通知销售部明天开会」）时使用。收件人可传用户 ID、全名或用户名，也可传部门/团队的 ID 或名称（部门/团队会展开为全部成员）",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "toUsers": {
+          "type": ["string", "array"],
+          "items": { "type": "string" },
+          "description": "收件人，可为用户 ID、全名或用户名，也可为部门/团队的 ID 或名称；支持单个字符串或数组"
+        },
+        "content": {
+          "type": "string",
+          "description": "通知内容，支持 Markdown，最多 4000 字（必填）"
+        },
+        "channels": {
+          "type": ["string", "array"],
+          "items": { "type": "string", "enum": ["notification", "sms", "email"] },
+          "description": "通知通道（可选）：notification=站内信、sms=短信、email=邮件，可任选一个或多个；不传默认 notification（站内信）。支持单个字符串或数组"
+        }
+      },
+      "required": ["toUsers", "content"],
+      "additionalProperties": false
+    }
+  }
+}

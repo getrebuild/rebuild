@@ -41,11 +41,27 @@ public class ChatLogger {
 
     private final Object writeLock = new Object();
 
+    private transient Chat chat;
+
     /**
      * @param chatid
      */
     public ChatLogger(ID chatid) {
         this.chatid = chatid;
+    }
+
+    /**
+     * @param chat
+     */
+    public void bindChat(Chat chat) {
+        this.chat = chat;
+    }
+
+    /**
+     * @return 所属会话
+     */
+    public Chat getChat() {
+        return chat;
     }
 
     /**
