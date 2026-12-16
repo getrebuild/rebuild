@@ -155,7 +155,11 @@ public class ModelExtrasController extends BaseController {
     }
 
     @GetMapping("record-last-modified")
-    public JSONAware fetchRecordLastModified(@IdParam ID id) {
+    public JSONAware fetchRecordLastModified(@IdParam ID id, HttpServletRequest request) {
+        if (!Application.getPrivilegesManager().allowRead(getRequestUser(request), id)) {
+            return RespBody.error(403);
+        }
+
         final Entity entity = MetadataHelper.getEntity(id.getEntityCode());
 
         String sql = String.format("select modifiedOn from %s where %s = '%s'",
@@ -171,7 +175,11 @@ public class ModelExtrasController extends BaseController {
     }
 
     @GetMapping("record-meta")
-    public JSONAware fetchRecordMeta(@IdParam ID id) {
+    public JSONAware fetchRecordMeta(@IdParam ID id, HttpServletRequest request) {
+        if (!Application.getPrivilegesManager().allowRead(getRequestUser(request), id)) {
+            return RespBody.error(403);
+        }
+
         final Entity entity = MetadataHelper.getEntity(id.getEntityCode());
 
         String sql = "select createdOn,modifiedOn from %s where %s = '%s'";
@@ -213,7 +221,11 @@ public class ModelExtrasController extends BaseController {
     }
 
     @GetMapping("record-history")
-    public JSONAware fetchRecordHistory(@IdParam ID id) {
+    public JSONAware fetchRecordHistory(@IdParam ID id, HttpServletRequest request) {
+        if (!Application.getPrivilegesManager().allowRead(getRequestUser(request), id)) {
+            return RespBody.error(403);
+        }
+
         Object[][] array = Application.createQueryNoFilter(
                 "select revisionType,revisionOn,revisionBy,channelWith from RevisionHistory where recordId = ? order by autoId desc")
                 .setParameter(1, id)
@@ -272,15 +284,18 @@ public class ModelExtrasController extends BaseController {
         String targetField = getParameterNotNull(request, "field");
         if (!entity.containsField(targetField)) return RespBody.error();
 
+        final Field field = entity.getField(targetField);
         JSONObject post = (JSONObject) ServletUtils.getRequestJson(request);
         Map<String, Object> varsInFormula = new HashMap<>(post.getInnerMap());
-        for (Object value : varsInFormula.values()) {
-            if (value == null || StringUtils.isBlank(value.toString())) {
-                return RespBody.ok();
+        if (!CalcFormulaSupport.isCodeFormula(field)) {
+            for (Object value : varsInFormula.values()) {
+                if (value == null || StringUtils.isBlank(value.toString())) {
+                    return RespBody.ok();
+                }
             }
         }
 
-        Object evalVal = CalcFormulaSupport.evalCalcFormula(entity.getField(targetField), varsInFormula);
+        Object evalVal = CalcFormulaSupport.evalCalcFormula(field, varsInFormula);
         return evalVal == null ? RespBody.ok() : RespBody.ok(evalVal);
     }
 }

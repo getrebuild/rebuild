@@ -9,6 +9,7 @@ package com.rebuild.core.aibot2;
 
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.utils.JSONUtils;
 import lombok.Getter;
@@ -34,6 +35,13 @@ public class Message implements Serializable {
     private final String content;
     private final String reasoning;
     private final String error;
+
+    // 本轮回答过程中的工具调用与结果（仅持久化供恢复时重建上下文，不用于展示）
+    private JSONArray toolHistory;
+    // 知识库检索命中的图片，随回答展示
+    private JSONArray images;
+    // 工具调用产出的结构化展示卡片
+    private JSONArray cards;
 
     private ID userReqChatid;
     private JSON userReqJson;
@@ -68,6 +76,40 @@ public class Message implements Serializable {
         this.userReqJson = userReqJson;
     }
 
+    protected Message(String role, String content, String reasoning, String error, ChatRequest chatRequest, JSONArray toolHistory) {
+        this(role, content, reasoning, error, chatRequest, toolHistory, null);
+    }
+
+    protected Message(String role, String content, String reasoning, String error, ChatRequest chatRequest,
+                      JSONArray toolHistory, JSONArray images) {
+        this(role, content, reasoning, error, chatRequest);
+        this.toolHistory = toolHistory;
+        this.images = images;
+    }
+
+    protected Message(String role, String content, String reasoning, String error, ChatRequest chatRequest,
+                      JSONArray toolHistory, JSONArray images, JSONArray cards) {
+        this(role, content, reasoning, error, chatRequest, toolHistory, images);
+        this.cards = cards;
+    }
+
+    protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson, JSONArray toolHistory) {
+        this(role, content, reasoning, error, userReqChatid, userReqJson, toolHistory, null);
+    }
+
+    protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson,
+                      JSONArray toolHistory, JSONArray images) {
+        this(role, content, reasoning, error, userReqChatid, userReqJson);
+        this.toolHistory = toolHistory;
+        this.images = images;
+    }
+
+    protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson,
+                      JSONArray toolHistory, JSONArray images, JSONArray cards) {
+        this(role, content, reasoning, error, userReqChatid, userReqJson, toolHistory, images);
+        this.cards = cards;
+    }
+
     /**
      * @return
      */
@@ -85,9 +127,15 @@ public class Message implements Serializable {
         JSONObject d;
         if (Message.ROLE_USER.equals(role) && userReqJson != null) {
             d = (JSONObject) JSONUtils.clone(userReqJson);
+            // 计划模式已下线，忽略旧客户端或历史消息中的相关字段
+            d.remove("planMode");
+            d.remove("planConfirmed");
         } else {
             d = toSimpleJSON();
             if (reasoning != null) d.put("reasoning", reasoning);
+            if (toolHistory != null) d.put("toolHistory", toolHistory);
+            if (images != null && !images.isEmpty()) d.put("images", images);
+            if (cards != null && !cards.isEmpty()) d.put("cards", cards);
         }
 
         d.put("_chatid", userReqChatid);

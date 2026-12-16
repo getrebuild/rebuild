@@ -169,10 +169,14 @@ $(document).ready(function () {
   })
 
   if (location.hash === '#secure') $('.nav-tabs a:eq(1)').trigger('click')
-  else if (location.hash === '#logs') $('.nav-tabs a:eq(2)').trigger('click')
+  else if (location.hash === '#mcp') $('.nav-tabs a:eq(2)').trigger('click')
+  else if (location.hash === '#logs') $('.nav-tabs a:eq(3)').trigger('click')
 
   // AK 管理
   _initAccessKey()
+
+  // MCP 接入
+  _renderMcpConfig()
 })
 
 // 修改密码
@@ -329,17 +333,17 @@ class DlgChangeEmail extends RbFormHandler {
 }
 
 // 临时授权
-class DlgTempAuth extends RbModalHandler {
-  render() {
+class DlgTempAuth extends RbAlert {
+  renderContent() {
     return (
-      <RbModal title={$L('临时授权')} ref={(c) => (this._dlg = c)} disposeOnHide>
-        <div className="file-share">
+      <div className="file-share rbalert-form-sm">
+        <div className="form-group mb-5">
           <label className="text-dark text-bold">{$L('临时授权链接')}</label>
           <div className="input-group input-group-sm">
-            <input className="form-control" value={this.state.tempUrl || ''} readOnly onClick={(e) => $(e.target).select()} />
+            <input className="form-control form-control-sm bg-transparent" value={this.state.tempUrl || ''} readOnly onClick={(e) => $(e.target).select()} />
             <span className="input-group-append">
-              <button type="button" className="btn btn-secondary" ref={(c) => (this._$copy = c)}>
-                <i className="icon zmdi zmdi-copy" />
+              <button type="button" className="btn btn-secondary" ref={(c) => (this._$copy = c)} title={$L('复制')}>
+                <i className="icon mdi mdi-content-copy" />
               </button>
             </span>
           </div>
@@ -348,16 +352,18 @@ class DlgTempAuth extends RbModalHandler {
             {$L('通过临时授权链接可登录你的账号，请勿向陌生人提供')}
           </p>
         </div>
-      </RbModal>
+      </div>
     )
   }
 
   componentDidMount() {
+    super.componentDidMount && super.componentDidMount()
+
     $.post('/settings/user/temp-auth', (res) => {
-      this.setState({ tempUrl: res.data || 'ERROR' })
-      // copy
-      $(this._$copy).data('clipboard-text', this.state.tempUrl)
-      $clipboard(this._$copy)
+      this.setState({ tempUrl: res.data })
+      $(this._$copy).on('click', () => {
+        $clipboard2(this._$copy, this.state.tempUrl)
+      })
     })
   }
 }
@@ -439,6 +445,11 @@ function _initAccessKey() {
           this.hide()
           _revokeAk()
         },
+        countdown: 5,
+        onRendered: function () {
+          $(this._$cancel).removeClass('btn-secondary').addClass('btn-outline btn-danger').attr('disabled', true)
+          setTimeout(() => $(this._$cancel).attr('disabled', false), 5000)
+        },
       })
     } else {
       RbAlert.create(<strong>{$L('注意!!! 请勿将个人秘钥分享给他人')}</strong>, $L('安全提示'), {
@@ -480,17 +491,17 @@ const _revokeAk = function () {
 
 // AK 显示弹窗
 // eslint-disable-next-line no-unused-vars
-class DlgAccessKey extends RbModalHandler {
-  render() {
+class DlgAccessKey extends RbAlert {
+  renderContent() {
     return (
-      <RbModal ref={(c) => (this._dlg = c)} title={$L('个人秘钥')} disposeOnHide>
-        <div className="file-share">
-          <label className="text-dark text-bold">{$L('秘钥仅显示一次请复制保存')}</label>
+      <div className="file-share rbalert-form-sm">
+        <div className="form-group mb-5">
+          <label className="text-dark text-bold">{$L('个人秘钥仅显示一次请复制保存')}</label>
           <div className="input-group input-group-sm">
-            <input className="form-control" value={this.props.token} readOnly onClick={(e) => $(e.target).select()} />
+            <input className="form-control form-control-sm bg-transparent" value={this.props.token || ''} readOnly onClick={(e) => $(e.target).select()} />
             <span className="input-group-append">
-              <button type="button" className="btn btn-secondary" ref={(c) => (this._$copy = c)}>
-                <i className="icon zmdi zmdi-copy" />
+              <button type="button" className="btn btn-secondary" ref={(c) => (this._$copy = c)} title={$L('复制')}>
+                <i className="icon mdi mdi-content-copy" />
               </button>
             </span>
           </div>
@@ -499,12 +510,64 @@ class DlgAccessKey extends RbModalHandler {
             {$L('通过个人秘钥可以访问你的数据，请勿将秘钥分享给他人')}
           </p>
         </div>
-      </RbModal>
+      </div>
     )
   }
 
   componentDidMount() {
-    $(this._$copy).data('clipboard-text', this.props.token)
-    $clipboard(this._$copy)
+    super.componentDidMount && super.componentDidMount()
+
+    $(this._$copy).on('click', () => {
+      $clipboard2(this._$copy, this.props.token)
+    })
   }
+}
+
+// MCP 接入配置
+const _renderMcpConfig = function () {
+  const mcpUrl = (rb.homeUrl || location.origin + (rb.baseUrl || '') + '/') + 'gw/mcp/sse'
+  const buildInstruction = function (ak) {
+    return [
+      '请帮我配置 rebuild MCP 服务，配置信息如下：',
+      '',
+      '【MCP 配置信息】',
+      '- Server 名称：rebuild',
+      '- 传输协议：Streamable HTTP（MCP 2025-03-26）',
+      `- URL：${mcpUrl}`,
+      `- 请求头：Authorization: Bearer ${ak}`,
+      '',
+      '注：以上包含我的个人秘钥，仅用于本次配置，请勿输出到代码仓库或公开日志。若已配置过同名且地址/密钥一致的 MCP，可直接跳过；若新增配置后需重载工具列表，请先提示我重启应用或新开对话。',
+    ].join('\n')
+  }
+
+  const $mcp = $('.J_mcpConfig')
+  let accessKey = null
+  let generating = false
+
+  // AK 先占位，点击复制时再获取；同一次访问内复用
+  const copyInstruction = function (target) {
+    const doCopy = function (ak) {
+      const text = buildInstruction(ak)
+      // 获取到秘钥后，占位处同步显示
+      $mcp.find('pre').text(text)
+      $clipboard2(target, text)
+      RbHighbar.success($L('接入指令已复制，发送给 AI 客户端即可'))
+    }
+    if (accessKey) return doCopy(accessKey)
+    if (generating) return
+    generating = true
+    $.post('/settings/access-token/generate', (res) => {
+      generating = false
+      if (res.error_code === 0 && res.data && res.data.token) {
+        accessKey = res.data.token
+        _hasAk = true
+        $('.J_ak-generate').text($L('重置'))
+        doCopy(accessKey)
+      } else {
+        RbHighbar.error($L('获取个人秘钥失败，请稍后重试'))
+      }
+    })
+  }
+
+  renderRbcomp(<CodeViewport code={buildInstruction('<个人秘钥>')} onCopy={(e) => copyInstruction(e.currentTarget)} />, $mcp[0])
 }

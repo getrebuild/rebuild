@@ -54,7 +54,7 @@
                 <div class="form-group row">
                   <label class="col-md-12 col-xl-3 col-lg-4 col-form-label text-lg-right">[[${bundle.L('图标')}]]</label>
                   <div class="col-md-12 col-xl-6 col-lg-8">
-                    <a id="entityIcon" th:data-o="${icon}" title="更换图标"><i th:class="|icon zmdi zmdi-${icon}|"></i></a>
+                    <a id="entityIcon" th:data-o="${icon}" th:title="${bundle.L('选择图标')}" class="icon-settings"><i th:class="|icon zmdi zmdi-${icon}|"></i></a>
                   </div>
                 </div>
                 <div class="form-group row">
@@ -128,6 +128,12 @@
                       </div>
                       <div>
                         <label class="custom-control custom-control-sm custom-checkbox custom-control-inline">
+                          <input class="custom-control-input" type="checkbox" id="aiAssistantDisabled" />
+                          <span class="custom-control-label">[[${bundle.L('关闭详情页 Rex AI')}]] <i class="support-plat2 mdi mdi-monitor" th:title="${bundle.L('PC 端适用')}"></i></span>
+                        </label>
+                      </div>
+                      <div>
+                        <label class="custom-control custom-control-sm custom-checkbox custom-control-inline">
                           <input class="custom-control-input" type="checkbox" id="repeatFieldsCheckMode" />
                           <span class="custom-control-label">
                             [[${bundle.L('“允许重复”检查全部字段')}]]
@@ -166,14 +172,14 @@
                         </div>
                         <div>
                           <label class="custom-control custom-control-sm custom-checkbox custom-control-inline">
-                            <input class="custom-control-input" type="checkbox" id="detailsShowAt2" />
-                            <span class="custom-control-label">[[${bundle.L('明细显示在详情页下方')}]] <i class="support-plat2 mdi mdi-monitor" th:title="${bundle.L('PC 端适用')}"></i></span>
+                            <input class="custom-control-input" type="checkbox" id="detailsCopiable" />
+                            <span class="custom-control-label">[[${bundle.L('明细启用复制功能')}]] <i class="support-plat2 mdi mdi-monitor" th:title="${bundle.L('PC 端适用')}"></i></span>
                           </label>
                         </div>
                         <div>
                           <label class="custom-control custom-control-sm custom-checkbox custom-control-inline">
-                            <input class="custom-control-input" type="checkbox" id="detailsCopiable" />
-                            <span class="custom-control-label">[[${bundle.L('明细启用复制功能')}]] <i class="support-plat2 mdi mdi-monitor" th:title="${bundle.L('PC 端适用')}"></i></span>
+                            <input class="custom-control-input" type="checkbox" id="detailsSortable" />
+                            <span class="custom-control-label">[[${bundle.L('明细启用自定义排序')}]] <i class="support-plat2 mdi mdi-monitor" th:title="${bundle.L('PC 端适用')}"></i></span>
                           </label>
                         </div>
                         <div>

@@ -222,6 +222,8 @@ public class LoginController extends LoginAction {
                     request, response, loginUser.getId(), getBoolParameter(request, "autoLogin", false));
             if (ed != null) {
                 resMap.put("passwdExpiredDays", ed);
+            } else if (isOnboardingPending(loginUser.getId())) {
+                resMap.put("onboarding", true);
             } else {
                 checkMustChangePwd(loginUser.getId(), resMap);
             }

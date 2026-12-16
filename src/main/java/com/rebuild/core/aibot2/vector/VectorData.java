@@ -19,6 +19,10 @@ public interface VectorData {
     String NN = "\n\n";
 
     int MAX_VECTOR_LENGTH = 65535;
+    /**
+     * 知识库构建的单份资料上限，与文档解析缓冲一致（聊天推送仍用 {@link #MAX_VECTOR_LENGTH}）
+     */
+    int MAX_DOCUMENT_LENGTH = 50 * 1024 * 1024;
 
     /**
      * @return

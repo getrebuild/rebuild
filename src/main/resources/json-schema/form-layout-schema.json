@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rebuild 表单布局配置数据体",
+  "description": "LayoutConfig 表中 config 字段（applyType=FORM）的结构，定义表单字段布局",
+  "type": "array",
+  "items": { "$ref": "#/$defs/formElement" },
+  "$defs": {
+    "formElement": {
+      "type": "object",
+      "required": ["field"],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "字段名。普通字段名、$DIVIDER$（分割线）、$REFFORM$（引用表单）"
+        },
+        "colspan": {
+          "type": "integer",
+          "enum": [1, 2, 3, 4, 8, 9],
+          "default": 2,
+          "description": "栅格宽度：1=25% 2=50% 3=75% 4=100% 8=66% 9=33%"
+        },
+        "label": { "type": "string", "description": "分割线/引用表单的标题" },
+        "reffield": { "type": "string", "description": "引用表单的关联字段名（仅 $REFFORM$）" }
+      }
+    }
+  }
+}

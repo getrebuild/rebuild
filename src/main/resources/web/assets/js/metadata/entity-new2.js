@@ -4,7 +4,7 @@ Copyright (c) REBUILD <https://getrebuild.com/> and/or its owners. All rights re
 rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
-/* global InitModels, FIELD_TYPES */
+/* global FIELD_TYPES */
 
 // ~~ 新建实体
 // eslint-disable-next-line no-unused-vars
@@ -21,7 +21,7 @@ class EntityNew2 extends RbModalHandler {
         title={
           <RF>
             {$L('添加实体')}
-            <AiCreateButton preset={{ content: $L('我要创建一个业务实体') }} />
+            <AiCreateButton presetContent={$L('帮我创建一个业务实体。先向我确认实体用途和需要的字段，确认后再创建。')} />
           </RF>
         }
         className="entity-new2">
@@ -43,8 +43,8 @@ class EntityNew2 extends RbModalHandler {
               </a>
             </li>
             <li className="nav-item">
-              <a className="nav-link J_imports" href="#IMPORTS" data-toggle="tab">
-                {$L('从 RB 仓库导入')}
+              <a className="nav-link" href={`${rb.baseUrl}/onboarding`} target="_blank" rel="noopener">
+                {$L('一键搭建')}
               </a>
             </li>
           </ul>
@@ -201,20 +201,6 @@ class EntityNew2 extends RbModalHandler {
                 </div>
               </div>
             </div>
-            <div className="tab-pane" id="IMPORTS">
-              <InitModels ref={(c) => (this._InitModels = c)} />
-              <div className="dialog-footer">
-                <div className="float-right">
-                  <button type="button" className="btn btn-primary" onClick={() => this.postRbImports()}>
-                    {$L('开始导入')}
-                  </button>
-                </div>
-                <div className="float-right">
-                  <p className="protips mt-2 pr-2">{$L('可在导入后根据自身需求做适当调整/修改')}</p>
-                </div>
-                <div className="clearfix" />
-              </div>
-            </div>
             <div className="mt-2 text-right hide">
               <a href="https://getrebuild.com/market/go/1220-rb-store" className="link" target="_blank">
                 {$L('提交数据到 RB 仓库')}
@@ -329,25 +315,6 @@ class EntityNew2 extends RbModalHandler {
       _checkRename(entityLabel, () => {
         renderRbcomp(<ExcelFieldsPreview datas={_data.preview} entityLabel={entityLabel} excelfile={excelfile} title={$L('确认导入字段')} disposeOnHide width="701" />)
       })
-    })
-  }
-
-  postRbImports() {
-    const s = this._InitModels.getSelected()
-    if (s.length < 1) return RbHighbar.create($L('请选择要导入的实体'))
-
-    const $btn = $(this._$container).find('.btn').button('loading')
-    $mp.start()
-    $.post(`/admin/metadata/imports?key=${s.join(',')}`, (res) => {
-      $mp.end()
-
-      if (res.error_code === 0) {
-        RbHighbar.success($L('导入成功'))
-        setTimeout(() => location.reload(), 1500)
-      } else {
-        $btn.button('reset')
-        RbHighbar.error(res.error_msg)
-      }
     })
   }
 }

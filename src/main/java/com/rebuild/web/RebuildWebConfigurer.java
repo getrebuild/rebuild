@@ -51,7 +51,6 @@ import javax.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 
-import static com.rebuild.core.support.ConfigurationItem.AibotDSSecret;
 import static com.rebuild.core.support.ConfigurationItem.AibotName;
 import static com.rebuild.core.support.ConfigurationItem.AppBuild;
 import static com.rebuild.core.support.ConfigurationItem.AppName;
@@ -92,6 +91,7 @@ public class RebuildWebConfigurer implements WebMvcConfigurer, ErrorViewResolver
         thymeleafViewResolver.addStaticVariable(WebConstants.ENV, Application.devMode() ? "dev" : "production");
         thymeleafViewResolver.addStaticVariable(WebConstants.COMMERCIAL, License.getCommercialType());
         thymeleafViewResolver.addStaticVariable(WebConstants.BASE_URL, AppUtils.getContextPath());
+        thymeleafViewResolver.addStaticVariable(WebConstants.HOME_URL, RebuildConfiguration.getHomeUrl());
         thymeleafViewResolver.addStaticVariable(WebConstants.APP_NAME, RebuildConfiguration.get(AppName));
         if (QiniuCloud.instance().available()) {
             thymeleafViewResolver.addStaticVariable(WebConstants.STORAGE_URL, RebuildConfiguration.get(StorageURL));
@@ -114,16 +114,9 @@ public class RebuildWebConfigurer implements WebMvcConfigurer, ErrorViewResolver
         setStaticVariable(PortalUploadMaxSize);
         setStaticVariable(AppBuild);
 
-        if (License.isCommercial()) {
-            String aibot = RebuildConfiguration.get(AibotDSSecret);
-            if (StringUtils.isBlank(aibot)) {
-                thymeleafViewResolver.addStaticVariable("_AiBot", null);
-            } else {
-                thymeleafViewResolver.addStaticVariable("_AiBot", RebuildConfiguration.get(AibotName));
-            }
-        } else {
-            thymeleafViewResolver.addStaticVariable("_AiBot", RebuildConfiguration.get(AibotName));
-        }
+        String aibot = StringUtils.defaultIfBlank(RebuildConfiguration.get(AibotName), null);
+        if (aibot == null && !License.isCommercial()) aibot = "Rex AI 助手";
+        thymeleafViewResolver.addStaticVariable("_AiBot", aibot);
 
         // 清理缓存
         thymeleafViewResolver.clearCache();

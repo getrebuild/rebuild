@@ -18,7 +18,9 @@ import com.rebuild.core.configuration.RebuildApiManager;
 import com.rebuild.core.privileges.bizz.User;
 import com.rebuild.core.privileges.bizz.ZeroEntry;
 import com.rebuild.core.support.RebuildConfiguration;
+import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.JSONUtils;
+import com.rebuild.utils.RateLimiters;
 import com.rebuild.web.user.signup.LoginAction;
 import org.apache.commons.lang.StringUtils;
 
@@ -39,20 +41,21 @@ public class LoginToken extends BaseApi {
         final String user = context.getParameterNotBlank("user");
         final String password = context.getParameter("password");
 
+        if (RateLimiters.LOGIN_TOKEN_4USER.overLimitWhenIncremented("user:" + user)) {
+            return formatFailure(Language.L("请求过于频繁，请稍后重试"), ApiInvokeException.ERR_FREQUENCY);
+        }
+
         String hasError;
         if (StringUtils.isBlank(password)) {
             hasError = checkWithoutPassword(context, user);
         } else {
-            // 兼容处理
             String salt = "iloverb" + LocalDate.now(ZoneOffset.UTC).format(DateTimeFormatter.BASIC_ISO_DATE);
             String passwd45 = EncryptUtils.toSHA256Hex(password);
             passwd45 = EncryptUtils.toSHA256Hex(passwd45 + salt);
-
             hasError = LoginAction.checkUser(user, passwd45);
         }
-        if (hasError != null) {
-            return formatFailure(hasError);
-        }
+
+        if (hasError != null) return formatFailure(hasError);
 
         User loginUser = Application.getUserStore().getUser(user);
         String loginToken = AuthTokenManager.generateOnceToken(loginUser.getId());

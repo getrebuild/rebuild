@@ -776,8 +776,14 @@ const RbViewPage = {
     $('.J_assign').on('click', () => DlgAssign.create({ entity: entity[0], ids: [id] }))
     $('.J_share').on('click', () => DlgShare.create({ entity: entity[0], ids: [id] }))
     $('.J_report').on('click', () => SelectReport.create(entity[0], id))
-    $('.J_aianalysis').on('click', () => {
-      AiBot.init({ draggable: true, preset: { attach: [{ record: this.__id }] } })
+    $('.J_aibot-action').on('click', function () {
+      const presets = {
+        explain: $L('请解读这条记录的关键信息，并指出需要关注的地方。'),
+        summary: $L('请为这条记录生成一段简洁的内容摘要。'),
+        todo: $L('请检查这条记录中可能存在的问题、风险或待办事项。'),
+      }
+      const action = $(this).data('action')
+      RbViewPage.openAiBot(presets[action] || presets.explain, id)
     })
     $('.J_add-detail-menu>a').on('click', function () {
       const iv = { $MAINID$: id }
@@ -824,6 +830,21 @@ const RbViewPage = {
     if (!RbViewPage._RbViewForm) return null
     if (!RbViewPage._RbViewForm._rawModel) return null
     return RbViewPage._RbViewForm._rawModel.layoutId || null
+  },
+
+  // 打开 Rex AI 并附带当前记录
+  openAiBot(content, recordId) {
+    if (!window.AiBot) return
+    window.AiBot.init(
+      {
+        preset: {
+          content: content,
+          attach: [{ record: recordId, id: $random('attach-', true) }],
+          autoSend: true,
+        },
+      },
+      false,
+    )
   },
 
   // 元数据
@@ -954,16 +975,21 @@ const RbViewPage = {
         mainid: that.__id,
         autoExpand: $isTrue(wpc.viewTabsAutoExpand),
         defaultList: $isTrue(wpc.viewTabsDefaultList),
-        isDetail: !!this.showAt2,
+        isDetail: !!configThat.isDetail,
         specLayout: configThat.layout,
       }
 
       // v3.4 明细显示在下方
       if (this.showAt2 === 2) {
-        const $pane = $(`<div class="tab-pane-bottom"><h5><i class="zmdi zmdi-${this.icon}"></i>${this.entityLabel}</h5><div id="${tabId}"></div></div>`).appendTo('.tab-content-bottom')
-        $(`<a class="icon zmdi zmdi-chevron-down" title="${$L('展开/收起')}"></a>`)
-          .appendTo($pane.find('h5'))
-          .on('click', () => $pane.toggleClass('toggle-hide'))
+        const $bmPane = $(`<div class="tab-pane-bottom"><div class="form-line hover form-line46"></div><div id="${tabId}"></div></div>`).appendTo('.tab-content-bottom')
+        $(
+          `<fieldset><legend title="${$L('展开/收起')}"><span><i class="icon zmdi zmdi-${this.icon}"></i> ${this.entityLabel}</span><em class="badge badge-pill badge-primary"></em></legend></fieldset>`,
+        )
+          .appendTo($bmPane.find('.form-line'))
+          .find('legend')
+          .on('click', function () {
+            $bmPane.children('.form-line').toggleClass('collapsed')
+          })
         renderRbcomp(<MixRelatedList {...listProps} />, tabId)
         return
       }
@@ -976,6 +1002,7 @@ const RbViewPage = {
         $tabPane.find('.related-list').length === 0 && renderRbcomp(<MixRelatedList {...listProps} />, $tabPane)
       })
     })
+
     this.updateVTabs()
 
     // for Admin
@@ -994,8 +1021,8 @@ const RbViewPage = {
 
     $.get(`/app/entity/related-counts?mainid=${this.__id}&relateds=${specEntities.join(',')}`, function (res) {
       for (let k in res.data || {}) {
+        const tabId = `#tab-${k.replace('.', '--')}`
         if (~~res.data[k] > 0) {
-          const tabId = `#tab-${k.replace('.', '--')}`
           const $tabNav = $(`.nav-tabs a[href="${tabId}"]`)
           if ($tabNav[0]) {
             $tabNav.parent().removeClass('hide')
@@ -1005,11 +1032,14 @@ const RbViewPage = {
           } else {
             const $tabLine = $(tabId)
             if ($tabLine[0]) {
-              let $span = $tabLine.prev().find('span')
-              if (!$span[0]) $span = $('<span></span>').appendTo($tabLine.prev())
-              $span.text(` (${res.data[k]})`)
+              $tabLine.closest('.tab-pane-bottom').removeClass('hide')
+              $tabLine.prev().find('em').text(res.data[k])
             }
           }
+        } else if ($isTrue(wpc.viewTabsAutoHide)) {
+          // 隐藏无记录（v4.6 含下方区块）
+          const $tabLine = $(tabId)
+          if ($tabLine[0]) $tabLine.closest('.tab-pane-bottom').addClass('hide')
         }
       }
     })
@@ -1169,12 +1199,13 @@ $(document).ready(() => {
     if ($(window.frameElement).data('subview')) {
       // SubView
     } else {
-      $('.J_record-next')
-        .removeClass('hide')
-        .on('click', () => parent.RbListPage._RbList.jumpView(1))
-      $('.J_record-prev')
-        .removeClass('hide')
-        .on('click', () => parent.RbListPage._RbList.jumpView(-1))
+      // 4.6 去除
+      // $('.J_record-next')
+      //   .removeClass('hide')
+      //   .on('click', () => parent.RbListPage._RbList.jumpView(1))
+      // $('.J_record-prev')
+      //   .removeClass('hide')
+      //   .on('click', () => parent.RbListPage._RbList.jumpView(-1))
     }
   }
 
