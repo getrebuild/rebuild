@@ -1711,6 +1711,14 @@ class ChatSidebar extends React.Component {
     if (this._frame1) {
       $(this._$el).on('shown.bs.dropdown', '.chat-list', (e) => this._relocateDropdown(e.target))
     }
+
+    // 触屏下「…」默认隐藏，长按会话行弹出操作菜单
+    $onLongPress(this._$el, '.chat-list ul > li > a', function () {
+      const $li = $(this).parent()
+      $li.addClass('lp-open')
+      $li.find('> span > a[data-toggle="dropdown"]').trigger('click')
+      $(document).one('hidden.bs.dropdown', () => $li.removeClass('lp-open'))
+    })
   }
 
   // 菜单脱离滚动容器（.chat-list）裁剪，按触发图标位置重新定位

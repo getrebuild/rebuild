@@ -389,6 +389,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
   padding-right: 24px;
   color: inherit;
   text-decoration: none;
+  -webkit-touch-callout: none;
+  user-select: none;
 }
 
 .chat-sidebar .chat-list ul > li > a:hover {
@@ -436,14 +438,19 @@ See LICENSE and COMMERCIAL in the project root for license information.
   opacity: 0.8;
 }
 
-.chat-sidebar .chat-list ul > li:hover > span > a {
+@media (hover: hover) {
+  .chat-sidebar .chat-list ul > li:hover > span > a {
+    display: inline-block;
+  }
+}
+
+.chat-sidebar .chat-list ul > li.lp-open > span > a {
   display: inline-block;
 }
 
-@media (hover: none), (pointer: coarse) {
-  .chat-sidebar .chat-list ul > li > span > a {
-    display: inline-block;
-  }
+.chat-sidebar .chat-list ul > li.lp-open > span > .chat-item-loading,
+.chat-sidebar .chat-list ul > li.lp-open > span > .chat-item-unseen {
+  display: none;
 }
 
 .chat-sidebar .chat-list ul > li > span > .dropdown-menu {

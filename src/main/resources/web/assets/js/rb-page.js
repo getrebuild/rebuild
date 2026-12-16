@@ -2022,3 +2022,42 @@ function $showFireworks(c) {
     container.remove()
   }, 1800)
 }
+
+// 长按（触屏，事件委托）。callback(this 为命中元素)，长按后自动抑制随后的 click
+var $onLongPress = function (el, selector, callback, delay) {
+  var timer = null
+  var start = null
+  var fired = false
+  $(el)
+    .on('touchstart', selector, function (e) {
+      var t = e.originalEvent.touches[0]
+      var self = this
+      start = { x: t.clientX, y: t.clientY }
+      fired = false
+      timer = setTimeout(function () {
+        timer = null
+        fired = true
+        callback.call(self, e)
+      }, delay || 500)
+    })
+    .on('touchmove', selector, function (e) {
+      if (!timer) return
+      var t = e.originalEvent.touches[0]
+      if (Math.abs(t.clientX - start.x) > 10 || Math.abs(t.clientY - start.y) > 10) {
+        clearTimeout(timer)
+        timer = null
+      }
+    })
+    .on('touchend touchcancel', selector, function () {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    })
+    .on('click', selector, function (e) {
+      if (fired) {
+        fired = false
+        $stopEvent(e, true)
+      }
+    })
+}
