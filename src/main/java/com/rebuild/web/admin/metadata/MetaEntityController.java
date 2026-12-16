@@ -33,19 +33,15 @@ import com.rebuild.core.metadata.impl.Entity2Schema;
 import com.rebuild.core.metadata.impl.ExcelEntity;
 import com.rebuild.core.metadata.impl.MetaEntityService;
 import com.rebuild.core.privileges.UserHelper;
-import com.rebuild.core.rbstore.MetaschemaExporter;
 import com.rebuild.core.service.general.QuickCodeReindexTask;
 import com.rebuild.core.support.License;
-import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.utils.RbAssert;
 import com.rebuild.web.EntityController;
-import com.rebuild.web.commons.FileDownloader;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -58,7 +54,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -273,22 +268,6 @@ public class MetaEntityController extends EntityController {
         } catch (Exception ex) {
             log.error("entity-drop", ex);
             return RespBody.error(ex);
-        }
-    }
-
-    @GetMapping("entity/entity-export")
-    public void entityExport(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        final Entity entity = getEntityById(getIdParameterNotNull(request, "id"));
-
-        File dest = RebuildConfiguration.getFileOfTemp("schema-" + entity.getName() + ".json");
-        if (dest.exists()) FileUtils.deleteQuietly(dest);
-
-        new MetaschemaExporter(entity, true).export(dest);
-
-        if (ServletUtils.isAjaxRequest(request)) {
-            writeSuccess(response, JSONUtils.toJSONObject("file", dest.getName()));
-        } else {
-            FileDownloader.downloadTempFile(response, dest);
         }
     }
 
