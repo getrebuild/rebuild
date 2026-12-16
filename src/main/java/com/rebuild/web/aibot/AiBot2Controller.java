@@ -31,7 +31,6 @@ import com.rebuild.core.aibot2.SuggestQuestions;
 import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserHelper;
-import com.rebuild.core.service.query.QueryHelper;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.KVStorage;
 import com.rebuild.core.support.RebuildConfiguration;
@@ -178,6 +177,8 @@ public class AiBot2Controller extends BaseController {
         boolean useDefault;
         ID chatid = getOwnedChatId(req);
         if (chatid != null) {
+            JSONObject viewing = getViewing(chatid, user);
+            if (viewing != null) return getViewingHint(viewing);
             Chat chat = ChatManager.getChat(chatid);
             agent = chat.getAgent();
             // 以库中绑定的智能体 ID 判断，避免禁用后回退默认智能体导致拦截失效
@@ -243,9 +244,41 @@ public class AiBot2Controller extends BaseController {
         if (chatid == null) return null;
 
         ID user = getRequestUser(req);
-        Object createdBy = QueryHelper.queryFieldValue(chatid, "createdBy");
-        Assert.notNull(createdBy, "Chat Not Found : " + chatid);
-        return user.equals(createdBy) || UserHelper.isAdmin(user) ? chatid : null;
+        Object[] owner = getChatOwner(chatid);
+        Assert.notNull(owner, "Chat Not Found : " + chatid);
+        ID createdBy = (ID) owner[0];
+        if (UserHelper.isAdmin(user)) return chatid;
+        // 系统会话仅管理员可查看
+        if (!user.equals(createdBy) || ChatManager.isSystemChat(createdBy, (String) owner[1])) return null;
+        return chatid;
+    }
+
+    private static Object[] getChatOwner(ID chatid) {
+        return Application.createQueryNoFilter("select createdBy,source from AibotChat where chatId = ?")
+                .setParameter(1, chatid)
+                .unique();
+    }
+
+    /**
+     * 非本人普通会话（系统会话、管理员查看他人/访客会话）的查看上下文，普通会话返回 null
+     */
+    private static JSONObject getViewing(ID chatid, ID user) {
+        if (!UserHelper.isAdmin(user)) return null;
+        Object[] owner = getChatOwner(chatid);
+        if (owner == null) return null;
+        ID createdBy = (ID) owner[0];
+        String source = (String) owner[1];
+        String mode = ChatManager.isSystemChat(createdBy, source) ? "system"
+                : (!user.equals(createdBy) ? "admin" : null);
+        if (mode == null) return null;
+        String ownerName = "system".equals(mode) ? Language.L("系统") : ChatManager.getChatOwnerName(createdBy, source);
+        return JSONUtils.toJSONObject(
+                new String[]{"mode", "owner"},
+                new Object[]{mode, ownerName});
+    }
+
+    private static String getViewingHint(JSONObject viewing) {
+        return Language.L("正在查看 %s 会话，不能继续对话", viewing.getString("owner"));
     }
 
     private ID getOwnedChatIdNotNull(HttpServletRequest req) {
@@ -337,13 +370,9 @@ public class AiBot2Controller extends BaseController {
             data.put("suggestQuestions", suggestQuestions);
         }
 
-        // 管理员查看他人会话时返回所属人，前端显示标识
-        if (chatid != null && UserHelper.isAdmin(user)) {
-            Object createdBy = QueryHelper.queryFieldValue(chatid, "createdBy");
-            if (!user.equals(createdBy)) {
-                data.put("viewAsAdmin", UserHelper.getName((ID) createdBy));
-            }
-        }
+        // 非本人普通会话（系统会话、管理员查看他人/访客会话）统一返回查看上下文，决定输入框禁用与侧栏不重置
+        JSONObject viewing = chatid == null ? null : getViewing(chatid, user);
+        if (viewing != null) data.put("viewing", viewing);
 
         data.put("agents", agents);
         data.put("agentId", agentId);

@@ -625,10 +625,11 @@ public class AiBot2AdminController extends BaseController {
         final ID user = getIdParameter(request, "user");
         final ID agent = getIdParameter(request, "agent");
         final boolean defaultAgent = agent == null && "default".equals(getParameter(request, "agent"));
+        final boolean includeSystem = getBoolParameter(request, "includeSystem");
         final int pageNo = getIntParameter(request, "pageNo", 1);
         final int pageSize = 20;
 
-        String where = CHAT_VISIBLE_WHERE;
+        String where = includeSystem ? " where 1=1" : CHAT_VISIBLE_WHERE;
         if (user != null) where += " and createdBy = '" + user + "'";
         if (agent != null) where += " and agentId = '" + agent + "'";
         else if (defaultAgent) where += " and agentId is null";
@@ -658,22 +659,24 @@ public class AiBot2AdminController extends BaseController {
         }
 
         Query listQuery = Application.createQueryNoFilter(
-                "select chatId,subject,createdBy,token,modifiedOn,summary from AibotChat" + where + " order by modifiedOn desc");
+                "select chatId,subject,createdBy,token,modifiedOn,summary,source from AibotChat" + where + " order by modifiedOn desc");
         for (int i = 0; i < dateParams.size(); i++) listQuery.setParameter(i + 1, dateParams.get(i));
         Object[][] array = listQuery.setLimit(pageSize, pageNo * pageSize - pageSize).array();
 
         JSONArray data = new JSONArray();
         for (Object[] o : array) {
             ID createdBy = (ID) o[2];
+            String source = (String) o[6];
+            boolean isSystem = ChatManager.isSystemChat(createdBy, source);
+            String userName = ChatManager.getChatOwnerName(createdBy, source);
             String summaryText = null;
             if (JSONUtils.wellFormat(o[5])) {
                 JSON summary = JSONUtils.parseSafe((String) o[5]);
                 if (summary instanceof JSONObject) summaryText = ((JSONObject) summary).getString("short");
             }
             JSONObject item = JSONUtils.toJSONObject(
-                    new String[]{"id", "subject", "userName", "token", "modifiedOn", "summary"},
-                    new Object[]{o[0], o[1], UserService.AIBOT_USER.equals(createdBy)
-                            ? Language.L("访客") : UserHelper.getName(createdBy),
+                    new String[]{"id", "subject", "userName", "system", "token", "modifiedOn", "summary"},
+                    new Object[]{o[0], o[1], userName, isSystem,
                             o[3] == null ? 0L : o[3], o[4] == null ? null
                                     : CalendarUtils.getDateFormat("yyyy-MM-dd HH:mm").format((Date) o[4]), summaryText});
             data.add(item);

@@ -1403,7 +1403,7 @@ class RichContent extends React.Component {
 
     return (
       <div className="msg-text" ref={(c) => (this._$el = c)}>
-        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(content) }}></span>
+        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(FixMd.fix(content)) }}></span>
       </div>
     )
   }
@@ -2213,4 +2213,10 @@ class RecordSelectorModal2 extends RecordSelectorModal {
       </div>
     )
   }
+}
+
+const FixMd = {
+  fix(md) {
+    return md
+  },
 }
