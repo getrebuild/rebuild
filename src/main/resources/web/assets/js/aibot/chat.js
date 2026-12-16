@@ -250,6 +250,7 @@ class Chat extends React.Component {
 
   send(data, onDone) {
     this._stopPendingPoll()
+    const isNewChat = !this.state.chatid
     this._ChatMessages.scrollToBottom(true)
     this._ChatMessages.appendMessage(data)
     this._chatStarted = true
@@ -267,7 +268,7 @@ class Chat extends React.Component {
             typeof onChunk === 'function' && onChunk({ ...res })
             typeof onChunk === 'function' && onChunk({ type: '_done' })
             typeof onDone === 'function' && onDone(res.content || '')
-            this._ChatSidebar && this._ChatSidebar._loadChatList()
+            this._refreshChatListOnDone(isNewChat)
           })
         },
       })
@@ -276,6 +277,8 @@ class Chat extends React.Component {
 
   sendStream(data, onDone) {
     this._stopPendingPoll()
+    const isNewChat = !this.state.chatid
+    this._sentIsNewChat = isNewChat
     this._ChatMessages.scrollToBottom(true)
     this._ChatMessages.appendMessage(data)
     this._chatStarted = true
@@ -306,7 +309,7 @@ class Chat extends React.Component {
               if (interrupted) return
               typeof onChunk === 'function' && onChunk({ type: '_done' })
               typeof onDone === 'function' && onDone(fullContent)
-              this._ChatSidebar && this._ChatSidebar._loadChatList()
+              this._refreshChatListOnDone(isNewChat)
             },
           )
         },
@@ -366,10 +369,20 @@ class Chat extends React.Component {
           this._notifyPending = null
           this._ChatMessages.setMessages(newMessages, true, null)
           this._ChatInput.setState({ postState: 0 })
-          this._ChatSidebar && this._ChatSidebar._loadChatList()
+          this._refreshChatListOnDone(this._sentIsNewChat)
         }
       })
     }, 3000)
+  }
+
+  _refreshChatListOnDone(isNewChat) {
+    const sidebar = this._ChatSidebar
+    if (!sidebar) return
+    sidebar._loadChatList()
+    if (isNewChat) {
+      // 标题由后端异步生成，补一次刷新显示新标题
+      setTimeout(() => sidebar._loadChatList(), 3000)
+    }
   }
 
   _stopPendingPoll() {

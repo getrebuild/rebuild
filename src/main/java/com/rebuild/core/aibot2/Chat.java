@@ -457,7 +457,31 @@ public class Chat implements Serializable {
         chatLogger().log("ASSISTANT", aiMessage);
 
         this.store();
+
+        if (isFirstSuccessfulReply()) {
+            String userContent = null;
+            for (Message m : messages) {
+                if (ROLE_USER.equals(m.getRole())) {
+                    userContent = m.getContent();
+                    break;
+                }
+            }
+            ChatManager.scheduleAutoTitle(getChatid(), agent, userContent, aiMessage);
+        }
         return message;
+    }
+
+    /**
+     * 是否为会话首个成功回答（失败重试后的首个成功回答也计算在内）
+     *
+     * @return
+     */
+    private boolean isFirstSuccessfulReply() {
+        int replies = 0;
+        for (Message m : messages) {
+            if (ROLE_AI.equals(m.getRole()) && m.getError() == null) replies++;
+        }
+        return replies == 1;
     }
 
     /**

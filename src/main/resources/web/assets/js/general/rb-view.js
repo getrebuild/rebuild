@@ -1199,12 +1199,13 @@ $(document).ready(() => {
     if ($(window.frameElement).data('subview')) {
       // SubView
     } else {
-      $('.J_record-next')
-        .removeClass('hide')
-        .on('click', () => parent.RbListPage._RbList.jumpView(1))
-      $('.J_record-prev')
-        .removeClass('hide')
-        .on('click', () => parent.RbListPage._RbList.jumpView(-1))
+      // 4.6 去除
+      // $('.J_record-next')
+      //   .removeClass('hide')
+      //   .on('click', () => parent.RbListPage._RbList.jumpView(1))
+      // $('.J_record-prev')
+      //   .removeClass('hide')
+      //   .on('click', () => parent.RbListPage._RbList.jumpView(-1))
     }
   }
 
