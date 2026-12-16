@@ -110,9 +110,6 @@ class Chat extends React.Component {
     if (this.state.agentId !== prevState.agentId || this.state.agents !== prevState.agents || this.state.chatid !== prevState.chatid) {
       this.refreshAgentTitle()
     }
-    if (this.state.viewAsAdmin !== prevState.viewAsAdmin) {
-      typeof this.props.onViewAsAdmin === 'function' && this.props.onViewAsAdmin(this.state.viewAsAdmin)
-    }
   }
 
   getCurrentAgent() {
@@ -174,7 +171,7 @@ class Chat extends React.Component {
       __streamController = null
     }
 
-    this.setState({ chatid: chatid || null, agentId: agentId || null, viewAsAdmin: null, defaultDisabled: false })
+    this.setState({ chatid: chatid || null, agentId: agentId || null, viewing: null, defaultDisabled: false })
     if (!keepView) this._ChatMessages.setMessages([], true, null)
     // 新会话标题回到默认智能体名称（默认智能体禁用时同样使用）
     if (!chatid && !keepView && typeof this.props.onAgentChanged === 'function') this.props.onAgentChanged(null)
@@ -206,7 +203,7 @@ class Chat extends React.Component {
           agents,
           agentId: agentId || d.agentId || null,
           skills: d.skills || [],
-          viewAsAdmin: d.viewAsAdmin || null,
+          viewing: d.viewing || null,
           defaultDisabled: !!d.defaultDisabled,
         })
         let messages = d.messages || []
@@ -404,6 +401,20 @@ class ChatInput extends React.Component {
   render() {
     const _Chat = this.props._Chat
     const agents = _Chat.state.agents || []
+    const viewing = _Chat.state.viewing
+    if (viewing) {
+      return (
+        <div className="chat-input-container">
+          <div className="chat-input text-muted">
+            <div className="w-100 text-center">
+              <i className="mdi mdi-lock-outline mr-1" />
+              {$L('正在查看 %s 会话，不能继续对话', viewing.owner)}
+            </div>
+          </div>
+        </div>
+      )
+    }
+
     if (_Chat.state.agents !== null && agents.length === 0 && !_Chat.state.agentId) {
       return (
         <div className="chat-input-container">
@@ -554,6 +565,7 @@ class ChatInput extends React.Component {
     if (this.state.postState !== 0) return
 
     const _Chat = this.props._Chat
+    if (_Chat.state.viewing) return
     if (Array.isArray(_Chat.state.agents) && _Chat.state.agents.length === 0 && !_Chat.state.agentId) return
 
     // 无文字但有附件（文件/记录等）或技能时允许发送
@@ -1391,7 +1403,7 @@ class RichContent extends React.Component {
 
     return (
       <div className="msg-text" ref={(c) => (this._$el = c)}>
-        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(window.FixMd.fix(content)) }}></span>
+        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(content) }}></span>
       </div>
     )
   }
@@ -1755,8 +1767,8 @@ class ChatSidebar extends React.Component {
 
   componentDidUpdate(props, prevState) {
     if (prevState.current !== this.state.current && this.state.current) {
-      // 管理员查看他人会话时不持久化，避免下次打开加载别人的会话
-      if (!this.props._Chat.state.viewAsAdmin) {
+      // 非本人普通会话（系统会话、管理员查看他人/访客会话）时不持久化，避免下次打开加载别人的会话
+      if (!this.props._Chat.state.viewing) {
         $storage.set('__AiBotLastChatId', this.state.current)
       }
     }
@@ -1786,8 +1798,8 @@ class ChatSidebar extends React.Component {
 
       if (this.state.current) {
         const exists = data.some((g) => g.items.some((x) => x.chatid === this.state.current))
-        // 管理员查看他人会话时不重置（该会话不在自己的列表里）
-        if (!exists && !this.props._Chat.state.viewAsAdmin) {
+        // 非本人普通会话（系统会话、管理员查看他人/访客会话）时不重置（该会话不在自己的列表里）
+        if (!exists && !this.props._Chat.state.viewing) {
           this.props._Chat.initChat()
           this.setState({ current: null })
         }

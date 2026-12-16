@@ -158,7 +158,7 @@ public class ChatStreamExecutor {
                         }
 
                         String content = choice.delta().content().orElse("");
-                        if (StringUtils.isNotBlank(content) && !reasoningFound) {
+                        if (StringUtils.isNotEmpty(content) && !reasoningFound) {
                             FeedResult fr = thinkParser.feed(content);
                             if (StringUtils.isNotBlank(fr.getReasoning())) {
                                 echoReasoning(fr.getReasoning());
@@ -166,7 +166,8 @@ public class ChatStreamExecutor {
                             content = fr.getContent();
                         }
 
-                        if (StringUtils.isNotBlank(content)) {
+                        // 换行/空白 delta 必须保留，否则流式累加与落库内容会丢失段落与列表的换行
+                        if (StringUtils.isNotEmpty(content)) {
                             echoText(content);
                             fullContent.append(content);
                             fullContentAll.append(content);
