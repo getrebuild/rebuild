@@ -56,7 +56,7 @@ public class ChatRequest {
     @Getter
     private final JSONObject reqJson;
 
-    private static final int MAX_ATTACH_ITEMS = 10;
+    private static final int MAX_ATTACH_ITEMS = 20;
     private static final int MAX_ATTACH_LIST_ROWS = 200;
     private static final int MAX_VECTOR_CHARS = 50000;
 

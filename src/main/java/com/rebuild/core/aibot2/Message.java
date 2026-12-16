@@ -40,6 +40,8 @@ public class Message implements Serializable {
     private JSONArray toolHistory;
     // 知识库检索命中的图片，随回答展示
     private JSONArray images;
+    // 工具调用产出的结构化展示卡片
+    private JSONArray cards;
 
     private ID userReqChatid;
     private JSON userReqJson;
@@ -85,6 +87,12 @@ public class Message implements Serializable {
         this.images = images;
     }
 
+    protected Message(String role, String content, String reasoning, String error, ChatRequest chatRequest,
+                      JSONArray toolHistory, JSONArray images, JSONArray cards) {
+        this(role, content, reasoning, error, chatRequest, toolHistory, images);
+        this.cards = cards;
+    }
+
     protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson, JSONArray toolHistory) {
         this(role, content, reasoning, error, userReqChatid, userReqJson, toolHistory, null);
     }
@@ -94,6 +102,12 @@ public class Message implements Serializable {
         this(role, content, reasoning, error, userReqChatid, userReqJson);
         this.toolHistory = toolHistory;
         this.images = images;
+    }
+
+    protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson,
+                      JSONArray toolHistory, JSONArray images, JSONArray cards) {
+        this(role, content, reasoning, error, userReqChatid, userReqJson, toolHistory, images);
+        this.cards = cards;
     }
 
     /**
@@ -121,6 +135,7 @@ public class Message implements Serializable {
             if (reasoning != null) d.put("reasoning", reasoning);
             if (toolHistory != null) d.put("toolHistory", toolHistory);
             if (images != null && !images.isEmpty()) d.put("images", images);
+            if (cards != null && !cards.isEmpty()) d.put("cards", cards);
         }
 
         d.put("_chatid", userReqChatid);

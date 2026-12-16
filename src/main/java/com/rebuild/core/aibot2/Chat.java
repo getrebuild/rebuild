@@ -433,15 +433,58 @@ public class Chat implements Serializable {
      */
     public Message completionAfter(String aiMessage, String reasoning, ChatRequest chatRequest,
                                    JSONArray toolHistory, JSONArray images) {
+        return completionAfter(aiMessage, reasoning, chatRequest, toolHistory, images, null);
+    }
+
+    /**
+     * 完成后存储消息内容（含本轮工具调用、结果、图片与工具卡片）
+     *
+     * @param aiMessage
+     * @param reasoning
+     * @param chatRequest
+     * @param toolHistory 可为 null
+     * @param images 可为 null
+     * @param cards 可为 null
+     * @return
+     */
+    public Message completionAfter(String aiMessage, String reasoning, ChatRequest chatRequest,
+                                   JSONArray toolHistory, JSONArray images, JSONArray cards) {
         Message message = new Message(ROLE_AI, aiMessage, StringUtils.trimToNull(reasoning), null,
-                chatRequest, toolHistory, images);
+                chatRequest, toolHistory, images, cards);
         messages.add(message);
 
         if (StringUtils.isNotBlank(reasoning)) chatLogger().log("REASONING", reasoning);
         chatLogger().log("ASSISTANT", aiMessage);
 
         this.store();
+
+        if (isFirstSuccessfulReply()) {
+            String userContent = null;
+            for (Message m : messages) {
+                if (ROLE_USER.equals(m.getRole())) {
+                    userContent = m.getContent();
+                    break;
+                }
+            }
+            // 带附件时消息内容含向量前缀，初始标题取自请求原文，需一并传入比对
+            String rawContent = chatRequest == null || chatRequest.getReqJson() == null
+                    ? null : chatRequest.getReqJson().getString("content");
+            ChatManager.scheduleAutoTitle(getChatid(), agent, userContent, aiMessage, rawContent);
+        }
         return message;
+    }
+
+    /**
+     * 是否为会话首个成功回答（失败重试后的首个成功回答也计算在内）
+     *
+     * @return
+     */
+    private boolean isFirstSuccessfulReply() {
+        int replies = 0;
+        for (Message m : messages) {
+            if (ROLE_AI.equals(m.getRole()) && m.getError() == null) replies++;
+        }
+        return replies == 1;
     }
 
     /**
@@ -518,7 +561,8 @@ public class Chat implements Serializable {
                 String error = msgJson.getString("error");
                 JSONArray toolHistory = msgJson.getJSONArray("toolHistory");
                 JSONArray images = msgJson.getJSONArray("images");
-                messages.add(new Message(role, content, reasoning, error, getChatid(), msgJson, toolHistory, images));
+                JSONArray cards = msgJson.getJSONArray("cards");
+                messages.add(new Message(role, content, reasoning, error, getChatid(), msgJson, toolHistory, images, cards));
             }
         }
     }

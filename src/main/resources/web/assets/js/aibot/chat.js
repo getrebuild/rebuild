@@ -250,6 +250,7 @@ class Chat extends React.Component {
 
   send(data, onDone) {
     this._stopPendingPoll()
+    const isNewChat = !this.state.chatid
     this._ChatMessages.scrollToBottom(true)
     this._ChatMessages.appendMessage(data)
     this._chatStarted = true
@@ -267,7 +268,7 @@ class Chat extends React.Component {
             typeof onChunk === 'function' && onChunk({ ...res })
             typeof onChunk === 'function' && onChunk({ type: '_done' })
             typeof onDone === 'function' && onDone(res.content || '')
-            this._ChatSidebar && this._ChatSidebar._loadChatList()
+            this._refreshChatListOnDone(isNewChat)
           })
         },
       })
@@ -276,6 +277,8 @@ class Chat extends React.Component {
 
   sendStream(data, onDone) {
     this._stopPendingPoll()
+    const isNewChat = !this.state.chatid
+    this._sentIsNewChat = isNewChat
     this._ChatMessages.scrollToBottom(true)
     this._ChatMessages.appendMessage(data)
     this._chatStarted = true
@@ -306,12 +309,19 @@ class Chat extends React.Component {
               if (interrupted) return
               typeof onChunk === 'function' && onChunk({ type: '_done' })
               typeof onDone === 'function' && onDone(fullContent)
-              this._ChatSidebar && this._ChatSidebar._loadChatList()
+              this._refreshChatListOnDone(isNewChat)
             },
           )
         },
       })
     }, 20)
+  }
+
+  // 以用户输入的方式发送一条快捷消息（如卡片上的确认/取消）
+  sendText(text) {
+    const input = this._ChatInput
+    if (!input || input.state.postState !== 0) return
+    input.setState({ content: text }, () => input.hanldeSend())
   }
 
   // 流空闲超时或网络中断后改为轮询落库结果（后端不中断，继续生成并保存）
@@ -359,10 +369,20 @@ class Chat extends React.Component {
           this._notifyPending = null
           this._ChatMessages.setMessages(newMessages, true, null)
           this._ChatInput.setState({ postState: 0 })
-          this._ChatSidebar && this._ChatSidebar._loadChatList()
+          this._refreshChatListOnDone(this._sentIsNewChat)
         }
       })
     }, 3000)
+  }
+
+  _refreshChatListOnDone(isNewChat) {
+    const sidebar = this._ChatSidebar
+    if (!sidebar) return
+    sidebar._loadChatList()
+    if (isNewChat) {
+      // 标题由后端异步生成，补一次刷新显示新标题
+      setTimeout(() => sidebar._loadChatList(), 3000)
+    }
   }
 
   _stopPendingPoll() {
@@ -553,6 +573,10 @@ class ChatInput extends React.Component {
 
     const refChatid = cmd === 'ref' ? _Chat.state.chatid : null
     if (refChatid) attach = [...attach, { refChat: refChatid, id: $random('attach-', true) }]
+    if (attach.length > 20) {
+      attach = attach.slice(0, 20)
+      RbHighbar.create($L('一次最多引用 20 项内容，其余项已忽略'))
+    }
 
     if (cmd === 'new' || cmd === 'ref') {
       if (remaining || refChatid) {
@@ -566,7 +590,7 @@ class ChatInput extends React.Component {
     const data = {
       role: 'user',
       content: remaining,
-      attach: this.state.attach,
+      attach: attach,
       skill: _Chat.agentFeature('allowSkill') ? this.state.activeSkill : null,
       sendTime: Date.now(),
     }
@@ -902,7 +926,13 @@ class ChatMessages extends React.Component {
 class ChatMessage extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { ...props, waitResp: props.sendResp ? 1 : 0, reasoningOpen: !!props.sendResp, stallHint: null }
+    this.state = {
+      ...props,
+      waitResp: props.sendResp ? 1 : 0,
+      reasoningOpen: !!props.sendResp,
+      stallHint: null,
+      cards: props.cards || [],
+    }
   }
 
   componentDidMount() {
@@ -942,6 +972,17 @@ class ChatMessage extends React.Component {
         }
 
         if (data.images) this.setState({ images: data.images })
+        if (data.cards) this.setState({ cards: data.cards })
+
+        // 工具调用产出的结构化卡片
+        if (data.type === '_card') {
+          try {
+            this.setState({ cards: [...(this.state.cards || []), JSON.parse(data.content)] })
+          } catch (e) {
+            console.error('Invalid chat card', e)
+          }
+          return
+        }
 
         // 工具执行中的进度提示，收到正文或思考内容后清除
         if (data.type === '_tool') {
@@ -1010,6 +1051,7 @@ class ChatMessage extends React.Component {
         reasoning: this.props.reasoning,
         error: this.props.error,
         images: this.props.images !== undefined ? this.props.images : this.state.images,
+        cards: this.props.cards || this.state.cards || [],
         waitResp: 0,
         reasoningOpen: false,
         toolHint: null,
@@ -1215,6 +1257,7 @@ class ChatMessage extends React.Component {
             </div>
           )}
           <RichContent content={this.state.content} ready={ready} />
+          {this.renderCards(ready)}
           {this.renderImages()}
           {this.state.error && (
             <div className="msg-text">
@@ -1233,10 +1276,107 @@ class ChatMessage extends React.Component {
     return null
   }
 
+  // 工具调用产出的结构化结果卡片
+  renderCards(ready) {
+    const cards = this.state.cards || []
+    if (cards.length === 0) return null
+
+    return (
+      <div className="msg-toolcards">
+        {cards.map((card, idx) => (
+          <ToolCard card={card} key={idx} disabled={!ready} onAction={(text) => this._quickSend(text)} />
+        ))}
+      </div>
+    )
+  }
+
+  _quickSend(text) {
+    const _Chat = this.props._ChatMessages && this.props._ChatMessages.props._Chat
+    _Chat && _Chat.sendText(text)
+  }
+
   renderError() {
     return (
       <div className="msg-error">
         <div className="msg-content">{this.state.error || 'UNKNOW ERROR'}</div>
+      </div>
+    )
+  }
+}
+
+// 工具调用结构化结果卡片
+class ToolCard extends React.Component {
+  render() {
+    const card = this.props.card || {}
+    if (card.type === 'records') return this.renderRecords(card)
+    if (card.type === 'recordAction') return this.renderRecordAction(card)
+    return null
+  }
+
+  renderRecordLink(id, text) {
+    return (
+      <a href={`${rb.baseUrl}/app/redirect?id=${id}&type=newtab`} target="_blank" rel="noopener noreferrer">
+        {text}
+      </a>
+    )
+  }
+
+  renderRecords(card) {
+    const columns = card.columns || []
+    const rows = card.rows || []
+    // 其余列按百分比定宽，名称列占剩余宽度
+    const widths = { approvalState: '16%', owningUser: '20%', modifiedOn: '26%' }
+    return (
+      <div className="msg-card">
+        <div className="msg-card-head">
+          <span className="msg-card-title">
+            <i className="mdi mdi-table" /> {card.entityLabel || card.entity || $L('查询结果')}
+            {card.total > 0 ? ` · ${$L('共 %s 条', card.total)}` : ''}
+          </span>
+        </div>
+        <div className="msg-card-body">
+          <table className="table table-sm mb-0">
+            <thead>
+              <tr>
+                {columns.map((c) => (
+                  <th key={c.key} style={widths[c.key] ? { width: widths[c.key] } : null}>
+                    {c.label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, idx) => (
+                <tr key={idx}>
+                  {columns.map((c, cidx) => {
+                    const raw = (row.cells || {})[c.key]
+                    const text = c.key === 'modifiedOn' && raw ? $shortDate(raw) || raw : raw
+                    return (
+                      <td key={c.key} title={text || null}>
+                        {cidx === 0 && row.id ? this.renderRecordLink(row.id, text || row.id) : text}
+                      </td>
+                    )
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    )
+  }
+
+  renderRecordAction(card) {
+    const title = card.action === 'updated' ? $L('已更新记录') : $L('已新建记录')
+    return (
+      <div className="msg-card">
+        <div className="msg-card-head">
+          <span className="msg-card-title">
+            <i className="mdi mdi-check-circle-outline" /> {title}
+            {card.name ? ` · ${card.name}` : ''}
+          </span>
+          {card.id && <span className="msg-card-extra">{this.renderRecordLink(card.id, $L('查看记录'))}</span>}
+        </div>
       </div>
     )
   }
@@ -1575,6 +1715,14 @@ class ChatSidebar extends React.Component {
     if (this._frame1) {
       $(this._$el).on('shown.bs.dropdown', '.chat-list', (e) => this._relocateDropdown(e.target))
     }
+
+    // 触屏下「…」默认隐藏，长按会话行弹出操作菜单
+    $onLongPress(this._$el, '.chat-list ul > li > a', function () {
+      const $li = $(this).parent()
+      $li.addClass('lp-open')
+      $li.find('> span > a[data-toggle="dropdown"]').trigger('click')
+      $(document).one('hidden.bs.dropdown', () => $li.removeClass('lp-open'))
+    })
   }
 
   // 菜单脱离滚动容器（.chat-list）裁剪，按触发图标位置重新定位

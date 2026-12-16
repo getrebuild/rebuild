@@ -53,6 +53,7 @@
   <meta name="rb._rbTempAuth" content="true" th:if="${session.rbTempAuth != null}" />
   <meta name="rb._markWatermarkText" th:content="${markWatermarkText}" th:if="${markWatermarkText != null}" />
   <meta name="rb._aibotName" th:content="${_AiBot}" th:if="${_AiBot != null}" />
+  <meta name="rb._allowUseAiBot" content="true" th:if="${_AiBot != null && _AllowUseAiBot == true}" />
   <!--[if IE]><script>location.href = '[[${baseUrl}]]/error/unsupported-browser'</script><![endif]-->
   <th:block th:if="${style == 'dark2'}">
     <link rel="stylesheet" type="text/css" th:href="@{/assets/css/theme-dark2-base.css}" />

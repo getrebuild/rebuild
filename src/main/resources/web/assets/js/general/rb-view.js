@@ -776,6 +776,15 @@ const RbViewPage = {
     $('.J_assign').on('click', () => DlgAssign.create({ entity: entity[0], ids: [id] }))
     $('.J_share').on('click', () => DlgShare.create({ entity: entity[0], ids: [id] }))
     $('.J_report').on('click', () => SelectReport.create(entity[0], id))
+    $('.J_aibot-action').on('click', function () {
+      const presets = {
+        explain: $L('请解读这条记录的关键信息，并指出需要关注的地方。'),
+        summary: $L('请为这条记录生成一段简洁的内容摘要。'),
+        todo: $L('请检查这条记录中可能存在的问题、风险或待办事项。'),
+      }
+      const action = $(this).data('action')
+      RbViewPage.openAiBot(presets[action] || presets.explain, id)
+    })
     $('.J_add-detail-menu>a').on('click', function () {
       const iv = { $MAINID$: id }
       const $this = $(this)
@@ -821,6 +830,21 @@ const RbViewPage = {
     if (!RbViewPage._RbViewForm) return null
     if (!RbViewPage._RbViewForm._rawModel) return null
     return RbViewPage._RbViewForm._rawModel.layoutId || null
+  },
+
+  // 打开 Rex AI 并附带当前记录
+  openAiBot(content, recordId) {
+    if (!window.AiBot) return
+    window.AiBot.init(
+      {
+        preset: {
+          content: content,
+          attach: [{ record: recordId, id: $random('attach-', true) }],
+          autoSend: true,
+        },
+      },
+      false,
+    )
   },
 
   // 元数据
@@ -1175,12 +1199,13 @@ $(document).ready(() => {
     if ($(window.frameElement).data('subview')) {
       // SubView
     } else {
-      $('.J_record-next')
-        .removeClass('hide')
-        .on('click', () => parent.RbListPage._RbList.jumpView(1))
-      $('.J_record-prev')
-        .removeClass('hide')
-        .on('click', () => parent.RbListPage._RbList.jumpView(-1))
+      // 4.6 去除
+      // $('.J_record-next')
+      //   .removeClass('hide')
+      //   .on('click', () => parent.RbListPage._RbList.jumpView(1))
+      // $('.J_record-prev')
+      //   .removeClass('hide')
+      //   .on('click', () => parent.RbListPage._RbList.jumpView(-1))
     }
   }
 

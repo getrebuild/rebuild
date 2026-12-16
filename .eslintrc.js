@@ -102,6 +102,7 @@ module.exports = {
     $countdownButton: true,
     Share2: true,
     $stopEvent: true,
+    $onLongPress: true,
     $addResizeHandler: true,
     $empty: true,
     $mp: true,

@@ -59,6 +59,11 @@ class ApprovalProcessor extends React.Component {
     return (
       <div className="alert alert-warning shadow-sm">
         <span className="close">
+          {this.state.imApprover && this.state.imApproveState === 1 && rb._allowUseAiBot === true && !(window.__PageConfig && window.__PageConfig.aiAssistantDisabled === true) && (
+            <button type="button" className="btn btn-secondary" onClick={this.aiSuggest}>
+              {$L('AI 审批建议')}
+            </button>
+          )}
           {this.state.imApprover && this.state.imApproveState === 1 && (
             <button type="button" className="btn btn-secondary" onClick={this.approve}>
               {$L('审批')}
@@ -210,6 +215,21 @@ class ApprovalProcessor extends React.Component {
         that._ApproveForm = this
       })
     }
+  }
+
+  // 打开 Rex AI 并附带当前记录，生成审批建议（不代为提交）
+  aiSuggest = () => {
+    if (!window.AiBot) return
+    window.AiBot.init(
+      {
+        preset: {
+          content: $L('请根据这条记录的内容给出审批建议，说明同意或驳回的理由。不要替我提交审批，最终由我决定。'),
+          attach: [{ record: this.props.id, id: $random('attach-', true) }],
+          autoSend: true,
+        },
+      },
+      false,
+    )
   }
 
   cancel = () => {

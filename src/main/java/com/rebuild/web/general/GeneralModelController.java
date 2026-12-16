@@ -123,6 +123,9 @@ public class GeneralModelController extends EntityController {
         String hideViewAside = EasyMetaFactory.valueOf(entity).getExtraAttr(EasyEntityConfigProps.HIDE_VIEW_ASIDE);
         extras.put("hideViewAside", BooleanUtils.toBoolean(hideViewAside));
 
+        String aiAssistantDisabled = EasyMetaFactory.valueOf(entity).getExtraAttr(EasyEntityConfigProps.AI_ASSISTANT_DISABLED);
+        extras.put("aiAssistantDisabled", BooleanUtils.toBoolean(aiAssistantDisabled));
+
         return extras;
     }
 

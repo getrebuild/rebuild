@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2;
 
+import cn.devezhao.commons.ThreadPool;
 import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
@@ -57,6 +58,10 @@ public abstract class ChatManager {
     private static final int SUMMARY_MAX_CHARS = 12000;
     // short 摘要最大字数
     private static final int SHORT_MAX_CHARS = 40;
+    // 自动标题最大字数
+    private static final int TITLE_MAX_CHARS = 30;
+    // 标题输入每条消息最大字数
+    private static final int TITLE_INPUT_MAX_CHARS = 2000;
 
     /**
      * @param user
@@ -398,5 +403,77 @@ public abstract class ChatManager {
         s = s.replaceAll("\\s+", " ");
         s = StringUtils.stripEnd(s, "。．.!！?？,，;；、:：").trim();
         return StringUtils.trimToNull(CommonsUtils.maxstr(s, SHORT_MAX_CHARS));
+    }
+
+    /**
+     * 首轮回答完成后异步生成会话标题（不覆盖已手动重命名或系统调用会话）
+     *
+     * @param chatid
+     * @param agent
+     * @param userContent 首条用户提问（消息内容）
+     * @param aiContent 首轮 AI 回答
+     * @param rawUserContent 首条用户提问（请求原文，可为 null）
+     */
+    public static void scheduleAutoTitle(ID chatid, AibotAgent agent, String userContent, String aiContent, String rawUserContent) {
+        ThreadPool.exec(() -> {
+            try {
+                autoTitle(chatid, agent, userContent, aiContent, rawUserContent);
+            } catch (Exception ex) {
+                log.warn("Failed to generate chat title : {}", chatid, ex);
+            }
+        });
+    }
+
+    private static void autoTitle(ID chatid, AibotAgent agent, String userContent, String aiContent, String rawUserContent) {
+        Object[] chat = Application.createQueryNoFilter("select subject,source from AibotChat where chatId = ?")
+                .setParameter(1, chatid)
+                .unique();
+        if (chat == null) return;
+        if (chat[1] != null && chat[1].toString().startsWith(SOURCE_SYS)) return;
+
+        // 与 initChat 初始标题不一致说明已被重命名，不再覆盖（带附件时消息内容含向量前缀，兼容请求原文）
+        String autoSubject = StringUtils.isBlank(userContent) ? "新会话" : CommonsUtils.maxstr(userContent, 40);
+        String rawSubject = StringUtils.isBlank(rawUserContent) ? "新会话" : CommonsUtils.maxstr(rawUserContent, 40);
+        if (!autoSubject.equals(chat[0]) && !rawSubject.equals(chat[0])) return;
+
+        String title = buildChatTitle(agent, StringUtils.defaultIfBlank(rawUserContent, userContent), aiContent);
+        if (title == null) return;
+
+        // 只写 subject，不触碰修改时间（避免影响会话列表排序）
+        Record record = EntityHelper.forUpdate(chatid, UserService.SYSTEM_USER, false);
+        record.setString("subject", title);
+        Application.getCommonsService().createOrUpdate(record);
+        log.info("Chat title generated : {} ({})", chatid, title);
+    }
+
+    private static String buildChatTitle(AibotAgent agent, String userContent, String aiContent) {
+        String input = "用户: " + CommonsUtils.maxstr(StringUtils.defaultString(userContent), TITLE_INPUT_MAX_CHARS)
+                + NN + "AI: " + CommonsUtils.maxstr(StringUtils.defaultString(aiContent), TITLE_INPUT_MAX_CHARS);
+
+        String prompt = Prompts.get("chat-title");
+        // 提示词缺失时不调用模型（否则模型会把输入当对话续写），保留初始标题
+        if (StringUtils.isBlank(prompt)) return null;
+        ChatCompletionCreateParams.Builder builder = Config.createBuilder(prompt, agent)
+                .addUserMessage(input);
+
+        ChatCompletion resp = ChatExecutor.createChat(builder.build(), null, agent);
+        if (resp.choices().isEmpty()) return null;
+        return normalizeChatTitle(resp.choices().get(0).message().content().orElse(null));
+    }
+
+    /**
+     * 规整标题：去引号/前缀/结尾标点，并限制最大字数
+     *
+     * @param text
+     * @return
+     */
+    private static String normalizeChatTitle(String text) {
+        String s = StringUtils.trimToNull(text);
+        if (s == null) return null;
+        s = StringUtils.strip(s, "“”\"'‘’「」『』");
+        s = s.replaceFirst("^(会话标题|标题)\\s*[:：]\\s*", "");
+        s = s.replaceAll("\\s+", " ");
+        s = StringUtils.stripEnd(s, "。．.!！?？,，;；、:：").trim();
+        return StringUtils.trimToNull(CommonsUtils.maxstr(s, TITLE_MAX_CHARS));
     }
 }

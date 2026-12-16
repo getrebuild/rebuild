@@ -60,6 +60,7 @@ public class ChatExecutor {
     private String lastFinishReason;
     private JSONArray toolHistory;
     private JSONArray images;
+    private JSONArray cards;
 
     /**
      * @param chat
@@ -98,7 +99,7 @@ public class ChatExecutor {
         }
 
         content += roundsLimitNoticeIfNeed(ai) + truncatedNoticeIfNeed(ai);
-        return chat.completionAfter(content, reasoning, chatRequest, toolHistory, images);
+        return chat.completionAfter(content, reasoning, chatRequest, toolHistory, images, cards);
     }
 
     /**
@@ -215,6 +216,7 @@ public class ChatExecutor {
             List<String> results = executeAndAppend(builder, toolCalls, chat.chatLogger());
             toolHistory = recordToolHistory(toolHistory, ai.content().orElse(null), toolCalls, results);
             images = collectToolImages(images, results);
+            cards = collectCards(toolCalls, results, cards);
 
             ChatCompletion resp = createChat(builder.build(), chat.chatLogger(), chat.getAgent());
             accumulateUsage(resp);
@@ -375,6 +377,27 @@ public class ChatExecutor {
             }
         }
         return images;
+    }
+
+    /**
+     * 从工具调用结果中收集展示卡片（流式/非流式共用）
+     *
+     * @param toolCalls
+     * @param results
+     * @param cards
+     * @return
+     */
+    static JSONArray collectCards(List<ChatCompletionMessageToolCall> toolCalls, List<String> results, JSONArray cards) {
+        for (int i = 0; i < toolCalls.size(); i++) {
+            String toolName = toolCalls.get(i).asFunction().function().name();
+            String result = i < results.size() ? results.get(i) : null;
+
+            JSONObject card = ToolArtifacts.buildCard(toolName, result);
+            if (card == null) continue;
+            if (cards == null) cards = new JSONArray();
+            cards.add(card);
+        }
+        return cards;
     }
 
     /**

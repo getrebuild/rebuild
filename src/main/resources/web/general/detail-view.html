@@ -48,6 +48,14 @@
                 <a class="dropdown-item J_report"><i class="icon mdi mdi-microsoft-excel"></i> [[${bundle.L('报表')}]]</a>
               </div>
             </div>
+            <div class="col-12 col-lg-6 J_aibot" th:if="${_AiBot != null && _AllowUseAiBot == true && aiAssistantDisabled != true}">
+              <button class="btn btn-secondary dropdown-toggle" type="button" data-toggle="dropdown"><i class="icon mdi mdi-shimmer ai-color"></i> Rex AI</button>
+              <div class="dropdown-menu dropdown-menu-right">
+                <a class="dropdown-item J_aibot-action" data-action="explain"><i class="icon mdi mdi-text-box-search-outline"></i> [[${bundle.L('解读这条记录')}]]</a>
+                <a class="dropdown-item J_aibot-action" data-action="summary"><i class="icon mdi mdi-text-short"></i> [[${bundle.L('生成内容摘要')}]]</a>
+                <a class="dropdown-item J_aibot-action" data-action="todo"><i class="icon mdi mdi-clipboard-check-outline"></i> [[${bundle.L('检查待办与风险')}]]</a>
+              </div>
+            </div>
             <div class="col-12 col-lg-6 J_transform hide">
               <button class="btn btn-secondary dropdown-toggle" type="button" data-toggle="dropdown"><i class="icon mdi mdi-transfer"></i> [[${bundle.L('转换为')}]]</button>
               <div class="dropdown-menu dropdown-menu-right">
@@ -94,6 +102,7 @@
         forceSubView: true,
         statsField: true,
         easyAction: [(${easyAction ?:'null'})],
+        aiAssistantDisabled: [[${aiAssistantDisabled}]],
       }
     </script>
     <th:block th:replace="~{/_include/forms}" />

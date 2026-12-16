@@ -166,7 +166,6 @@ $(document).ready(() => {
       $fullscreen.exit()
     } else {
       $fullscreen.open()
-      $body.addClass('darkmode')
     }
     $body.toggleClass('fullscreen')
   })
@@ -178,8 +177,6 @@ $(document).ready(() => {
     // eslint-disable-next-line no-undef
     BaseChart.currentFullscreen && BaseChart.currentFullscreen.toggleFullscreen(true)
   })
-
-  $('.J_darkmode button').on('click', () => $(document.body).toggleClass('darkmode'))
 
   // check:LastRebuildVer
   if (window.localStorage && rb.isAdminUser) {

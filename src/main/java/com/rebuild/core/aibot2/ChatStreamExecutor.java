@@ -34,6 +34,7 @@ import java.util.Map;
 import static com.rebuild.core.aibot2.ChatExecutor.MAX_TOOL_ROUNDS;
 import static com.rebuild.core.aibot2.ChatExecutor.ROUNDS_LIMIT_NOTICE;
 import static com.rebuild.core.aibot2.ChatExecutor.TRUNCATED_NOTICE;
+import static com.rebuild.core.aibot2.ChatExecutor.collectCards;
 import static com.rebuild.core.aibot2.ChatExecutor.collectToolImages;
 import static com.rebuild.core.aibot2.ChatExecutor.createChatStreaming;
 import static com.rebuild.core.aibot2.ChatExecutor.executeAndAppend;
@@ -68,6 +69,7 @@ public class ChatStreamExecutor {
     // 本轮回答的工具调用与结果，落库时随最终消息持久化
     private final JSONArray toolHistory = new JSONArray();
     private JSONArray images;
+    private JSONArray cards;
     private ThinkTagParser thinkParser = new ThinkTagParser();
     private boolean reasoningFound;
     private boolean reasoningEchoStopped;
@@ -240,7 +242,8 @@ public class ChatStreamExecutor {
         chat.completionAfter(content,
                 fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,
                 toolHistory.isEmpty() ? null : toolHistory,
-                images == null || images.isEmpty() ? null : images);
+                images == null || images.isEmpty() ? null : images,
+                cards == null || cards.isEmpty() ? null : cards);
     }
 
     private void echoImages() {
@@ -293,6 +296,14 @@ public class ChatStreamExecutor {
         List<String> results = executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool);
         recordToolHistory(toolHistory, fullContent.toString(), assembledToolCalls, results);
         images = collectToolImages(images, results);
+
+        int cardStart = cards == null ? 0 : cards.size();
+        cards = collectCards(assembledToolCalls, results, cards);
+        if (cards != null) {
+            for (int i = cardStart; i < cards.size(); i++) {
+                echoArtifact(cards.getJSONObject(i).toJSONString(), "_card");
+            }
+        }
         return true;
     }
 
@@ -376,6 +387,29 @@ public class ChatStreamExecutor {
         lastEchoAt = System.currentTimeMillis();
         try {
             StreamEcho.echo(hint, writer, "_tool");
+        } catch (Exception e) {
+            clientGone = true;
+        }
+        if (!clientGone && writer.checkError()) {
+            clientGone = true;
+        }
+        if (clientGone) {
+            chatLogger().logEvent("Client disconnected, continuing stream");
+        }
+    }
+
+    /**
+     * 推送工具卡片（客户端断开后忽略）
+     *
+     * @param content
+     * @param type `_card`
+     */
+    private void echoArtifact(String content, String type) {
+        if (clientGone) return;
+
+        lastEchoAt = System.currentTimeMillis();
+        try {
+            StreamEcho.echo(content, writer, type);
         } catch (Exception e) {
             clientGone = true;
         }

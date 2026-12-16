@@ -219,12 +219,12 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   gap: 28px;
   padding: 34px 38px;
   margin-bottom: 16px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 20px;
-  background: linear-gradient(120deg, #07101f 0%, #0d2244 50%, #1849c6 100%);
+  background: linear-gradient(120deg, #0a1026 0%, #1c2570 52%, #3d3fd0 100%);
   box-shadow:
-    0 1px 2px rgba(8, 24, 56, 0.04),
-    0 14px 34px rgba(8, 24, 56, 0.1);
+    0 1px 2px rgba(8, 14, 44, 0.05),
+    0 14px 34px rgba(18, 22, 88, 0.14);
   color: #fff;
 }
 
@@ -240,7 +240,7 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   right: -70px;
   width: 340px;
   height: 340px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.16), transparent 62%);
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.2), transparent 62%);
 }
 
 .aibot-overview .hero:after {
@@ -248,7 +248,7 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   left: -50px;
   width: 320px;
   height: 320px;
-  background: radial-gradient(circle, rgba(47, 107, 255, 0.18), transparent 62%);
+  background: radial-gradient(circle, rgba(79, 110, 247, 0.18), transparent 62%);
 }
 
 .aibot-overview .hero-main,
@@ -260,7 +260,7 @@ html.theme-dark2 .agent-editor .sub-agent-item {
 .aibot-overview .hero-kicker {
   font-size: 11px;
   letter-spacing: 2px;
-  color: #93c5fd;
+  color: #aeb8e6;
 }
 
 .aibot-overview .hero h2 {
@@ -275,7 +275,7 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   margin: 0;
   font-size: 13.5px;
   line-height: 1.8;
-  color: #c7d6f2;
+  color: rgba(255, 255, 255, 0.8);
 }
 
 .aibot-overview .hero-actions {
@@ -307,9 +307,9 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   gap: 7px;
   height: 44px;
   padding: 0 15px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.07);
   color: #fff;
   transition:
     background-color 0.2s,
@@ -317,8 +317,8 @@ html.theme-dark2 .agent-editor .sub-agent-item {
 }
 
 .aibot-overview .config-item:hover {
-  border-color: rgba(255, 255, 255, 0.24);
-  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.13);
   color: #fff;
   text-decoration: none;
 }
@@ -330,7 +330,7 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   justify-content: center;
   width: 14px;
   height: 14px;
-  color: #8fc2ff;
+  color: #a9b6ff;
   font-size: 14px;
 }
 
@@ -343,7 +343,7 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  color: #a9c0e8;
+  color: #aeb8e6;
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;

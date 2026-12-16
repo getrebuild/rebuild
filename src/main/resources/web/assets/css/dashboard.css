@@ -193,14 +193,6 @@ body.fullscreen .J_dash-fullscreen .zmdi-fullscreen::before {
   cursor: default;
 }
 
-.dash-right .J_darkmode {
-  display: none;
-}
-
-body.fullscreen .dash-right .J_darkmode {
-  display: inline-block;
-}
-
 body.fullscreen .announcement-wrapper {
   display: none;
 }
@@ -235,54 +227,4 @@ body.fullscreen .tools-bar h4 {
 
 .grid-stack-item.bgcolor .rb-spinner svg {
   stroke: #fff;
-}
-
-/* darkmode */
-
-body.fullscreen.darkmode {
-  background: #191a2c;
-}
-
-body.fullscreen.darkmode .chart-title,
-body.fullscreen.darkmode .chart.index > .data-item p,
-body.fullscreen.darkmode .chart.index > .data-item strong,
-body.fullscreen.darkmode .tools-bar h4 {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-body.fullscreen.darkmode .chart .table,
-body.fullscreen.darkmode .chart .table td > a {
-  background-color: transparent;
-  color: rgba(255, 255, 255, 0.7);
-}
-
-body.fullscreen.darkmode .grid-stack .grid-stack-item .grid-stack-item-content,
-body.fullscreen.darkmode .chart-box.ApprovalList .progress-wrap,
-body.fullscreen.darkmode .table-striped tbody tr:nth-of-type(odd) {
-  background-color: #24273e;
-}
-
-body.fullscreen.darkmode .chart .table th {
-  background-color: #1e2033;
-}
-
-body.fullscreen.darkmode .chart .table thead,
-body.fullscreen.darkmode .chart .table tbody,
-body.fullscreen.darkmode .chart .table th,
-body.fullscreen.darkmode .chart .table td,
-body.fullscreen.darkmode .chart .table {
-  border-color: #191a2c;
-}
-
-body.fullscreen.darkmode .chart .table tr:hover,
-body.fullscreen.darkmode .chart .table th:hover,
-body.fullscreen.darkmode .chart .table tr.highlight,
-body.fullscreen.darkmode .tcs-selected {
-  background: unset;
-}
-
-body.fullscreen.darkmode .ApprovalList thead th,
-body.fullscreen.darkmode .ProjectTasks thead th,
-body.fullscreen.darkmode .FeedsSchedule thead th {
-  padding-top: 7px;
 }
