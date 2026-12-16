@@ -573,6 +573,10 @@ class ChatInput extends React.Component {
 
     const refChatid = cmd === 'ref' ? _Chat.state.chatid : null
     if (refChatid) attach = [...attach, { refChat: refChatid, id: $random('attach-', true) }]
+    if (attach.length > 20) {
+      attach = attach.slice(0, 20)
+      RbHighbar.create($L('一次最多引用 20 项内容，其余项已忽略'))
+    }
 
     if (cmd === 'new' || cmd === 'ref') {
       if (remaining || refChatid) {
@@ -586,7 +590,7 @@ class ChatInput extends React.Component {
     const data = {
       role: 'user',
       content: remaining,
-      attach: this.state.attach,
+      attach: attach,
       skill: _Chat.agentFeature('allowSkill') ? this.state.activeSkill : null,
       sendTime: Date.now(),
     }
