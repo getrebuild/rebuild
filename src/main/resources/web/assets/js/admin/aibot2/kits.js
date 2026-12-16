@@ -234,9 +234,7 @@ class KbList extends React.Component {
     } else if (item.wikiStatus === 'READY') {
       pages =
         item.pageCount > 0 ? (
-          <a
-            href={`${rb.baseUrl}${location.pathname.indexOf('/admin/integration/aibot-kb') !== -1 ? '/admin/integration/aibot-kb' : '/admin/aibot2/kb'}/${item.id}/content`}
-            title={$L('查看内容')}>
+          <a href={`${rb.baseUrl}${location.pathname.indexOf('/admin/integration/aibot-kb') !== -1 ? '/admin/integration/aibot-kb' : '/admin/aibot2/kb'}/${item.id}/content`} title={$L('查看内容')}>
             {item.pageCount}
           </a>
         ) : (
@@ -838,7 +836,7 @@ class ToolList extends React.Component {
       const open = !this.state.collapsed[group.key]
       rows.push(
         <tr key={`group-${group.key}`} className="group-title" onClick={() => this._toggleGroup(group.key)}>
-          <td colSpan="2">
+          <td colSpan="3">
             <span className={`kb-group-title${open ? '' : ' collapsed'}`}>
               <i className="zmdi zmdi-chevron-down" />
               <span className="kb-group-name">{$L(group.title)}</span>
@@ -896,15 +894,20 @@ class ToolList extends React.Component {
           <div className="kit-cell">
             <KitIconTool />
             <div className="kit-text">
-              <div className="kit-name">
+              <div className="kit-name" title={$L('点击复制')} onClick={() => $clipboard(item.name, false)}>
                 {item.name}
-                {commercialTool && <span className="badge badge-info ml-1">商业工具</span>}
               </div>
               <div className="kit-sub text-muted" title={desc || null}>
                 {desc}
               </div>
             </div>
           </div>
+        </td>
+        <td>
+          {item.needConfirm && <span className="badge badge-light">需批准</span>}
+          {commercialTool && <span className={`badge badge-info${item.needConfirm ? ' ml-1' : ''}`}>商业工具</span>}
+          {item.noAnonymous && <span className={`badge badge-light${item.needConfirm || commercialTool ? ' ml-1' : ''}`}>不可匿名</span>}
+          {!item.needConfirm && !commercialTool && !item.noAnonymous && <NoValue />}
         </td>
         <td>{ShowEnable(item.disabled, item.name, _saveFn)}</td>
       </tr>

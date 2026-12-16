@@ -392,6 +392,10 @@ See LICENSE and COMMERCIAL in the project root for license information.
   margin-left: 5px;
 }
 
+.ai-process textarea.form-control-sm {
+  max-width: 485px;
+}
+
 .create-task .user-selector,
 .create-task .form-control {
   max-width: 100% !important;

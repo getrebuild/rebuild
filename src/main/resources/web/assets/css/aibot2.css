@@ -663,5 +663,14 @@ html.theme-dark2 .aibot-tools .kb-group-name {
 }
 
 .aibot-tools .aibot-tools-table {
-  min-width: 560px;
+  min-width: 690px;
+}
+
+.aibot-tools .aibot-tools-table .kit-name {
+  cursor: pointer;
+  display: inline-block;
+}
+
+.aibot-tools .aibot-tools-table .kit-name:hover {
+  opacity: 0.8;
 }
