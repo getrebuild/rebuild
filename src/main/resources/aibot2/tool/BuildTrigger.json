@@ -3,7 +3,7 @@
   "userDescription": "构建触发器（自动化规则）。记录变化时自动更新字段、汇总数据、发送通知或自动审批 [商业工具]",
   "function": {
     "name": "BuildTrigger",
-    "description": "新建触发器（自动化规则）。当用户希望实现自动化需求时使用——用户可能不会提到「触发器」一词，典型表述如：把明细/子记录数据汇总（求和、计数等）回写到主记录、记录创建/更新/删除/审批时自动更新字段、自动发送通知、自动审批、自动分配、自动共享、自动记录转换、自动删除、新建动态/任务、回调URL、AI 编排等。仅一次性查询统计请用 StatisticsData。调用前必须先用 GetConfigSchema(schema=trigger-config) 获取 actionContent 的结构定义，并用 ListEntities 查询实体真实字段名。当动作涉及计算公式（FIELDWRITEBACK 的 updateMode=FORMULA、FIELDAGGREGATION 的 calcMode=FORMULA、DATAVALIDATE 的 validateMode=2 高级表达式）时，先用 BuildAviatorFormula 查阅函数、编写并校验公式后再填入 actionContent。解析失败会返回错误提示",
+    "description": "新建触发器（自动化规则）。当用户想实现自动化需求时使用，用户可能不会说「触发器」，如明细/关联记录汇总（求和、计数等）回写到主记录、记录创建/更新/删除/审批时自动更新字段、发送通知、自动审批、自动分配/共享、自动记录转换、自动删除、新建动态/任务、回调URL、AI 编排等。仅一次性查询统计请用 StatisticsData。调用前先 GetConfigSchema(schema=trigger-config, actionType=动作类型) 只取该动作定义，并用 ListEntities 查真实字段名；涉及公式（FIELDWRITEBACK updateMode=FORMULA、FIELDAGGREGATION calcMode=FORMULA、DATAVALIDATE validateMode=2）先用 BuildAviatorFormula 编写并校验。解析失败会返回错误提示",
     "parameters": {
       "type": "object",
       "properties": {
@@ -29,7 +29,7 @@
         },
         "whenFilter": {
           "type": "object",
-          "description": "附加触发条件（可选），符合该条件的记录才触发动作。该参数为对象，含实体名和条件数组（条件数组为数组而非对象），结构定义见 adv-filter Schema（用 GetConfigSchema 获取）"
+          "description": "附加触发条件（可选），符合条件的记录才触发。结构为 {entity, equation, items}，items 每项含 field/op/value，如 {\"entity\":\"Account\",\"equation\":\"1 AND 2\",\"items\":[{\"field\":\"owningUser\",\"op\":\"NT\"},{\"field\":\"amount\",\"op\":\"GT\",\"value\":100}]}；详见 trigger-config Schema 的 advFilter，不要传 type=QUICK"
         },
         "actionType": {
           "type": "string",
@@ -45,7 +45,7 @@
         },
         "actionContent": {
           "type": "object",
-          "description": "动作配置内容，结构随 actionType 变化，必须严格符合 trigger-config Schema 中对应 $defs 的定义（用 GetConfigSchema 获取）"
+          "description": "动作配置内容，结构随 actionType 变化，严格按 GetConfigSchema(schema=trigger-config, actionType=该类型) 返回的定义填写"
         },
         "priority": {
           "type": "integer",

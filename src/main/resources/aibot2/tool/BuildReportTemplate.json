@@ -3,7 +3,7 @@
   "userDescription": "构建报表模板。基于 HTML 或 Excel 表格生成可导出的报表 [商业工具]",
   "function": {
     "name": "BuildReportTemplate",
-    "description": "新建报表模板，支持三种类型。网页模板（templateType=html5，传 templateContent 为 HTML 片段）适合单条记录的打印与网页导出。Excel 记录模板（templateType=excel，传 rows 二维数组）适合单条记录的 Excel 导出。Excel 列表模板（templateType=excelList，传 rows）适合多条记录的列表 Excel 导出。不支持 WORD 模板。\n\n调用前准备。1) 先用 GetConfigSchema(schema=report-template) 获取报表模板语法参考，其中包含各类型的变量写法、预置变量与易错点。2) 用 ListEntities 查询目标实体的真实字段名，严禁编造字段。\n\n模板中每个变量都会被校验，存在无效变量将拒绝创建。",
+    "description": "新建报表模板，支持三种类型：网页模板（templateType=html5，传 templateContent 的 HTML 片段）适合单条记录打印与网页导出；Excel 记录模板（templateType=excel，传 rows 二维数组）适合单条记录 Excel 导出；Excel 列表模板（templateType=excelList，传 rows）适合多条记录列表导出。不支持 WORD 模板。\n\n调用前：先用 GetConfigSchema(schema=report-template) 获取语法参考（变量写法、预置变量与易错点），用 ListEntities 查询真实字段名，严禁编造字段。模板中每个变量都会被校验，存在无效变量将拒绝创建。",
     "parameters": {
       "type": "object",
       "properties": {
@@ -16,16 +16,16 @@
         },
         "templateContent": {
           "type": "string",
-          "description": "HTML 模板内容，templateType=html5 时必传。应为完整 HTML 片段（不需要 html/body 标签），所有样式必须使用内联方式（style=\"...\"），不要使用 CSS class 或 <style> 标签，因为报表生成时仅提取 body 内容，外部样式不会生效。变量语法（主记录字段、明细列表、审批记录、相关项列表、预置变量）先用 GetConfigSchema(schema=report-template) 获取参考文档"
+          "description": "HTML 模板内容，templateType=html5 时必传。为完整 HTML 片段（不需要 html/body 标签）；样式必须内联（style=\"...\"），不要用 CSS class 或 <style> 标签（生成时仅提取 body 内容，外部样式不生效）。变量语法见 GetConfigSchema(schema=report-template)"
         },
         "rows": {
           "type": "array",
-          "description": "Excel 模板内容，templateType=excel 或 excelList 时必传。二维数组，每个元素为一行（字符串数组），行内元素为单元格文本，第一行通常为表头（生成时自动加粗）。变量写在单元格文本中，如 {customerName}，可与普通文字混排。变量语法（主记录字段、明细、审批、相关项、预置变量、多列表的 $ 前缀规则）先用 GetConfigSchema(schema=report-template) 获取参考文档",
+          "description": "Excel 模板内容，templateType=excel 或 excelList 时必传。二维字符串数组，每个元素为一行，行内元素为单元格文本；第一行通常为表头（生成时自动加粗）。变量写在单元格文本中可与文字混排，如 {customerName}；变量语法与列表 $ 前缀规则见 GetConfigSchema(schema=report-template)",
           "items": { "type": "array", "items": { "type": "string" } }
         },
         "useFilter": {
           "type": "object",
-          "description": "报表过滤条件（可选），仅匹配的记录可使用该报表。仅网页与 Excel 记录模板可用，列表模板（excelList）不支持。该参数为对象，含实体名和条件数组（条件数组为数组而非对象），结构定义见 adv-filter Schema（用 GetConfigSchema 获取）"
+          "description": "报表过滤条件（可选），仅匹配的记录可使用该报表。仅网页与 Excel 记录模板可用，excelList 不支持。结构为 {entity, equation, items}，items 每项含 field/op/value，完整说明见 adv-filter Schema；不要传 type=QUICK"
         }
       },
       "required": ["entity", "name"],

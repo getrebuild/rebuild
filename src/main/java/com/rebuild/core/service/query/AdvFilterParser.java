@@ -922,10 +922,15 @@ public class AdvFilterParser extends SetUser {
      */
     private void rebuildQuickFilter38() {
         String quickFields = filterExpr.getString("quickFields");
+        JSONObject values = filterExpr.getJSONObject("values");
+        Object firstValue = CollectionUtils.isEmpty(values) ? null : values.values().iterator().next();
+        if (StringUtils.isBlank(quickFields) || firstValue == null) {
+            throw new FilterParseException("QUICK 快速查询模式需提供 quickFields 与 values；按 items 过滤时请去掉 type=QUICK");
+        }
+
         JSONArray quickItems = buildQuickFilterItems(quickFields, 1);
 
-        JSONObject values = filterExpr.getJSONObject("values");
-        final String quickValue = values.values().iterator().next().toString();
+        final String quickValue = firstValue.toString();
 
         // eg: =完全相等, *后匹配, 前匹配*
         if (quickValue.length() > 2
