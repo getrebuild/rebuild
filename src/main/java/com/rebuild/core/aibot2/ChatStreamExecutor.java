@@ -224,7 +224,7 @@ public class ChatStreamExecutor {
                 });
 
             } catch (Exception e) {
-                if (!interrupted && !clientGone) throw e;
+                if (!interrupted && (headless || !clientGone)) throw e;
                 chatLogger().logEvent("Stream closed (interrupt or client disconnect)");
             }
 
