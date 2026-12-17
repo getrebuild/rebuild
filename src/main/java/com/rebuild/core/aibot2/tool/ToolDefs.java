@@ -53,7 +53,7 @@ public class ToolDefs {
     public static final String TOOL_DELEGATE_AGENTS = "DelegateAgents";
     public static final String TOOL_LOAD_TOOLS = "LoadTools";
 
-    // 按需下发工具通过实现 OnDemand 标记；传 _DisAiBotDemandTool 可关闭按需，全部工具常驻
+    // 按需下发工具通过实现 OnDemand 标记；传 _AiBotDisOnDemand 可关闭按需，全部工具常驻
     private static final boolean DISABLE_ON_DEMAND = CommandArgs.getBoolean(_AiBotDisOnDemand);
 
     private static final Map<String, JSONObject> TOOL_JSON_CACHE = new ConcurrentHashMap<>();
