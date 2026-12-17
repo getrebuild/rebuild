@@ -387,6 +387,10 @@ html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements li.parent > a::be
   color: var(--rex-nav-divider);
 }
 
+html:not(.theme-dark2) body .rb-left-sidebar.v2 .sidebar-elements li > a[target='_blank']::after {
+  color: var(--rex-nav-divider);
+}
+
 html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget {
   background-color: transparent;
   border-top: 1px solid var(--rex-nav-border);
