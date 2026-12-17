@@ -27,6 +27,26 @@
         },
         "actionType": {
           "type": "string",
+          "enum": [
+            "FIELDWRITEBACK",
+            "FIELDAGGREGATION",
+            "GROUPAGGREGATION",
+            "DATAVALIDATE",
+            "SENDNOTIFICATION",
+            "AUTOAPPROVAL",
+            "AUTOREVOKE",
+            "AUTOASSIGN",
+            "AUTOSHARE",
+            "AUTOUNSHARE",
+            "AUTOTRANSFORM",
+            "AUTODELETE",
+            "CREATEFEED",
+            "CREATETASK",
+            "HOOKURL",
+            "PROXYTRIGGERACTION",
+            "AUTOGENREPORT",
+            "AIPROCESS"
+          ],
           "description": "动作类型（可选，仅 configType=trigger 有效，如 AIPROCESS、FIELDWRITEBACK、SENDNOTIFICATION）。只返回该动作类型的触发器，可大幅减少返回体积"
         },
         "enabledOnly": {

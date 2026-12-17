@@ -87,6 +87,10 @@ public class ListConfigs implements Tool, AdminGuard, OnDemand {
         if (StringUtils.isBlank(configType)) {
             throw new KnownToolException("configType 不能为空，可用值 " + TYPE_ALL);
         }
+        int expectedEntityCode = configEntityCode(configType);
+        if (expectedEntityCode == -1) {
+            throw new KnownToolException("未知的配置类型 : " + configType + "，可用值 " + TYPE_ALL);
+        }
 
         Entity sourceEntity = null;
         String entityIdent = args.getString("entity");
@@ -107,9 +111,19 @@ public class ListConfigs implements Tool, AdminGuard, OnDemand {
                 throw new KnownToolException("无效的配置 ID : " + idIdent);
             }
             configIdFilter = ID.valueOf(idIdent);
+            if (configIdFilter.getEntityCode() != expectedEntityCode) {
+                throw new KnownToolException("配置 ID (id) 与配置类型 (configType) 不匹配 : " + idIdent);
+            }
         }
         String actionTypeFilter = StringUtils.trimToNull(args.getString("actionType"));
-        if (actionTypeFilter != null) actionTypeFilter = actionTypeFilter.toUpperCase();
+        if (actionTypeFilter != null) {
+            try {
+                actionTypeFilter = ActionType.valueOf(actionTypeFilter.toUpperCase()).name();
+            } catch (IllegalArgumentException ex) {
+                throw new KnownToolException("未知的动作类型 (actionType) : " + actionTypeFilter
+                        + "，可用值 : " + StringUtils.join(ActionType.values(), "、"));
+            }
+        }
 
         JSONObject result;
         switch (configType) {
@@ -133,6 +147,25 @@ public class ListConfigs implements Tool, AdminGuard, OnDemand {
             result.put("message", message + "当前为摘要模式（未返回条件与配置内容），需要详情请去掉 summary 参数重新查询");
         }
         return result;
+    }
+
+    /**
+     * @param configType
+     * @return 对应配置表的实体码，未知类型返回 -1
+     */
+    private static int configEntityCode(String configType) {
+        switch (configType) {
+            case TYPE_TRIGGER:
+                return EntityHelper.RobotTriggerConfig;
+            case TYPE_APPROVAL:
+                return EntityHelper.RobotApprovalConfig;
+            case TYPE_TRANSFORM:
+                return EntityHelper.TransformConfig;
+            case TYPE_REPORT_TEMPLATE:
+                return EntityHelper.DataReportConfig;
+            default:
+                return -1;
+        }
     }
 
     /**

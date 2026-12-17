@@ -314,13 +314,6 @@ class Chat extends React.Component {
     }, 20)
   }
 
-  // 以用户输入的方式发送一条快捷消息（如卡片上的确认/取消）
-  sendText(text) {
-    const input = this._ChatInput
-    if (!input || input.state.postState !== 0) return
-    input.setState({ content: text }, () => input.hanldeSend())
-  }
-
   // 流空闲超时或网络中断后改为轮询落库结果（后端不中断，继续生成并保存）
   _onStreamInterrupted(onChunk) {
     const chatid = this.state.chatid

@@ -28,6 +28,7 @@ import com.rebuild.core.aibot2.ReasoningExtractor.FeedResult;
 import com.rebuild.core.aibot2.ReasoningExtractor.ThinkTagParser;
 import com.rebuild.core.aibot2.tool.ToolDefs;
 import com.rebuild.core.aibot2.vector.FileData;
+import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -279,6 +280,14 @@ public class ChatStreamExecutor {
         }
 
         echoImages();
+
+        boolean noReply = StringUtils.isBlank(content)
+                && fullReasoning.length() == 0
+                && toolHistory.isEmpty()
+                && (images == null || images.isEmpty());
+        if (noReply && !interrupted && (headless || !clientGone)) {
+            throw new AiBotException(Language.L("AI 服务未返回有效响应，请稍后重试"));
+        }
 
         finalMessage = chat.completionAfter(content,
                 fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,

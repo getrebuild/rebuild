@@ -444,11 +444,11 @@ public abstract class ChatManager {
     }
 
     private static void autoTitle(ID chatid, AibotAgent agent, String userContent, String aiContent, String rawUserContent) {
-        Object[] chat = Application.createQueryNoFilter("select subject,source from AibotChat where chatId = ?")
+        Object[] chat = Application.createQueryNoFilter("select subject,source,createdBy from AibotChat where chatId = ?")
                 .setParameter(1, chatid)
                 .unique();
         if (chat == null) return;
-        if (chat[1] != null && chat[1].toString().startsWith(SOURCE_SYS)) return;
+        if (isSystemChat((ID) chat[2], chat[1] == null ? null : chat[1].toString())) return;
 
         // 与 initChat 初始标题不一致说明已被重命名，不再覆盖（带附件时消息内容含向量前缀，兼容请求原文）
         String autoSubject = StringUtils.isBlank(userContent) ? "新会话" : CommonsUtils.maxstr(userContent, 40);

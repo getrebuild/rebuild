@@ -904,9 +904,9 @@ class ToolList extends React.Component {
           </div>
         </td>
         <td>
-          {item.needConfirm && <span className="badge badge-light">需批准</span>}
-          {commercialTool && <span className={`badge badge-info${item.needConfirm ? ' ml-1' : ''}`}>商业工具</span>}
-          {item.noAnonymous && <span className={`badge badge-light${item.needConfirm || commercialTool ? ' ml-1' : ''}`}>不可匿名</span>}
+          {item.needConfirm && <span className="badge badge-light">{$L('需批准')}</span>}
+          {commercialTool && <span className={`badge badge-info${item.needConfirm ? ' ml-1' : ''}`}>{$L('商业工具')}</span>}
+          {item.noAnonymous && <span className={`badge badge-light${item.needConfirm || commercialTool ? ' ml-1' : ''}`}>{$L('不可匿名')}</span>}
           {!item.needConfirm && !commercialTool && !item.noAnonymous && <NoValue />}
         </td>
         <td>{ShowEnable(item.disabled, item.name, _saveFn)}</td>
