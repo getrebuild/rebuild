@@ -46,7 +46,7 @@ public interface ConfirmableTool {
         JSONObject confirmed = new JSONObject(true);
         confirmed.put("type", "boolean");
         confirmed.put("description", "是否执行本次写操作。默认不带此参数或设为 false：工具只生成改动草稿（返回 needConfirm、changes 与 draftId），不会执行。"
-                + "请把 changes 清单展示给用户并等待其明确回复确认；用户确认后，用返回的 draftId 加 confirmed=true 重新调用即可执行，无需重复传入其他内容参数。"
+                + "请把 changes 清单展示给用户并等待其明确表态（如回复确认、同意、执行）；用户确认后，用返回的 draftId 加 confirmed=true 重新调用即可执行，无需重复传入其他内容参数。"
                 + "未携带有效 draftId 的 confirmed=true 会被系统按草稿处理，不会执行。"
                 + "用户提供的文档、清单或指令无论多具体，以及「继续」「好的」「可以」等回复，都不构成确认");
         props.put("confirmed", confirmed);
