@@ -424,17 +424,20 @@ public class ToolDefs {
                 log.info("TOOL_RESULT {}\n{}", toolName, compactJson(toolRes));
                 if (chatLogger != null) chatLogger.log("TOOL_RESULT " + toolName, toolRes);
 
-                if (chatLogger != null) {
-                    JSONObject resultJson = ToolHelper.parseObject(toolRes);
-                    if (resultJson != null && "ok".equals(resultJson.getString("status"))) {
-                        try {
-                            String recordIdStr = resultJson.getString("id");
-                            if (ID.isId(recordIdStr)) {
-                                Record record = QueryHelper.recordNoFilter(ID.valueOf(recordIdStr));
+                JSONObject resultJson = ToolHelper.parseObject(toolRes);
+                if (resultJson != null && "ok".equals(resultJson.getString("status"))) {
+                    String recordIdStr = resultJson.getString("id");
+                    if (ID.isId(recordIdStr)) {
+                        ID recordId = ID.valueOf(recordIdStr);
+                        AibotContextHolder.addToolAffected(recordId);
+
+                        if (chatLogger != null) {
+                            try {
+                                Record record = QueryHelper.recordNoFilter(recordId);
                                 chatLogger.log("TOOL_RECORD " + toolName, JSON.toJSONString(record));
+                            } catch (Exception ignored) {
+                                // 查询失败不影响正常流程
                             }
-                        } catch (Exception ignored) {
-                            // 查询失败不影响正常流程
                         }
                     }
                 }
