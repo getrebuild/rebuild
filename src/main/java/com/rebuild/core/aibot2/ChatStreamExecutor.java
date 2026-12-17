@@ -15,6 +15,8 @@ import com.openai.core.http.StreamResponse;
 import com.openai.errors.OpenAIServiceException;
 import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionChunk;
+import com.openai.models.chat.completions.ChatCompletionContentPart;
+import com.openai.models.chat.completions.ChatCompletionContentPartText;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.chat.completions.ChatCompletionMessage;
 import com.openai.models.chat.completions.ChatCompletionMessageFunctionToolCall;
@@ -25,6 +27,7 @@ import com.openai.services.blocking.chat.ChatCompletionService;
 import com.rebuild.core.aibot2.ReasoningExtractor.FeedResult;
 import com.rebuild.core.aibot2.ReasoningExtractor.ThinkTagParser;
 import com.rebuild.core.aibot2.tool.ToolDefs;
+import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -323,7 +326,50 @@ public class ChatStreamExecutor {
         List<String> results = executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool);
         recordToolHistory(toolHistory, fullContent.toString(), assembledToolCalls, results);
         images = collectToolImages(images, results);
+        appendToolImageParts(results);
         return true;
+    }
+
+    /**
+     * 工具读取到的图片直接以多模态图片形式追加给主模型（仅主模型支持原生视觉时）
+     *
+     * @param results
+     */
+    private void appendToolImageParts(List<String> results) {
+        AibotAgent agent = chat.getAgent();
+        if (results == null || results.isEmpty() || agent == null || !agent.visionNative()) return;
+
+        List<ChatCompletionContentPart> parts = new ArrayList<>();
+        for (String result : results) {
+            if (StringUtils.isBlank(result) || !result.contains("\"images\"")) continue;
+
+            JSONArray found;
+            try {
+                found = JSON.parseObject(result).getJSONArray("images");
+            } catch (Exception e) {
+                continue;
+            }
+            if (found == null) continue;
+
+            for (Object o : found) {
+                if (!(o instanceof JSONObject)) continue;
+                if (parts.size() >= MAX_TOOL_IMAGES) break;
+
+                String fileKey = ((JSONObject) o).getString("fileKey");
+                if (StringUtils.isBlank(fileKey)) continue;
+
+                ChatCompletionContentPart part = new FileData(fileKey).toImagePart();
+                if (part != null) parts.add(part);
+            }
+        }
+        if (parts.isEmpty()) return;
+
+        List<ChatCompletionContentPart> msgParts = new ArrayList<>();
+        msgParts.add(ChatCompletionContentPart.ofText(ChatCompletionContentPartText.builder()
+                .text("（以下为工具读取到的图片，请直接查看图片内容继续处理）").build()));
+        msgParts.addAll(parts);
+        builder.addUserMessageOfArrayOfContentParts(msgParts);
+        chatLogger().logEvent("Tool image parts appended : " + parts.size());
     }
 
     /**

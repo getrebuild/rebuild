@@ -60,6 +60,7 @@ public class ToolDefs {
         register(new SuggestCustom());
         register(new SearchHelp());
         register(new UploadFile());
+        register(new ReadFile());
         register(new QueryRecords());
         register(new GetRecord());
         register(new StatisticsData());

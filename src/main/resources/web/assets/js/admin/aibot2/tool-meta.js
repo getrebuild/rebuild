@@ -22,7 +22,7 @@ window.TOOL_HIDES = ['DelegateAgents']
 window.toolGroupOf = function (name) {
   if (name.indexOf('Build') === 0 || name === 'GetConfigSchema' || name === 'ListConfigs' || name === 'ListEntities' || name === 'ListCharts') return 'build'
   if (name === 'SearchKnowledge' || name === 'SearchHelp' || name === 'ReadWikiPage') return 'knowledge'
-  if (name === 'FetchUrl' || name === 'SuggestCustom' || name === 'DelegateAgents' || name === 'WriteFile' || name === 'UploadFile') return 'external'
+  if (name === 'FetchUrl' || name === 'SuggestCustom' || name === 'DelegateAgents' || name === 'WriteFile' || name === 'UploadFile' || name === 'ReadFile') return 'external'
   return 'action'
 }
 
