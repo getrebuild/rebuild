@@ -928,6 +928,24 @@ html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:focus
   color: var(--rex-primary-deep);
 }
 
+/* 触发器 AI 编排：多选标签与 UserSelector 已选标签保持一致 */
+html:not(.theme-dark2) body .ai-process .select2-selection__choice {
+  height: 26px;
+  padding: 4px 6px;
+}
+
+html:not(.theme-dark2) body .ai-process .select2-selection__choice__remove {
+  color: #93a9c9;
+  font-size: 15px;
+  line-height: 1;
+  margin-right: 3px;
+  font-weight: normal;
+}
+
+html:not(.theme-dark2) body .ai-process .select2-selection__choice__remove:hover {
+  color: var(--rex-primary);
+}
+
 html:not(.theme-dark2) body .select2-dropdown {
   border: 1px solid var(--rex-bd);
   border-radius: 12px;
