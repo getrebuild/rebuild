@@ -13,5 +13,5 @@ import com.rebuild.core.privileges.AdminGuard;
  * @author devezhao
  * @since 2026/11/23
  */
-public class BuildDeleteField extends RbvTool implements AdminGuard {
+public class BuildDeleteField extends RbvTool implements AdminGuard, OnDemand {
 }

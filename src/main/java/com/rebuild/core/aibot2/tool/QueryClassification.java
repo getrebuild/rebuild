@@ -27,7 +27,7 @@ import org.apache.commons.lang3.StringUtils;
  * @since 2026/9/23
  */
 @Slf4j
-public class QueryClassification implements Tool {
+public class QueryClassification implements Tool, OnDemand {
 
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;

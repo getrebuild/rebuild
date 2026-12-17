@@ -27,7 +27,7 @@ import org.apache.commons.lang3.StringUtils;
  * @since 2026/8/19
  */
 @Slf4j
-public class BuildSkill implements Tool, AdminGuard, ConfirmableTool {
+public class BuildSkill implements Tool, AdminGuard, ConfirmableTool, OnDemand {
 
     @Override
     public Object tool(String arguments) throws Exception {

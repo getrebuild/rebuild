@@ -34,7 +34,7 @@ import java.util.List;
  * @since 2026/8/27
  */
 @Slf4j
-public class BuildListLayout implements Tool, AdminGuard, ConfirmableTool {
+public class BuildListLayout implements Tool, AdminGuard, ConfirmableTool, OnDemand {
 
     @Override
     public Object tool(String arguments) throws Exception {

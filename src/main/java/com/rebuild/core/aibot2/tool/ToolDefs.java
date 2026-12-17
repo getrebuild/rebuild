@@ -22,6 +22,7 @@ import com.rebuild.core.privileges.AdminGuard;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.approval.ApprovalException;
 import com.rebuild.core.service.query.QueryHelper;
+import com.rebuild.core.support.CommandArgs;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.utils.CommonsUtils;
@@ -29,6 +30,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -39,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import static com.rebuild.core.aibot2.tool.ToolHelper.compactJson;
+import static com.rebuild.core.support.CommandArgs._AiBotDisOnDemand;
 
 /**
  * @author Zixin
@@ -48,9 +51,14 @@ import static com.rebuild.core.aibot2.tool.ToolHelper.compactJson;
 public class ToolDefs {
 
     public static final String TOOL_DELEGATE_AGENTS = "DelegateAgents";
+    public static final String TOOL_LOAD_TOOLS = "LoadTools";
+
+    // 按需下发工具通过实现 OnDemand 标记；传 _DisAiBotDemandTool 可关闭按需，全部工具常驻
+    private static final boolean DISABLE_ON_DEMAND = CommandArgs.getBoolean(_AiBotDisOnDemand);
 
     private static final Map<String, JSONObject> TOOL_JSON_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Tool> TOOL_MAP = new LinkedHashMap<>();
+    private static final Tool LOAD_TOOLS_TOOL = new LoadTools();
 
     static {
         register(new ListEntities());
@@ -123,6 +131,15 @@ public class ToolDefs {
      * @return
      */
     public static List<ChatCompletionTool> tools(AibotAgent agent) {
+        return tools(agent, null);
+    }
+
+    /**
+     * @param agent
+     * @param loadedTools 已按需加载的工具名称，可为 null
+     * @return
+     */
+    public static List<ChatCompletionTool> tools(AibotAgent agent, Set<String> loadedTools) {
         boolean anonymous = AibotContextHolder.isAnonymous();
         // 管理员专属工具不提供给非管理员
         boolean isAdmin = !anonymous
@@ -133,10 +150,13 @@ public class ToolDefs {
         // 协作工具不进入智能体普通工具白名单，配置了协作智能体且处于主智能体层级时自动提供
         boolean canDelegate = agent != null && agent.hasSubAgents()
                 && AibotContextHolder.getDelegateDepth() == 0;
+        Set<String> loadable = eligibleOnDemandTools(agent);
 
         // 禁用工具仍发送给模型，调用时由 execute 拦截并返回禁用说明，
         // 使模型能向用户解释功能未开放（与 RbvTool 商业版提示同模式）
-        return TOOL_MAP.entrySet().stream()
+        List<ChatCompletionTool> tools = TOOL_MAP.entrySet().stream()
+                .filter(e -> !isOnDemand(e.getValue())
+                        || (loadedTools != null && loadedTools.contains(e.getKey()) && loadable.contains(e.getKey())))
                 .filter(e -> isAdmin || !(e.getValue() instanceof AdminGuard))
                 .filter(e -> !anonymous || !(e.getValue() instanceof PersonalGuard))
                 .filter(e -> {
@@ -145,6 +165,48 @@ public class ToolDefs {
                 })
                 .map(e -> e.getValue().def())
                 .collect(Collectors.toList());
+        if (loadable.stream().anyMatch(n -> loadedTools == null || !loadedTools.contains(n))) {
+            tools.add(LOAD_TOOLS_TOOL.def());
+        }
+        return tools;
+    }
+
+    /**
+     * @param toolName
+     * @return 是否为按需加载工具
+     */
+    public static boolean isOnDemandTool(String toolName) {
+        return isOnDemand(TOOL_MAP.get(toolName));
+    }
+
+    private static boolean isOnDemand(Tool tool) {
+        return !DISABLE_ON_DEMAND && tool instanceof OnDemand;
+    }
+
+    /**
+     * 当前身份与智能体下可加载的按需工具名称
+     *
+     * @param agent
+     * @return
+     */
+    static Set<String> eligibleOnDemandTools(AibotAgent agent) {
+        if (DISABLE_ON_DEMAND) return Collections.emptySet();
+
+        boolean anonymous = AibotContextHolder.isAnonymous();
+        boolean isAdmin = !anonymous
+                && UserContextHolder.getUser(true) != null
+                && UserHelper.isAdmin(UserContextHolder.getUser());
+        Set<String> agentTools = agent != null ? agent.getTools() : null;
+
+        Set<String> names = new LinkedHashSet<>();
+        for (Map.Entry<String, Tool> e : TOOL_MAP.entrySet()) {
+            Tool tool = e.getValue();
+            if (!(tool instanceof OnDemand)) continue;
+            if (!isAdmin && tool instanceof AdminGuard) continue;
+            if (anonymous && tool instanceof PersonalGuard) continue;
+            if (agentTools == null || agentTools.contains(e.getKey())) names.add(e.getKey());
+        }
+        return names;
     }
 
     /**
@@ -246,7 +308,7 @@ public class ToolDefs {
      */
     public static String userHint(String toolName) {
         Tool tool = TOOL_MAP.get(toolName);
-        if (tool == null) return TOOL_HINT_DEFAULT;
+        if (tool == null && !TOOL_LOAD_TOOLS.equals(toolName)) return TOOL_HINT_DEFAULT;
 
         String desc = firstUserDescription(getToolJson(toolName));
         if (desc == null) return TOOL_HINT_DEFAULT;
@@ -369,7 +431,7 @@ public class ToolDefs {
         ID restoreAiSource = AibotContextHolder.setSource(chatLogger != null ? chatLogger.getChatid() : null);
 
         try {
-            Tool tool = TOOL_MAP.get(toolName);
+            Tool tool = TOOL_LOAD_TOOLS.equals(toolName) ? LOAD_TOOLS_TOOL : TOOL_MAP.get(toolName);
             if (tool == null) {
                 log.warn("Tool not found : {}", toolName);
                 throw new KnownToolException("Tool not found: " + toolName);
@@ -386,7 +448,7 @@ public class ToolDefs {
                     throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
                             + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
                 }
-            } else if (isToolDisabled(toolName, currentAgentTools())) {
+            } else if (!TOOL_LOAD_TOOLS.equals(toolName) && isToolDisabled(toolName, currentAgentTools())) {
                 log.warn("Tool disabled : {}", toolName);
                 throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
                         + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");

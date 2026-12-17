@@ -35,7 +35,7 @@ import java.util.Set;
  * @author devezhao
  * @since 2026/12/16
  */
-public class SendMessage implements Tool, ConfirmableTool, PersonalGuard {
+public class SendMessage implements Tool, ConfirmableTool, PersonalGuard, OnDemand {
 
     private static final int MAX_CONTENT_LENGTH = 4000;
 

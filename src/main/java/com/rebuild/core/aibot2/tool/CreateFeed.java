@@ -32,7 +32,7 @@ import java.util.Date;
  * @since 2026/7/24
  */
 @Slf4j
-public class CreateFeed implements Tool {
+public class CreateFeed implements Tool, OnDemand {
 
     @Override
     public Object tool(String arguments) throws Exception {

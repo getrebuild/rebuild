@@ -33,7 +33,7 @@ import java.util.Set;
  * @since 2026/8/10
  */
 @Slf4j
-public class BuildEntity implements Tool, AdminGuard, ConfirmableTool {
+public class BuildEntity implements Tool, AdminGuard, ConfirmableTool, OnDemand {
 
     @Override
     public Object tool(String arguments) throws Exception {

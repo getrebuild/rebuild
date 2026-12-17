@@ -25,6 +25,9 @@ import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * @author devezhao
  * @since 2026/7/10
@@ -80,6 +83,7 @@ public class ListEntities implements Tool {
         entityIdent = entityIdent.trim();
 
         Entity entity = ToolHelper.resolveEntity(entityIdent);
+        if (entity == null) entity = matchEntityByKeyword(entityIdent);
         if (entity == null) {
             throw new KnownToolException("未知实体 : " + entityIdent + ToolHelper.suggestEntity(entityIdent));
         }
@@ -168,6 +172,34 @@ public class ListEntities implements Tool {
         }
 
         return entityJson;
+    }
+
+    /**
+     * 精确匹配失败时按关键字模糊匹配，唯一命中直接返回，多个命中要求模型询问用户
+     *
+     * @param keyword
+     * @return
+     */
+    private Entity matchEntityByKeyword(String keyword) {
+        boolean isAdmin = UserHelper.isAdmin(UserContextHolder.getUser());
+        List<Entity> matches = new ArrayList<>();
+        for (Entity e : MetadataHelper.getEntities()) {
+            if (!isEntityVisible(e, isAdmin)) continue;
+            if (e.getMainEntity() != null) continue;
+            if (matchesKeyword(e, keyword)) matches.add(e);
+        }
+        if (matches.size() == 1) return matches.get(0);
+        if (matches.size() > 1) {
+            JSONArray list = new JSONArray();
+            for (Entity e : matches) {
+                list.add(JSONUtils.toJSONObject(
+                        new String[]{"name", "label"},
+                        new Object[]{e.getName(), EasyMetaFactory.getLabel(e)}));
+            }
+            throw new KnownToolException("「" + keyword + "」匹配到多个实体 : " + list.toJSONString()
+                    + "。请将候选列表转述给用户并询问具体是哪一个，由用户选择后再继续，禁止自行决定");
+        }
+        return null;
     }
 
     /**

@@ -39,8 +39,10 @@ import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -75,6 +77,8 @@ public class ChatStreamExecutor {
     private final StringBuilder fullContentAll = new StringBuilder();
     // 本轮回答的工具调用与结果，落库时随最终消息持久化
     private final JSONArray toolHistory = new JSONArray();
+    // 同一会话内按需加载的工具，跨轮次保留
+    private final Set<String> loadedTools = new LinkedHashSet<>();
     private JSONArray images;
     private ThinkTagParser thinkParser = new ThinkTagParser();
     private boolean reasoningFound;
@@ -103,6 +107,12 @@ public class ChatStreamExecutor {
         this.chat = chat;
         this.chatRequest = chatRequest;
         this.builder = builder;
+
+        // 同一会话内已加载/使用过的按需工具持续有效
+        this.loadedTools.addAll(loadedToolsFromHistory(chat));
+        if (!loadedTools.isEmpty()) {
+            builder.tools(ToolDefs.tools(chat.getAgent(), loadedTools));
+        }
     }
 
     /**
@@ -323,7 +333,17 @@ public class ChatStreamExecutor {
                 .build();
         builder.addMessage(assistantMsg);
 
-        List<String> results = executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool);
+        int loadedBefore = loadedTools.size();
+        // 直接调用按需工具时自动补记为已加载，后续轮次正常下发定义
+        for (ChatCompletionMessageToolCall tc : assembledToolCalls) {
+            String toolName = tc.asFunction().function().name();
+            if (ToolDefs.isOnDemandTool(toolName)) loadedTools.add(toolName);
+        }
+        List<String> results = executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool, loadedTools);
+        if (loadedTools.size() > loadedBefore) {
+            builder.tools(ToolDefs.tools(chat.getAgent(), loadedTools));
+            chatLogger().logEvent("Tools loaded : " + String.join(", ", loadedTools));
+        }
         recordToolHistory(toolHistory, fullContent.toString(), assembledToolCalls, results);
         images = collectToolImages(images, results);
         appendToolImageParts(results);
@@ -515,39 +535,30 @@ public class ChatStreamExecutor {
      * @param builder
      * @param toolCalls
      * @param chatLogger
-     * @return 与 toolCalls 顺序对应的工具结果
-     */
-    static List<String> executeAndAppend(ChatCompletionCreateParams.Builder builder,
-                                         List<ChatCompletionMessageToolCall> toolCalls, ChatLogger chatLogger) {
-        return executeAndAppend(builder, toolCalls, chatLogger, null);
-    }
-
-    /**
-     * 执行工具调用并将结果加入请求上下文
-     *
-     * @param builder
-     * @param toolCalls
-     * @param chatLogger
      * @param hintEcho
+     * @param loadedTools 按需加载工具集合
      * @return 与 toolCalls 顺序对应的工具结果
      */
     static List<String> executeAndAppend(ChatCompletionCreateParams.Builder builder,
                                          List<ChatCompletionMessageToolCall> toolCalls, ChatLogger chatLogger,
-                                         Consumer<String> hintEcho) {
+                                         Consumer<String> hintEcho, Set<String> loadedTools) {
         List<String> results = new ArrayList<>();
         for (ChatCompletionMessageToolCall tc : toolCalls) {
             ChatCompletionMessageFunctionToolCall fn = tc.asFunction();
+            String toolName = fn.function().name();
 
-            if (hintEcho != null) hintEcho.accept(ToolDefs.userHint(fn.function().name()));
+            if (hintEcho != null) hintEcho.accept(ToolDefs.userHint(toolName));
 
             // 工具执行期间可继续向 SSE 推送进度（如智能体协作的并行咨询状态）
             Consumer<String> prevEcho = AibotContextHolder.swapToolEcho(hintEcho);
             String toolResult;
             try {
-                toolResult = ToolDefs.executeSafely(
-                        fn.function().name(), fn.function().arguments(), chatLogger);
+                toolResult = ToolDefs.executeSafely(toolName, fn.function().arguments(), chatLogger);
             } finally {
                 AibotContextHolder.restoreToolEcho(prevEcho);
+            }
+            if (ToolDefs.TOOL_LOAD_TOOLS.equals(toolName)) {
+                collectLoadedTools(loadedTools, toolResult);
             }
             results.add(toolResult);
 
@@ -557,6 +568,74 @@ public class ChatStreamExecutor {
                     .build());
         }
         return results;
+    }
+
+    /**
+     * 从 LoadTools 结果中收集已加载工具名
+     *
+     * @param loadedTools
+     * @param toolResult
+     */
+    private static void collectLoadedTools(Set<String> loadedTools, String toolResult) {
+        if (StringUtils.isBlank(toolResult)) return;
+
+        JSONArray loaded;
+        try {
+            JSONObject result = JSON.parseObject(toolResult);
+            loaded = result == null ? null : result.getJSONArray("loaded");
+        } catch (Exception e) {
+            return;
+        }
+        if (loaded == null) return;
+
+        for (Object o : loaded) {
+            if (o instanceof String && StringUtils.isNotBlank((String) o)) loadedTools.add((String) o);
+        }
+    }
+
+    /**
+     * 从会话历史恢复已加载的按需工具（LoadTools 加载结果或直接调用过的按需工具）
+     *
+     * @param chat
+     * @return
+     */
+    private static Set<String> loadedToolsFromHistory(Chat chat) {
+        Set<String> loaded = new LinkedHashSet<>();
+        if (chat == null) return loaded;
+
+        for (Message msg : chat.getMessages()) {
+            JSONArray history = msg.getToolHistory();
+            if (history == null) continue;
+            for (Object ro : history) {
+                if (!(ro instanceof JSONObject)) continue;
+                JSONObject round = (JSONObject) ro;
+                JSONArray calls = round.getJSONArray("calls");
+                if (calls == null) continue;
+
+                JSONArray results = round.getJSONArray("results");
+                for (Object co : calls) {
+                    if (!(co instanceof JSONObject)) continue;
+                    JSONObject call = (JSONObject) co;
+                    String name = call.getString("name");
+                    if (ToolDefs.TOOL_LOAD_TOOLS.equals(name)) {
+                        collectLoadedTools(loaded, resultOf(results, call.getString("id")));
+                    } else if (ToolDefs.isOnDemandTool(name)) {
+                        loaded.add(name);
+                    }
+                }
+            }
+        }
+        return loaded;
+    }
+
+    private static String resultOf(JSONArray results, String callId) {
+        if (results == null || callId == null) return null;
+        for (Object ro : results) {
+            if (ro instanceof JSONObject && callId.equals(((JSONObject) ro).getString("id"))) {
+                return ((JSONObject) ro).getString("result");
+            }
+        }
+        return null;
     }
 
     /**

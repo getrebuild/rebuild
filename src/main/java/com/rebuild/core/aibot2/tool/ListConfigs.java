@@ -44,7 +44,7 @@ import static com.rebuild.core.service.trigger.TriggerHelper.tryParseTargetEntit
  * @author devezhao
  * @since 2026/11/6
  */
-public class ListConfigs implements Tool, AdminGuard {
+public class ListConfigs implements Tool, AdminGuard, OnDemand {
 
     private static final String TYPE_TRIGGER = "trigger";
     private static final String TYPE_APPROVAL = "approval";

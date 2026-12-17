@@ -35,7 +35,7 @@ import java.util.Set;
  * @since 2026/7/24
  */
 @Slf4j
-public class CreateProjectTask implements Tool {
+public class CreateProjectTask implements Tool, OnDemand {
 
     @Override
     public Object tool(String arguments) throws Exception {

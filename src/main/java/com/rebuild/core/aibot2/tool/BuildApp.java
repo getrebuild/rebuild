@@ -13,5 +13,5 @@ import com.rebuild.core.privileges.AdminGuard;
  * @author devezhao
  * @since 2026/8/27
  */
-public class BuildApp extends RbvTool implements AdminGuard {
+public class BuildApp extends RbvTool implements AdminGuard, OnDemand {
 }

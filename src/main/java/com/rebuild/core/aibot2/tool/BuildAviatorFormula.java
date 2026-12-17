@@ -37,7 +37,7 @@ import java.util.Set;
  * @since 2026/9/9
  */
 @Slf4j
-public class BuildAviatorFormula implements Tool, AdminGuard {
+public class BuildAviatorFormula implements Tool, AdminGuard, OnDemand {
 
     // 可用函数 {name, usage, returnType, category}
     private static final String[][] FUNCTIONS = {
