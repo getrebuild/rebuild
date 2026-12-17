@@ -31,7 +31,7 @@ import java.util.List;
  * @since 2026/8/16
  */
 @Slf4j
-public class BuildFilter implements Tool, ConfirmableTool {
+public class BuildFilter implements Tool {
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -67,21 +67,6 @@ public class BuildFilter implements Tool, ConfirmableTool {
         boolean shareSelf = ShareToManager.SHARE_SELF.equalsIgnoreCase(args.getString("shareTo"));
         String shareTo = shareSelf ? ShareToManager.SHARE_SELF : ShareToManager.SHARE_ALL;
         ID editor = shareSelf ? UserContextHolder.getUser() : UserService.AIBOT_USER;
-
-        if (!args.getBooleanValue("confirmed")) {
-            JSONObject changes = new JSONObject(true);
-            changes.put("操作", "新建过滤器");
-            changes.put("所属实体", EasyMetaFactory.getLabel(entity));
-            changes.put("过滤器名称", filterName);
-            changes.put("共享范围", shareSelf ? "仅创建人可见" : "全部用户");
-            changes.put("过滤条件", config);
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。请先将改动清单完整转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行创建。"
-                                    + "用户未确认或要求调整时不得执行创建"});
-        }
 
         Record record = EntityHelper.forNew(EntityHelper.FilterConfig, editor);
         record.setString("belongEntity", entity.getName());
