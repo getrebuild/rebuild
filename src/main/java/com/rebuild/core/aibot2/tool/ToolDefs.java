@@ -48,7 +48,6 @@ import static com.rebuild.core.aibot2.tool.ToolHelper.compactJson;
 public class ToolDefs {
 
     public static final String TOOL_DELEGATE_AGENTS = "DelegateAgents";
-    public static final String TOOL_INVOKE_AGENT = "InvokeAgent";
 
     private static final Map<String, JSONObject> TOOL_JSON_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Tool> TOOL_MAP = new LinkedHashMap<>();
@@ -96,7 +95,6 @@ public class ToolDefs {
         register(new BuildDeleteField());
         register(new BuildMinAppPage());
         register(new DelegateAgents());
-        register(new InvokeAgent());
     }
 
     /**
@@ -405,10 +403,6 @@ public class ToolDefs {
 
             if (StringUtils.isBlank(arguments)) arguments = "{}";
 
-            if (ToolReviewer.isReviewing() && tool instanceof ConfirmableTool) {
-                throw new KnownToolException("复核过程中不允许执行写操作");
-            }
-
             log.info("TOOL_CALL {}\n{}", toolName, compactJson(arguments));
             if (chatLogger != null) chatLogger.log("TOOL_CALL " + toolName, arguments);
 
@@ -424,7 +418,6 @@ public class ToolDefs {
 
                 if (tool instanceof ConfirmableTool) {
                     toolRes = ConfirmableTool.handleResult(toolName, user, arguments, execArgs, toolRes);
-                    toolRes = ToolReviewer.reviewIfNeed(toolName, user, toolRes, chatLogger);
                 }
 
                 log.info("TOOL_RESULT {}\n{}", toolName, compactJson(toolRes));

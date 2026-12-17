@@ -12,7 +12,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import org.junit.jupiter.api.Test;
 
-import java.util.Arrays;
+import java.util.Collections;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,7 +28,7 @@ class ChatToolImagesTest {
                 + "{\"key\":\"3.png\"},"
                 + "{\"key\":\"4.png\"}]}";
 
-        JSONArray images = ChatExecutor.collectToolImages(null, Arrays.asList(result));
+        JSONArray images = ChatStreamExecutor.collectToolImages(null, Collections.singletonList(result));
         assertEquals(3, images.size());
         assertEquals("1.png", images.getJSONObject(0).getString("key"));
         assertEquals("3.png", images.getJSONObject(2).getString("key"));

@@ -391,7 +391,7 @@ public abstract class ChatManager {
         ChatCompletionCreateParams.Builder builder = Config.createBuilder(prompt, chat.getAgent())
                 .addUserMessage(conversationText.toString());
 
-        ChatCompletion resp = ChatExecutor.createChat(builder.build(), null, chat.getAgent());
+        ChatCompletion resp = ChatStreamExecutor.createChat(builder.build(), null, chat.getAgent());
         if (resp.choices().isEmpty()) return null;
 
         String content = resp.choices().get(0).message().content().orElse(null);
@@ -475,7 +475,7 @@ public abstract class ChatManager {
         ChatCompletionCreateParams.Builder builder = Config.createBuilder(prompt, agent)
                 .addUserMessage(input);
 
-        ChatCompletion resp = ChatExecutor.createChat(builder.build(), null, agent);
+        ChatCompletion resp = ChatStreamExecutor.createChat(builder.build(), null, agent);
         if (resp.choices().isEmpty()) return null;
         return normalizeChatTitle(resp.choices().get(0).message().content().orElse(null));
     }

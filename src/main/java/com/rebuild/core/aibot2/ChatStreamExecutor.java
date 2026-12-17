@@ -7,18 +7,26 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2;
 
+import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.openai.core.http.StreamResponse;
+import com.openai.errors.OpenAIServiceException;
+import com.openai.models.chat.completions.ChatCompletion;
 import com.openai.models.chat.completions.ChatCompletionChunk;
 import com.openai.models.chat.completions.ChatCompletionCreateParams;
 import com.openai.models.chat.completions.ChatCompletionMessage;
 import com.openai.models.chat.completions.ChatCompletionMessageFunctionToolCall;
 import com.openai.models.chat.completions.ChatCompletionMessageToolCall;
 import com.openai.models.chat.completions.ChatCompletionStreamOptions;
+import com.openai.models.chat.completions.ChatCompletionToolMessageParam;
+import com.openai.services.blocking.chat.ChatCompletionService;
 import com.rebuild.core.aibot2.ReasoningExtractor.FeedResult;
 import com.rebuild.core.aibot2.ReasoningExtractor.ThinkTagParser;
 import com.rebuild.core.aibot2.tool.ToolDefs;
 import com.rebuild.utils.CommonsUtils;
+import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
@@ -30,28 +38,24 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-
-import static com.rebuild.core.aibot2.ChatExecutor.MAX_TOOL_ROUNDS;
-import static com.rebuild.core.aibot2.ChatExecutor.ROUNDS_LIMIT_NOTICE;
-import static com.rebuild.core.aibot2.ChatExecutor.TRUNCATED_NOTICE;
-import static com.rebuild.core.aibot2.ChatExecutor.collectCards;
-import static com.rebuild.core.aibot2.ChatExecutor.collectToolImages;
-import static com.rebuild.core.aibot2.ChatExecutor.createChatStreaming;
-import static com.rebuild.core.aibot2.ChatExecutor.executeAndAppend;
-import static com.rebuild.core.aibot2.ChatExecutor.isLengthTruncated;
-import static com.rebuild.core.aibot2.ChatExecutor.logFinishReasonIfAbnormal;
-import static com.rebuild.core.aibot2.ChatExecutor.logToolCall;
-import static com.rebuild.core.aibot2.ChatExecutor.recordToolHistory;
-import static com.rebuild.core.aibot2.ChatExecutor.toolCallsText;
+import java.util.function.Consumer;
 
 /**
- * 流式模型交互执行器（SSE 推送、工具调用循环与思考内容提取）
+ * 模型交互执行器（流式 SSE 推送 / 无界面两种模式，含工具调用循环与思考内容提取）
  *
  * @author Zixin
  * @since 2026/8/18
  */
 @Slf4j
 public class ChatStreamExecutor {
+
+    static final int MAX_TOOL_ROUNDS = 30;
+    static final int MAX_TOOL_HISTORY_CHARS = 65535;
+    static final int MAX_TOOL_IMAGES = 3;
+    static final String ROUNDS_LIMIT_NOTICE = "\n\n（本次对话的工具调用轮次已达上限，任务可能未完成。请发送\"继续\"以完成剩余步骤。）";
+    static final String TRUNCATED_NOTICE = "\n\n（本次回答因达到长度上限被截断，内容可能不完整。请发送\"继续\"以接着输出。）";
+
+    private static final String[] NORMAL_FINISH_REASONS = {"stop", "tool_calls", "function_call"};
 
     // 思考内容推送上限。退化模型的思考可能极长且大量重复，超出后仅落库不再推送
     static final int MAX_REASONING_ECHO_CHARS = 65535;
@@ -69,7 +73,6 @@ public class ChatStreamExecutor {
     // 本轮回答的工具调用与结果，落库时随最终消息持久化
     private final JSONArray toolHistory = new JSONArray();
     private JSONArray images;
-    private JSONArray cards;
     private ThinkTagParser thinkParser = new ThinkTagParser();
     private boolean reasoningFound;
     private boolean reasoningEchoStopped;
@@ -81,6 +84,10 @@ public class ChatStreamExecutor {
     private boolean clientGone;
     private long lastEchoAt;
     private String finishReason;
+
+    // 无界面模式：不推送 SSE，仅消费流并返回最终消息（供非流式调用路径复用）
+    private boolean headless;
+    private Message finalMessage;
 
     private PrintWriter writer;
 
@@ -126,6 +133,26 @@ public class ChatStreamExecutor {
     }
 
     /**
+     * 无界面执行：走流式接口消费响应，但不推送 SSE，返回最终消息
+     *
+     * @return
+     */
+    public Message runHeadless() {
+        headless = true;
+        clientGone = true;
+        builder.streamOptions(ChatCompletionStreamOptions.builder()
+                .includeUsage(true)
+                .build());
+        runRound(MAX_TOOL_ROUNDS);
+        return finalMessage;
+    }
+
+    private boolean isInterrupted() {
+        if (headless || chatRequest == null) return false;
+        return StreamEcho.isInterrupted(chatRequest.getChatid());
+    }
+
+    /**
      * 执行单轮模型交互，有工具调用时递归下一轮
      *
      * @param maxRounds
@@ -140,7 +167,7 @@ public class ChatStreamExecutor {
         lastEchoAt = System.currentTimeMillis();
 
         // API 调用前检查中断标志
-        if (StreamEcho.isInterrupted(chatRequest.getChatid())) {
+        if (isInterrupted()) {
             interrupted = true;
             this.finish(maxRounds);
             return;
@@ -186,7 +213,7 @@ public class ChatStreamExecutor {
 
                     maybeEchoProgress();
 
-                    if (StreamEcho.isInterrupted(chatRequest.getChatid())) {
+                    if (isInterrupted()) {
                         chatLogger().logEvent("Chat interrupted");
                         interrupted = true;
                         resp.close();
@@ -228,7 +255,7 @@ public class ChatStreamExecutor {
         String dangling = thinkParser.flushDangling();
         if (StringUtils.isNotBlank(dangling)) echoReasoning(dangling);
 
-        String content = fullContentAll.toString();
+        String content = headless ? fullContent.toString() : fullContentAll.toString();
 
         if (!interrupted && maxRounds <= 0 && !toolCallAccumulator.isEmpty()) {
             echoText(ROUNDS_LIMIT_NOTICE);
@@ -240,11 +267,10 @@ public class ChatStreamExecutor {
 
         echoImages();
 
-        chat.completionAfter(content,
+        finalMessage = chat.completionAfter(content,
                 fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,
                 toolHistory.isEmpty() ? null : toolHistory,
-                images == null || images.isEmpty() ? null : images,
-                cards == null || cards.isEmpty() ? null : cards);
+                images == null || images.isEmpty() ? null : images);
     }
 
     private void echoImages() {
@@ -297,14 +323,6 @@ public class ChatStreamExecutor {
         List<String> results = executeAndAppend(builder, assembledToolCalls, chatLogger(), this::echoTool);
         recordToolHistory(toolHistory, fullContent.toString(), assembledToolCalls, results);
         images = collectToolImages(images, results);
-
-        int cardStart = cards == null ? 0 : cards.size();
-        cards = collectCards(assembledToolCalls, results, cards);
-        if (cards != null) {
-            for (int i = cardStart; i < cards.size(); i++) {
-                echoArtifact(cards.getJSONObject(i).toJSONString(), "_card");
-            }
-        }
         return true;
     }
 
@@ -400,29 +418,6 @@ public class ChatStreamExecutor {
     }
 
     /**
-     * 推送工具卡片（客户端断开后忽略）
-     *
-     * @param content
-     * @param type `_card`
-     */
-    private void echoArtifact(String content, String type) {
-        if (clientGone) return;
-
-        lastEchoAt = System.currentTimeMillis();
-        try {
-            StreamEcho.echo(content, writer, type);
-        } catch (Exception e) {
-            clientGone = true;
-        }
-        if (!clientGone && writer.checkError()) {
-            clientGone = true;
-        }
-        if (clientGone) {
-            chatLogger().logEvent("Client disconnected, continuing stream");
-        }
-    }
-
-    /**
      * 长时间无输出时推送进度提示（如模型正在生成大段工具入参或隐藏思考过程）
      */
     private void maybeEchoProgress() {
@@ -441,5 +436,281 @@ public class ChatStreamExecutor {
      */
     private ChatLogger chatLogger() {
         return chat.chatLogger();
+    }
+
+    /**
+     * @param finishReason
+     * @return
+     */
+    static boolean isLengthTruncated(String finishReason) {
+        return "length".equalsIgnoreCase(finishReason);
+    }
+
+    /**
+     * 结束原因异常时记录（同时写入系统日志与会话日志），正常结束不记以免噪音
+     *
+     * @param finishReason
+     * @param chatLogger 可为 null
+     */
+    static void logFinishReasonIfAbnormal(String finishReason, ChatLogger chatLogger) {
+        if (StringUtils.isBlank(finishReason)) return;
+        for (String normal : NORMAL_FINISH_REASONS) {
+            if (normal.equalsIgnoreCase(finishReason)) return;
+        }
+
+        String msg = "Abnormal finish reason : " + finishReason;
+        log.warn(msg);
+        if (chatLogger != null) chatLogger.logEvent(msg);
+    }
+
+    /**
+     * 执行工具调用并将结果加入请求上下文
+     *
+     * @param builder
+     * @param toolCalls
+     * @param chatLogger
+     * @return 与 toolCalls 顺序对应的工具结果
+     */
+    static List<String> executeAndAppend(ChatCompletionCreateParams.Builder builder,
+                                         List<ChatCompletionMessageToolCall> toolCalls, ChatLogger chatLogger) {
+        return executeAndAppend(builder, toolCalls, chatLogger, null);
+    }
+
+    /**
+     * 执行工具调用并将结果加入请求上下文
+     *
+     * @param builder
+     * @param toolCalls
+     * @param chatLogger
+     * @param hintEcho
+     * @return 与 toolCalls 顺序对应的工具结果
+     */
+    static List<String> executeAndAppend(ChatCompletionCreateParams.Builder builder,
+                                         List<ChatCompletionMessageToolCall> toolCalls, ChatLogger chatLogger,
+                                         Consumer<String> hintEcho) {
+        List<String> results = new ArrayList<>();
+        for (ChatCompletionMessageToolCall tc : toolCalls) {
+            ChatCompletionMessageFunctionToolCall fn = tc.asFunction();
+
+            if (hintEcho != null) hintEcho.accept(ToolDefs.userHint(fn.function().name()));
+
+            // 工具执行期间可继续向 SSE 推送进度（如智能体协作的并行咨询状态）
+            Consumer<String> prevEcho = AibotContextHolder.swapToolEcho(hintEcho);
+            String toolResult;
+            try {
+                toolResult = ToolDefs.executeSafely(
+                        fn.function().name(), fn.function().arguments(), chatLogger);
+            } finally {
+                AibotContextHolder.restoreToolEcho(prevEcho);
+            }
+            results.add(toolResult);
+
+            builder.addMessage(ChatCompletionToolMessageParam.builder()
+                    .toolCallId(fn.id())
+                    .content(toolResult)
+                    .build());
+        }
+        return results;
+    }
+
+    /**
+     * 记录一轮工具调用与结果，供恢复会话时重建上下文
+     *
+     * @param toolHistory 可为 null
+     * @param content 本轮助手正文（可为 null）
+     * @param toolCalls
+     * @param results 与 toolCalls 顺序对应的工具结果
+     * @return
+     */
+    static JSONArray recordToolHistory(JSONArray toolHistory, String content,
+                                        List<ChatCompletionMessageToolCall> toolCalls, List<String> results) {
+        if (toolHistory == null) toolHistory = new JSONArray();
+
+        JSONObject round = new JSONObject();
+        if (StringUtils.isNotBlank(content)) round.put("content", content);
+
+        JSONArray calls = new JSONArray();
+        for (ChatCompletionMessageToolCall tc : toolCalls) {
+            ChatCompletionMessageFunctionToolCall fn = tc.asFunction();
+            calls.add(JSONUtils.toJSONObject(
+                    new String[]{"id", "name", "arguments"},
+                    new Object[]{fn.id(), fn.function().name(),
+                            truncateToolHistory(fn.function().name(), fn.function().arguments())}));
+        }
+        round.put("calls", calls);
+
+        JSONArray resultsJson = new JSONArray();
+        for (int i = 0; i < toolCalls.size(); i++) {
+            resultsJson.add(JSONUtils.toJSONObject(
+                    new String[]{"id", "result"},
+                    new Object[]{toolCalls.get(i).asFunction().id(),
+                            truncateToolHistory(toolCalls.get(i).asFunction().function().name(), results.get(i))}));
+        }
+        round.put("results", resultsJson);
+
+        toolHistory.add(round);
+        return toolHistory;
+    }
+
+    /**
+     * 超长内容截断
+     *
+     * @param toolName
+     * @param s
+     * @return
+     */
+    static String truncateToolHistory(String toolName, String s) {
+        if (s == null || s.length() <= MAX_TOOL_HISTORY_CHARS) return s;
+        log.warn("Tool history truncated : {} ({} -> {} chars)", toolName, s.length(), MAX_TOOL_HISTORY_CHARS);
+        return s.substring(0, MAX_TOOL_HISTORY_CHARS) + "…（内容过长已截断）";
+    }
+
+    /**
+     * 从工具结果中收集知识库图片，按 URL 去重。
+     *
+     * @param images
+     * @param results
+     * @return
+     */
+    static JSONArray collectToolImages(JSONArray images, List<String> results) {
+        if (results == null || results.isEmpty()) return images;
+
+        for (String result : results) {
+            if (StringUtils.isBlank(result) || !result.contains("\"images\"")) continue;
+
+            JSONArray found;
+            try {
+                found = JSON.parseObject(result).getJSONArray("images");
+            } catch (Exception e) {
+                continue;
+            }
+            if (found == null || found.isEmpty()) continue;
+
+            if (images == null) images = new JSONArray();
+            for (Object o : found) {
+                if (!(o instanceof JSONObject)) continue;
+                if (images.size() >= MAX_TOOL_IMAGES) return images;
+
+                JSONObject image = (JSONObject) o;
+                String key = image.getString("key");
+                if (StringUtils.isBlank(key)) continue;
+
+                boolean exists = false;
+                for (Object added : images) {
+                    if (key.equals(((JSONObject) added).getString("key"))) {
+                        exists = true;
+                        break;
+                    }
+                }
+                if (!exists) images.add(image);
+            }
+        }
+        return images;
+    }
+
+    /**
+     * 记录工具调用轮次日志
+     *
+     * @param chatLogger
+     * @param round
+     * @param toolCallsText
+     */
+    static void logToolCall(ChatLogger chatLogger, int round, String toolCallsText) {
+        chatLogger.logEvent(String.format("TOOL_CALL rounds %d/%d : %s", round, MAX_TOOL_ROUNDS, toolCallsText));
+    }
+
+    /**
+     * @param agent 可为 null（使用全局连接）
+     * @return
+     */
+    static ChatCompletionService completions(AibotAgent agent) {
+        return agent == null ? Config.getClient().chat().completions() : agent.client().chat().completions();
+    }
+
+    /**
+     * 调用 API，失败时转储请求内容便于定位上游拒绝原因
+     *
+     * @param params
+     * @param chatLogger 可为 null
+     * @param agent 可为 null（使用全局连接）
+     * @return
+     */
+    static ChatCompletion createChat(ChatCompletionCreateParams params, ChatLogger chatLogger, AibotAgent agent) {
+        try {
+            return completions(agent).create(params);
+        } catch (OpenAIServiceException ex) {
+            logError(ex, params, chatLogger);
+            throw ex;
+        }
+    }
+
+    /**
+     * 调用流式 API，失败时转储请求内容便于定位上游拒绝原因
+     *
+     * @param params
+     * @param chatLogger 可为 null
+     * @param agent 可为 null（使用全局连接）
+     * @return
+     */
+    static StreamResponse<ChatCompletionChunk> createChatStreaming(ChatCompletionCreateParams params, ChatLogger chatLogger, AibotAgent agent) {
+        try {
+            return completions(agent).createStreaming(params);
+        } catch (OpenAIServiceException ex) {
+            logError(ex, params, chatLogger);
+            throw ex;
+        }
+    }
+
+    /**
+     * 记录 API 错误及请求转储（同时写入系统日志与会话日志）
+     *
+     * @param ex
+     * @param params
+     * @param chatLogger 可为 null
+     */
+    private static void logError(OpenAIServiceException ex, ChatCompletionCreateParams params, ChatLogger chatLogger) {
+        String requestJson = paramsToJson(params);
+        log.error("Chat API error : {}\nREQUEST\n{}", CommonsUtils.getRootMessage(ex), requestJson);
+        if (chatLogger != null) {
+            chatLogger.log("ERROR", "Chat API error : " + CommonsUtils.getRootMessage(ex) + "\n\n```json\n" + requestJson + "\n```");
+        }
+    }
+
+    /**
+     * @param params
+     * @return
+     */
+    static String paramsToJson(ChatCompletionCreateParams params) {
+        try {
+            return new ObjectMapper().writeValueAsString(params);
+        } catch (Exception ex) {
+            return "(unserializable: " + CommonsUtils.getRootMessage(ex) + ")";
+        }
+    }
+
+    /**
+     * @param calls
+     * @return
+     */
+    @SuppressWarnings("unchecked")
+    public static String toolCallsText(Object calls) {
+        if (calls instanceof List) {
+            List<String> texts = new ArrayList<>();
+            for (ChatCompletionMessageToolCall tc : (List<ChatCompletionMessageToolCall>) calls) {
+                ChatCompletionMessageFunctionToolCall.Function fn = tc.asFunction().function();
+                texts.add(fn.name());
+            }
+            return String.join(", ", texts);
+        }
+
+        if (calls instanceof Map) {
+            List<String> texts = new ArrayList<>();
+            for (String[] entry : ((Map<Integer, String[]>) calls).values()) {
+                texts.add(StringUtils.defaultString(entry[1]));
+            }
+            return String.join(", ", texts);
+        }
+
+        return calls.toString();
     }
 }
