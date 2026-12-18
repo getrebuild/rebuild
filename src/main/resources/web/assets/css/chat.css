@@ -622,6 +622,10 @@ body:has(.rb-top-header) .aibot.aibot-dock .modal-dialog {
   background: linear-gradient(135deg, rgba(71, 78, 254, 0.14), rgba(0, 194, 168, 0.18));
 }
 
+.agent-icon-tile.tile-aiprocess {
+  background: linear-gradient(135deg, rgba(247, 144, 9, 0.16), rgba(240, 68, 56, 0.14));
+}
+
 .chat-message .msg-user .markdown-body,
 .chat-message .msg-user .markdown-body a {
   color: #fff;
