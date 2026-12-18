@@ -13,9 +13,12 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AgentQuota;
 import com.rebuild.core.configuration.general.ShareToManager;
+import com.rebuild.core.metadata.MetadataHelper;
+import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.License;
 import com.rebuild.core.support.RebuildConfiguration;
+import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
 import com.rebuild.web.commons.RbvMissingController;
@@ -99,6 +102,54 @@ public class AiBot2PageController extends BaseController {
         ModelAndView free = checkFree();
         if (free != null) return free;
         return createModelAndView("/admin/aibot2/models");
+    }
+
+    // - AI 编排
+
+    @GetMapping("aiprocesses")
+    public ModelAndView pageAiProcesses() {
+        ModelAndView free = checkFree();
+        if (free != null) return free;
+        return createModelAndView("/admin/aibot2/aiprocess-list");
+    }
+
+    @GetMapping("aiprocess/{aiprocessId}")
+    public ModelAndView pageAiProcess(@PathVariable String aiprocessId, HttpServletResponse response) throws IOException {
+        ModelAndView free = checkFree();
+        if (free != null) return free;
+
+        ID aiprocessId2 = ID.isId(aiprocessId) ? ID.valueOf(aiprocessId) : null;
+        if (aiprocessId2 == null) {
+            response.sendError(404);
+            return null;
+        }
+
+        Object[] aiprocess = Application.createQueryNoFilter(
+                        "select belongEntity,when,whenFilter,actionContent,name,whenTimer,isDisabled from RobotTriggerConfig"
+                                + " where configId = ? and actionType = 'AIPROCESS'")
+                .setParameter(1, aiprocessId2)
+                .unique();
+        if (aiprocess == null) {
+            response.sendError(404);
+            return null;
+        }
+
+        ModelAndView mv = createModelAndView("/admin/aibot2/aiprocess-design");
+        mv.getModelMap().put("aiprocessId", aiprocessId2);
+        mv.getModelMap().put("aiprocessName", StringUtils.defaultIfBlank((String) aiprocess[4], "AI 编排"));
+        mv.getModelMap().put("aiprocessIsDisabled", aiprocess[6] == null ? false : aiprocess[6]);
+
+        String sourceEntity = StringUtils.defaultString((String) aiprocess[0]);
+        mv.getModelMap().put("sourceEntity", sourceEntity);
+        mv.getModelMap().put("sourceEntityLabel",
+                StringUtils.isNotBlank(sourceEntity) && MetadataHelper.containsEntity(sourceEntity)
+                        ? EasyMetaFactory.getLabel(MetadataHelper.getEntity(sourceEntity)) : "");
+        mv.getModelMap().put("when", aiprocess[1] == null ? 0 : aiprocess[1]);
+        mv.getModelMap().put("whenTimer", aiprocess[5] == null ? StringUtils.EMPTY : aiprocess[5]);
+        mv.getModelMap().put("whenFilter", aiprocess[2]);
+        mv.getModelMap().put("actionContent",
+                aiprocess[3] == null ? null : CommonsUtils.sanitizeHtml((String) aiprocess[3]));
+        return mv;
     }
 
     // - Agent

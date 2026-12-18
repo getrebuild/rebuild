@@ -672,7 +672,8 @@ html.theme-dark2 .aibot-tools .kb-group-name {
 .aibot-skills .aibot-page-actions,
 .aibot-tools .aibot-page-actions,
 .aibot-agents .aibot-page-actions,
-.aibot-miniapps .aibot-page-actions {
+.aibot-miniapps .aibot-page-actions,
+.aibot-aiprocesses .aibot-page-actions {
   position: relative;
   z-index: 1;
   margin-top: -55px;
@@ -685,8 +686,25 @@ html.theme-dark2 .aibot-tools .kb-group-name {
 .aibot-skills .aibot-page-actions > *,
 .aibot-tools .aibot-page-actions > *,
 .aibot-agents .aibot-page-actions > *,
-.aibot-miniapps .aibot-page-actions > * {
+.aibot-miniapps .aibot-page-actions > *,
+.aibot-aiprocesses .aibot-page-actions > * {
   pointer-events: auto;
+}
+
+/* AI 编排卡片列表 */
+
+.aibot-aiprocesses .card-list.card-grid {
+  grid-auto-rows: 1fr;
+}
+
+.aibot-aiprocesses .card-list.card-grid > div > .card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.aibot-aiprocesses .card-list.card-grid > div > .card > .card-body {
+  flex: 1 1 auto;
 }
 
 /* 技能/工具列表 */

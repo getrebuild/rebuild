@@ -227,11 +227,6 @@ code {
   font-style: normal !important;
 }
 
-.badge.badge-light,
-.badge.badge-secondary {
-  line-height: 1.1586rem;
-}
-
 .badge.text-id {
   color: #555;
   font-size: 12px !important;

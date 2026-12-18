@@ -24,6 +24,9 @@
                 <li th:class="${active == 'aibot-minapps'} ? 'active'">
                   <a th:href="@{/admin/aibot2/minapps}"><i class="icon mdi mdi-hexagon-multiple"></i><span>[[${bundle.L('微应用')}]]</span></a>
                 </li>
+                <li th:class="${active == 'aibot-aiprocess'} ? 'active'">
+                  <a th:href="@{/admin/aibot2/aiprocesses}"><i class="icon mdi mdi-sitemap-outline"></i><span>[[${bundle.L('AI 编排')}]]</span></a>
+                </li>
                 <li class="divider">[[${bundle.L('模型与能力')}]]</li>
                 <li th:class="${active == 'aibot-models'} ? 'active'">
                   <a th:href="@{/admin/aibot2/models}"><i class="icon mdi mdi-chip"></i><span>[[${bundle.L('模型')}]]</span></a>

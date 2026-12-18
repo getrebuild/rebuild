@@ -121,9 +121,13 @@ public class TriggerAdminController extends BaseController {
     public RespBody triggerList(HttpServletRequest request) {
         String belongEntity = getParameter(request, "entity");
         String q = getParameter(request, "q");
+        String action = getParameter(request, "action");
         String sql = "select configId,belongEntity,belongEntity,name,isDisabled,modifiedOn,when,actionType,priority,actionContent,createdOn from RobotTriggerConfig" +
-                " where (1=1) and (2=2)" +
+                " where (1=1) and (2=2) and (3=3)" +
                 " order by modifiedOn desc, name";
+        if (StringUtils.isNotBlank(action)) {
+            sql = sql.replace("(3=3)", "actionType = '" + CommonsUtils.escapeSql(action) + "'");
+        }
 
         Object[][] array = ConfigCommons.queryListOfConfig(sql, belongEntity, q);
         for (Object[] o : array) {
