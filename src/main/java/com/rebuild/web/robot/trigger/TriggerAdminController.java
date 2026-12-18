@@ -98,6 +98,7 @@ public class TriggerAdminController extends BaseController {
     public RespBody getAvailableActions() {
         List<String[]> alist = new ArrayList<>();
         for (ActionType t : ActionFactory.getAvailableActions()) {
+            if (t == ActionType.AIPROCESS) continue;
             alist.add(new String[]{t.name(), Language.L(t)});
         }
         return RespBody.ok(alist);
@@ -127,6 +128,8 @@ public class TriggerAdminController extends BaseController {
                 " order by modifiedOn desc, name";
         if (StringUtils.isNotBlank(action)) {
             sql = sql.replace("(3=3)", "actionType = '" + CommonsUtils.escapeSql(action) + "'");
+        } else {
+            sql = sql.replace("(3=3)", "actionType <> 'AIPROCESS'");
         }
 
         Object[][] array = ConfigCommons.queryListOfConfig(sql, belongEntity, q);
