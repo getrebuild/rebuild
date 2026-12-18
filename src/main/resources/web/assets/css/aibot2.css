@@ -707,6 +707,51 @@ html.theme-dark2 .aibot-tools .kb-group-name {
   flex: 1 1 auto;
 }
 
+/* AI 编排最近执行 */
+
+.agent-editor .J_lastLogs details > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.agent-editor .J_lastLogs details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.agent-editor .J_lastLogs details > summary .J_logArrow {
+  color: #999;
+  font-size: 16px;
+  transition: transform 0.15s;
+}
+
+.agent-editor .J_lastLogs details[open] > summary .J_logArrow {
+  transform: rotate(90deg);
+}
+
+.agent-editor .J_lastLogs .log-details {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: #f5f6f8;
+  color: #555;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-editor .J_lastLogs .log-details .badge {
+  font-size: 12px;
+  font-weight: normal;
+}
+
+html.theme-dark2 .agent-editor .J_lastLogs .log-details {
+  background-color: var(--rb-dark-panel);
+  color: #c9d1da;
+}
+
 /* 技能/工具列表 */
 
 .aibot-skills .aibot-skills-table,
