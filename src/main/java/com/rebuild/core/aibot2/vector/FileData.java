@@ -123,6 +123,18 @@ public class FileData implements VectorData {
     }
 
     /**
+     * 文件键白名单：外部 URL，或 rb/ 开头的系统内文件键（不含路径穿越）
+     *
+     * @param fileKey
+     * @return
+     */
+    public static boolean isSafeFileKey(String fileKey) {
+        if (StringUtils.isBlank(fileKey)) return false;
+        if (CommonsUtils.isExternalUrl(fileKey)) return true;
+        return fileKey.startsWith("rb/") && !fileKey.contains("..") && !fileKey.contains("\\");
+    }
+
+    /**
      * 定位并校验文件（实例内缓存结果）
      *
      * @return
@@ -130,6 +142,21 @@ public class FileData implements VectorData {
     public File resolveFile() {
         if (resolvedFile != null) return resolvedFile;
 
+        resolvedFile = resolveFile0(fileOrPath);
+        return resolvedFile;
+    }
+
+    /**
+     * 定位并校验文件键
+     *
+     * @param fileKey
+     * @return
+     */
+    public static File resolveFile(String fileKey) {
+        return resolveFile0(fileKey);
+    }
+
+    private static File resolveFile0(Object fileOrPath) {
         final String filePath = fileOrPath.toString();
         File file = null;
         if (fileOrPath instanceof File) {
@@ -147,8 +174,8 @@ public class FileData implements VectorData {
             }
 
         } else {
-            // 任意路径读取防护：文件键须为相对键（如 rb/..），不接受绝对路径；未命中存储目录即视为不存在
-            if (filePath.contains(":") || filePath.startsWith("/") || filePath.startsWith("\\")) {
+            // 任意路径读取防护：文件键须为 rb/ 开头的相对键或 http(s) URL；未命中存储目录即视为不存在
+            if (!isSafeFileKey(filePath)) {
                 throw new AiBotException("无法读取文件:" + filePath);
             }
 
@@ -171,7 +198,6 @@ public class FileData implements VectorData {
             throw new AiBotException("文件大小超过限制（50MB）");
         }
 
-        resolvedFile = file;
         return file;
     }
 

@@ -1,7 +1,7 @@
 {
   "type": "function",
   "userDescription": "构建 FrontJS。为表单、详情和列表页添加自定义按钮和联动效果",
-  "capabilityDescription": "构建 FrontJS 前端扩展（表单、详情、列表页自定义按钮与联动效果）",
+  "aiShortDescription": "构建 FrontJS 前端扩展（仅新建），用于表单、详情、列表页的自定义按钮、字段联动、单元格渲染、样式注入等页面个性化",
   "function": {
     "name": "BuildFrontJsCode",
     "description": "新建 FrontJS 前端扩展代码（仅新建，不会更新已有代码）。当用户想个性化页面时使用，如列表页加按钮、表单字段联动、详情页加操作按钮、列表自定义单元格渲染、注入样式/提示等。调用前必须先用 GetConfigSchema(schema=frontjs-api) 获取 API 参考（方法签名与示例），并用 ListEntities 查真实字段名。代码写在 FrontJS.ready(function(){ ... }) 内，按页面类型使用 FrontJS.Form（表单）、FrontJS.View（详情）、FrontJS.DataList（列表）；发布时经 Babel 编译，语法错误会返回提示。applyPath 按包含匹配页面 URL，多个用逗号或分号分隔：优先填实体名（限定该实体页面）或 /（全部页面，涉及 FrontJS.Form 时建议用 /）；需精确到页面类型时用 /app/实体名/list、/app/实体名/view；/h5app/ 与 /extforms/ 为严格相等匹配。若用户要求修改已有 FrontJS 代码，引导其到管理页面自行修改，不要调用本工具重复新建",

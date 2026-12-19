@@ -1,7 +1,7 @@
 {
   "type": "function",
   "userDescription": "构建报表模板。可自定义报表样式并导出报表文件",
-  "capabilityDescription": "构建报表模板（自定义样式并导出报表文件）",
+  "aiShortDescription": "构建报表模板，支持网页模板（单条记录打印/导出）与 Excel 记录/列表模板，用于自定义报表样式并配合导出报表",
   "function": {
     "name": "BuildReportTemplate",
     "description": "新建报表模板，支持三种类型：网页模板（templateType=html5，传 templateContent 的 HTML 片段）适合单条记录打印与网页导出；Excel 记录模板（templateType=excel，传 rows 二维数组）适合单条记录 Excel 导出；Excel 列表模板（templateType=excelList，传 rows）适合多条记录列表导出。不支持 WORD 模板。\n\n调用前：先用 GetConfigSchema(schema=report-template) 获取语法参考（变量写法、预置变量与易错点），用 ListEntities 查询真实字段名，严禁编造字段。模板中每个变量都会被校验，存在无效变量将拒绝创建。",

@@ -1,7 +1,7 @@
 {
   "type": "function",
   "userDescription": "查询业务记录。可按名称搜索，支持条件筛选、分页和排序",
-  "capabilityDescription": "查询业务记录（搜索、条件筛选、分页与排序）",
+  "aiShortDescription": "查询业务记录列表，支持按名称搜索、字段条件筛选（含日期快捷与当前用户条件）、指定返回字段、分页与排序；单条详情用 GetRecord，统计聚合用 StatisticsData",
   "function": {
     "name": "QueryRecords",
     "description": "查询业务记录列表，支持按名称模糊搜索、按字段条件过滤、分页和排序。当用户想查找、列出、筛选记录（如「帮我查一下客户张三的记录」「列出本月新增的订单」）时使用。仅需获取单条已知ID记录的详情请用 GetRecord，需要统计聚合计算请用 StatisticsData",

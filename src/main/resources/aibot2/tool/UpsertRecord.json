@@ -1,7 +1,7 @@
 {
   "type": "function",
   "userDescription": "录入业务记录。根据文字或文件内容整理信息，支持新建和更新已有记录",
-  "capabilityDescription": "录入或更新业务记录（按文字或文件内容整理信息）",
+  "aiShortDescription": "录入新业务记录或更新已有记录，可从对话文本或附件提取字段值，支持主记录与明细录入；保存前会生成草稿供用户确认",
   "function": {
     "name": "UpsertRecord",
     "description": "当用户提供文本或文件内容要录入新记录，或要修改已有记录时使用。先用 ListEntities 查询目标实体字段定义，再从对话内容（含附件）提取字段值。引用字段（REFERENCE/N2NREFERENCE）须填记录 ID，先用 QueryRecords 获取，查不到时须经用户确认后再创建该记录。传 recordId 为更新且只传需修改字段，不传为新建。支持明细主从结构 $DETAILS$（更新时可传明细 id；删除明细传 id 并设 delete:true）。每次调用只处理一条主记录，多条请分多次调用。保存前须经用户确认：首次不传 confirmed（或 false）返回待保存摘要，用户明确同意后再以相同参数并设 confirmed=true 执行。示例（新建含明细）：{\"entity\":\"SalesOrder\",\"recordData\":{\"customer\":\"985-xxxxxxxxxxxxxxxx\",\"orderDate\":\"2026-09-23\",\"totalAmount\":1500,\"status\":\"已成交\",\"$DETAILS$\":[{\"product\":\"987-xxxxxxxxxxxxxxxx\",\"quantity\":2,\"unitPrice\":750}]}}；更新：{\"entity\":\"SalesOrder\",\"recordId\":\"985-xxxxxxxxxxxxxxxx\",\"recordData\":{\"status\":\"已发货\"}}",

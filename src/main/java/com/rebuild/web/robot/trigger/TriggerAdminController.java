@@ -21,6 +21,7 @@ import com.rebuild.core.service.trigger.ActionType;
 import com.rebuild.core.service.trigger.TriggerAction;
 import com.rebuild.core.support.CommonsLog;
 import com.rebuild.core.support.License;
+import com.rebuild.core.support.i18n.I18nUtils;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
@@ -38,7 +39,10 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.rebuild.core.service.trigger.TriggerHelper.tryParseTargetEntity;
 
@@ -166,5 +170,25 @@ public class TriggerAdminController extends BaseController {
 
         JSON res = JSONUtils.toJSONObject(new String[]{"logs", "count"}, new Object[]{array, count[0]});
         return RespBody.ok(res);
+    }
+
+    @GetMapping("trigger/last-run-times")
+    public RespBody getLastRunTimes(HttpServletRequest request) {
+        String ids = getParameterNotNull(request, "id");
+
+        Map<String, String> times = new HashMap<>();
+        for (String id : ids.split("[,;]")) {
+            if (!ID.isId(id)) continue;
+            Object[] max = Application.createQueryNoFilter(
+                    "select max(logTime) from CommonsLog where type = ? and source = ?")
+                    .setParameter(1, CommonsLog.TYPE_TRIGGER)
+                    .setParameter(2, ID.valueOf(id))
+                    .setTimeout(10)
+                    .unique();
+            if (max != null && max[0] != null) {
+                times.put(id, I18nUtils.formatDate((Date) max[0]));
+            }
+        }
+        return RespBody.ok(times);
     }
 }

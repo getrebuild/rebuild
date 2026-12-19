@@ -242,7 +242,7 @@ public class SystemPromptBuilder {
             any = true;
             sb.append("\n- ").append(tool);
 
-            String desc = ToolDefs.capabilityDescription(tool);
+            String desc = ToolDefs.aiShortDescription(tool);
             if (StringUtils.isNotBlank(desc)) sb.append("：").append(desc);
             if (ToolDefs.isOnDemandTool(tool)) sb.append("（按需加载）");
         }

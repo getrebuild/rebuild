@@ -271,11 +271,16 @@ public class ChatRequest {
 
             String record = item.getString("record");
             String orListFilter = item.getString("listFilter");
+            String orFile = item.getString("file");
             String refChat = item.getString("refChat");
             if (ID.isId(record)) {
                 validateAttachRecord(ID.valueOf(record), user);
             } else if (JSONUtils.wellFormat(orListFilter)) {
                 validateAttachList(item, JSONObject.parseObject(orListFilter), user);
+            } else if (StringUtils.isNotBlank(orFile)) {
+                if (!FileData.isSafeFileKey(orFile)) {
+                    throw new AiBotException("不支持的文件标识（仅支持 rb/ 开头或 http(s) URL）: " + orFile);
+                }
             } else if (ID.isId(refChat)) {
                 validateAttachChat(ID.valueOf(refChat), user);
             }

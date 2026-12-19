@@ -337,18 +337,19 @@ public class ToolDefs {
     }
 
     /**
-     * 能力介绍用的描述（拼装 AI 系统提示词的 capabilities，与用户面向的 userDescription 分离）。
-     * 优先取工具定义的 capabilityDescription，缺失时依次回退 function.description、userDescription 的首句。
+     * 供 AI 能力摘要用的短描述（拼装系统提示词的 capabilities，与用户面向的 userDescription、
+     * 工具完整说明 function.description 分离）。优先取工具定义的 aiShortDescription，
+     * 缺失时依次回退 function.description、userDescription 的首句。
      *
      * @param toolName
      * @return
      */
-    public static String capabilityDescription(String toolName) {
+    public static String aiShortDescription(String toolName) {
         JSONObject json = getToolJson(toolName);
         if (json == null) return null;
 
-        String capability = json.getString("capabilityDescription");
-        if (StringUtils.isNotBlank(capability)) return capability.trim();
+        String desc = json.getString("aiShortDescription");
+        if (StringUtils.isNotBlank(desc)) return desc.trim();
 
         JSONObject function = json.getJSONObject("function");
         String first = function == null ? null : firstSentence(function.getString("description"));

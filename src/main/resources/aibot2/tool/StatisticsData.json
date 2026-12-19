@@ -1,7 +1,7 @@
 {
   "type": "function",
   "userDescription": "统计分析业务数据。支持计数、求和、平均值等统计，可按条件筛选并分组汇总",
-  "capabilityDescription": "统计分析业务数据（计数、求和、平均、分组汇总）",
+  "aiShortDescription": "对业务数据做一次性统计分析，支持计数、求和、平均值等聚合、分组统计与条件过滤；需要记录变化时自动汇总回写请用 BuildTrigger",
   "function": {
     "name": "StatisticsData",
     "description": "数据统计分析，支持 COUNT/SUM/AVG/MAX/MIN 聚合、分组统计和条件过滤。当用户需要一次性查询汇总、计数、求和、平均值等统计结果时使用此工具。若用户希望记录变化时自动把数据汇总/回写到其他记录的字段上（持久化自动规则而非一次性查询），应使用 BuildTrigger。获取记录列表请用 QueryRecords",

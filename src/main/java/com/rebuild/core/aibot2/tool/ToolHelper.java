@@ -15,6 +15,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.MultiSelectManager;
 import com.rebuild.core.configuration.general.PickListManager;
@@ -140,8 +141,7 @@ public class ToolHelper {
      * @param fileKey
      */
     private static void checkFileKey(String fileKey) {
-        if (StringUtils.isNotBlank(fileKey)
-                && (fileKey.startsWith("rb/") || CommonsUtils.isExternalUrl(fileKey))) return;
+        if (FileData.isSafeFileKey(fileKey)) return;
         throw new KnownToolException("不支持的文件标识（仅支持 rb/ 开头或 http(s) URL）: " + fileKey);
     }
 

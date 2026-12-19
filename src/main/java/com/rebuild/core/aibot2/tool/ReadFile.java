@@ -60,8 +60,8 @@ public class ReadFile implements Tool {
         JSONArray files = new JSONArray();
         JSONArray images = new JSONArray();
         for (String fileKey : fileKeys) {
-            if (!isSafeFileKey(fileKey)) {
-                throw new KnownToolException("不支持的文件标识（仅支持 rb/ 开头的系统文件）: " + fileKey);
+            if (!FileData.isSafeFileKey(fileKey)) {
+                throw new KnownToolException("不支持的文件标识（仅支持 rb/ 开头或 http(s) URL）: " + fileKey);
             }
 
             String fileName = QiniuCloud.parseFileName(fileKey);
@@ -103,10 +103,5 @@ public class ReadFile implements Tool {
         } catch (Exception ex) {
             return false;
         }
-    }
-
-    private static boolean isSafeFileKey(String fileKey) {
-        if (CommonsUtils.isExternalUrl(fileKey)) return true;
-        return fileKey.startsWith("rb/") && !fileKey.contains("..") && !fileKey.contains("\\");
     }
 }
