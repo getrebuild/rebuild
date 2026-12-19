@@ -96,7 +96,6 @@ public class ToolDefs {
         register(new BuildAviatorFormula());
         // @rbv
         register(new BuildTrigger());
-        register(new BuildAiProcess());
         register(new BuildTransform());
         register(new BuildReportTemplate());
         register(new BuildApp());

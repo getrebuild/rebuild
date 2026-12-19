@@ -1,10 +1,10 @@
 {
   "type": "function",
   "userDescription": "构建触发器。可设置自动化规则，在记录变化时或按定期（cron）自动更新字段、汇总数据、发送通知或自动审批",
-  "aiShortDescription": "构建自动化规则（触发器），在记录变化、审批或定期（cron）等时机自动执行字段更新、字段聚合、数据校验、发送通知、自动审批/分配/共享、自动记录转换/删除、新建动态/任务、回调 URL、导出报表等动作",
+  "aiShortDescription": "构建自动化规则（触发器），在记录变化、审批或定期（cron）等时机自动执行字段更新、字段聚合、数据校验、发送通知、自动审批/分配/共享、自动记录转换/删除、新建动态/任务、回调 URL、导出报表及 AI 编排等动作",
   "function": {
     "name": "BuildTrigger",
-    "description": "新建触发器（自动化规则）。当用户想实现自动化需求时使用，用户可能不会说「触发器」，如明细/关联记录汇总（求和、计数等）回写到主记录、记录创建/更新/删除/审批时自动更新字段、发送通知、自动审批、自动分配/共享、自动记录转换、自动删除、新建动态/任务、回调URL 等，也支持按定期（cron 表达式）定时执行。仅一次性查询统计请用 StatisticsData。调用前先 GetConfigSchema(schema=trigger-config, actionType=动作类型) 只取该动作定义，并用 ListEntities 查真实字段名；涉及公式（FIELDWRITEBACK updateMode=FORMULA、FIELDAGGREGATION calcMode=FORMULA、DATAVALIDATE validateMode=2）先用 BuildAviatorFormula 编写并校验。解析失败会返回错误提示",
+    "description": "新建触发器（自动化规则）。当用户想实现自动化需求时使用，用户可能不会说「触发器」，如明细/关联记录汇总（求和、计数等）回写到主记录、记录创建/更新/删除/审批时自动更新字段、发送通知、自动审批、自动分配/共享、自动记录转换、自动删除、新建动态/任务、回调URL、AI 编排等，也支持按定期（cron 表达式）定时执行。仅一次性查询统计请用 StatisticsData。调用前先 GetConfigSchema(schema=trigger-config, actionType=动作类型) 只取该动作定义，并用 ListEntities 查真实字段名；涉及公式（FIELDWRITEBACK updateMode=FORMULA、FIELDAGGREGATION calcMode=FORMULA、DATAVALIDATE validateMode=2）先用 BuildAviatorFormula 编写并校验。解析失败会返回错误提示",
     "parameters": {
       "type": "object",
       "properties": {
@@ -45,9 +45,9 @@
             "AUTOASSIGN", "AUTOSHARE", "AUTOUNSHARE",
             "AUTOTRANSFORM", "AUTODELETE",
             "CREATEFEED", "CREATETASK",
-            "HOOKURL", "AUTOGENREPORT"
+            "HOOKURL", "AUTOGENREPORT", "AIPROCESS"
           ],
-          "description": "动作类型。FIELDWRITEBACK=字段更新、FIELDAGGREGATION=字段聚合、DATAVALIDATE=数据校验、SENDNOTIFICATION=发送通知、AUTOAPPROVAL=自动审批、AUTOREVOKE=自动撤销审批、AUTOASSIGN=自动分配、AUTOSHARE=自动共享、AUTOUNSHARE=自动取消共享、AUTOTRANSFORM=自动记录转换、AUTODELETE=自动删除、CREATEFEED=新建动态、CREATETASK=新建任务、HOOKURL=回调URL、AUTOGENREPORT=导出报表"
+          "description": "动作类型。FIELDWRITEBACK=字段更新、FIELDAGGREGATION=字段聚合、DATAVALIDATE=数据校验、SENDNOTIFICATION=发送通知、AUTOAPPROVAL=自动审批、AUTOREVOKE=自动撤销审批、AUTOASSIGN=自动分配、AUTOSHARE=自动共享、AUTOUNSHARE=自动取消共享、AUTOTRANSFORM=自动记录转换、AUTODELETE=自动删除、CREATEFEED=新建动态、CREATETASK=新建任务、HOOKURL=回调URL、AUTOGENREPORT=导出报表、AIPROCESS=AI 编排"
         },
         "actionContent": {
           "type": "object",

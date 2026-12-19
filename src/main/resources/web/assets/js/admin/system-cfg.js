@@ -55,7 +55,7 @@ $(document).ready(() => {
       _alertCfg('HomeURL', $L('主页地址/域名设置有误，将导致相关功能不可用。是否立即设置？'))
     }
   }
-  if (!['rex46', 'rex46-light', 'rex46-blue'].includes($('td[data-id="DefaultTheme"]').attr('data-value'))) {
+  if (!['rex46', 'rex46-light'].includes($('td[data-id="DefaultTheme"]').attr('data-value'))) {
     _alertCfg('DefaultTheme', $L('是否将默认主题切换为与管理中心一致的 Rex 主题？之后可随时改回经典。'), alertHomeURL)
   } else {
     alertHomeURL()
@@ -176,7 +176,6 @@ useEditComp = function (name) {
         <option value="">{$L('经典')}</option>
         <option value="rex46">Rex</option>
         <option value="rex46-light">Rex Light</option>
-        <option value="rex46-blue">Rex Blue</option>
       </select>
     )
   }

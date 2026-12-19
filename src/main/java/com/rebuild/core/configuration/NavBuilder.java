@@ -280,7 +280,9 @@ public class NavBuilder extends NavManager {
         if (!"texture".equals(icon)) return;
 
         String fix = NAV_BUILTIN_ICONS.get(value);
-        if (fix == null && MetadataHelper.containsEntity(value)) {
+        boolean maybeEntity = !"URL".equalsIgnoreCase(item.getString("type"))
+                && !value.contains("/") && !value.contains(":");
+        if (fix == null && maybeEntity && MetadataHelper.containsEntity(value)) {
             fix = EasyMetaFactory.valueOf(value).getIcon();
         }
         if (StringUtils.isNotBlank(fix) && !"texture".equals(fix)) item.put("icon", fix);

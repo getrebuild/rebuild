@@ -126,12 +126,10 @@ public class RebuildWebInterceptor implements AsyncHandlerInterceptor, InstallSt
             // v4.6 全新界面风格
             String defaultTheme = RebuildConfiguration.get(ConfigurationItem.DefaultTheme);
             boolean useRex46Light = "rex46-light".equals(defaultTheme);
-            boolean useRex46Blue = "rex46-blue".equals(defaultTheme);
-            boolean useRex46 = "rex46".equals(defaultTheme) || useRex46Light || useRex46Blue;
+            boolean useRex46 = "rex46".equals(defaultTheme) || useRex46Light;
             if (!useRex46 && (re.getRequestUri().contains("/admin"))) useRex46 = true;
             request.setAttribute("UseRex46Style", useRex46);
             request.setAttribute("UseRex46LightStyle", useRex46Light);
-            request.setAttribute("UseRex46BlueStyle", useRex46Blue);
         }
 
         // 先解码再去除矩阵参数（如 `;jsessionid=xxx`、`%3B`），避免 `/admin;/systems` 绕过二次验证
