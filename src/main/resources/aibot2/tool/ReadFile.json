@@ -1,6 +1,7 @@
 {
   "type": "function",
   "userDescription": "读取文件。提取附件和图片中的文字内容",
+  "capabilityDescription": "读取附件或图片文件内容（提取文字与图片信息）",
   "function": {
     "name": "ReadFile",
     "description": "读取文件内容并解析为文本。当需要查看记录中附件/图片字段的具体内容，或读取已知文件标识对应的文件时使用。fileKey 取自记录内容（引用记录、GetRecord、QueryRecords 返回的文件字段值）或 UploadFile 返回的文件标识。支持常见文档（PDF/Office/文本等）解析与图片识别，单文件最大 50MB，内容过长会截断",

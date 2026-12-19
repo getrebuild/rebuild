@@ -1,6 +1,7 @@
 {
   "type": "function",
   "userDescription": "构建业务实体字段。为实体添加字段并设置类型和属性",
+  "capabilityDescription": "为业务实体添加字段并设置类型与属性",
   "function": {
     "name": "BuildField",
     "description": "在已有实体中新建字段。用户通常不会说「字段」，如「客户加个生日字段」「订单加个状态」。先用 ListEntities 查看已有字段，避免重复创建。系统字段（主键、自增ID、创建人/时间、修改人/时间、所属用户/部门、助记码、创建部门）由系统自动生成，不要重复创建。类型见 type 参数，部分类型需配合 refEntity、options、classification、seriesFormat 等参数",

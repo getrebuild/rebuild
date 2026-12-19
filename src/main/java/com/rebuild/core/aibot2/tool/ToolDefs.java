@@ -337,13 +337,22 @@ public class ToolDefs {
     }
 
     /**
-     * 能力介绍用的短标签。取 userDescription 首句并去掉工具类型标记。
+     * 能力介绍用的描述（拼装 AI 系统提示词的 capabilities，与用户面向的 userDescription 分离）。
+     * 优先取工具定义的 capabilityDescription，缺失时依次回退 function.description、userDescription 的首句。
      *
      * @param toolName
      * @return
      */
-    public static String capabilityLabel(String toolName) {
-        return firstUserDescription(getToolJson(toolName));
+    public static String capabilityDescription(String toolName) {
+        JSONObject json = getToolJson(toolName);
+        if (json == null) return null;
+
+        String capability = json.getString("capabilityDescription");
+        if (StringUtils.isNotBlank(capability)) return capability.trim();
+
+        JSONObject function = json.getJSONObject("function");
+        String first = function == null ? null : firstSentence(function.getString("description"));
+        return first != null ? first : firstUserDescription(json);
     }
 
     /**
@@ -351,11 +360,16 @@ public class ToolDefs {
      * @return userDescription 首句（已去除工具类型标记），缺失返回 null
      */
     private static String firstUserDescription(JSONObject json) {
-        if (json == null) return null;
+        return json == null ? null : firstSentence(json.getString("userDescription"));
+    }
 
-        String desc = json.getString("userDescription");
-        if (StringUtils.isBlank(desc)) return null;
-        return StringUtils.substringBefore(desc, "。").trim();
+    /**
+     * @param text
+     * @return 首个句号前的内容，缺失返回 null
+     */
+    private static String firstSentence(String text) {
+        if (StringUtils.isBlank(text)) return null;
+        return StringUtils.substringBefore(text, "。").trim();
     }
 
     /**

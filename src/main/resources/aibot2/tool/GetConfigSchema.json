@@ -1,6 +1,7 @@
 {
   "type": "function",
   "userDescription": "查看配置说明。了解各项配置需要填写的内容",
+  "capabilityDescription": "查看各类系统配置的 JSON Schema 说明与填写规范",
   "function": {
     "name": "GetConfigSchema",
     "description": "获取系统配置数据体的 JSON Schema（结构定义与字段说明）。调用 BuildTrigger 等配置类工具前，必须先获取对应 Schema 并严格按其结构生成配置内容。查询 trigger-config 时：不确定动作类型先不传 actionType（仅返回精简的动作类型索引与公共字段），确定动作类型后传 actionType 只取该动作的 actionContent 定义，不要一次获取全量",

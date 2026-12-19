@@ -242,8 +242,8 @@ public class SystemPromptBuilder {
             any = true;
             sb.append("\n- ").append(tool);
 
-            String label = ToolDefs.capabilityLabel(tool);
-            if (StringUtils.isNotBlank(label)) sb.append("：").append(label);
+            String desc = ToolDefs.capabilityDescription(tool);
+            if (StringUtils.isNotBlank(desc)) sb.append("：").append(desc);
             if (ToolDefs.isOnDemandTool(tool)) sb.append("（按需加载）");
         }
         return any ? sb.toString() : "当前没有已启用的外部工具能力，只能基于已有知识回答公开问题。";

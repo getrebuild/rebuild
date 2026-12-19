@@ -1,6 +1,7 @@
 {
   "type": "function",
   "userDescription": "查看知识库全文。可通过页面中的链接继续阅读",
+  "capabilityDescription": "读取知识库 Wiki 页面全文",
   "function": {
     "name": "ReadWikiPage",
     "description": "读取企业知识 Wiki 页面的完整内容。当 SearchKnowledge 返回的页面摘要或正文不足以回答，或需要跟随页面中的链接继续阅读时使用。pageId 与 title 至少提供一个，pageId 优先。",
