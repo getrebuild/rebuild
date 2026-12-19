@@ -18,7 +18,6 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.License;
 import com.rebuild.core.support.RebuildConfiguration;
-import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
 import com.rebuild.web.commons.RbvMissingController;
@@ -146,9 +145,8 @@ public class AiBot2PageController extends BaseController {
                         ? EasyMetaFactory.getLabel(MetadataHelper.getEntity(sourceEntity)) : "");
         mv.getModelMap().put("when", aiprocess[1] == null ? 0 : aiprocess[1]);
         mv.getModelMap().put("whenTimer", aiprocess[5] == null ? StringUtils.EMPTY : aiprocess[5]);
-        mv.getModelMap().put("whenFilter", aiprocess[2]);
-        mv.getModelMap().put("actionContent",
-                aiprocess[3] == null ? null : CommonsUtils.sanitizeHtml((String) aiprocess[3]));
+        mv.getModelMap().put("whenFilter", JSONUtils.toSafeJson(aiprocess[2]));
+        mv.getModelMap().put("actionContent", JSONUtils.toSafeJson(aiprocess[3]));
         return mv;
     }
 
@@ -189,7 +187,7 @@ public class AiBot2PageController extends BaseController {
         mv.getModelMap().put("agentName", StringUtils.trimToEmpty((String) agent[0]));
         JSONObject conf = (JSONObject) JSONUtils.parseSafe((String) agent[1]);
         if (conf != null) conf.remove("AibotDSSecret");
-        mv.getModelMap().put("agentConfig", conf == null ? null : conf.toJSONString().replace("<", "\\u003C"));
+        mv.getModelMap().put("agentConfig", JSONUtils.toSafeJson(conf));
         mv.getModelMap().put("agentShareTo", StringUtils.defaultIfBlank((String) agent[3], ShareToManager.SHARE_ALL));
 
         long[] usage = AgentQuota.usage(agentId2);
@@ -235,7 +233,7 @@ public class AiBot2PageController extends BaseController {
         mv.getModelMap().put("minappDisplayName", StringUtils.defaultString((String) minapp[0]));
         mv.getModelMap().put("minappId", minappId2);
         mv.getModelMap().put("minappName", StringUtils.trimToEmpty((String) minapp[0]));
-        mv.getModelMap().put("minappConfig", conf.toJSONString().replace("<", "\\u003C"));
+        mv.getModelMap().put("minappConfig", JSONUtils.toSafeJson(conf));
         mv.getModelMap().put("minappShareTo", StringUtils.defaultIfBlank((String) minapp[3], ShareToManager.SHARE_ALL));
         mv.getModelMap().put("pubUrl", RebuildConfiguration.getHomeUrl("pages/minapp/" + minappId2));
         return mv;

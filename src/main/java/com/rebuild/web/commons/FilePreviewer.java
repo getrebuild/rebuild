@@ -208,7 +208,7 @@ public class FilePreviewer extends BaseController {
             mv.getModel().put("title", fileName + " - " + Language.L("文档预览"));
         }
         if (CommonsUtils.DEVLOG) System.out.println("[dev] " + JSONUtils.prettyPrint(ooConfig));
-        mv.getModel().put("_DocEditorConfig", ooConfig);
+        mv.getModel().put("_DocEditorConfig", JSONUtils.toSafeJson(ooConfig));
         return mv;
     }
 

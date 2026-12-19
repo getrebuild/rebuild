@@ -23,7 +23,6 @@ import com.rebuild.core.metadata.MetadataSorter;
 import com.rebuild.core.metadata.easymeta.DisplayType;
 import com.rebuild.core.metadata.easymeta.EasyField;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
-import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
 import com.rebuild.web.IdParam;
@@ -77,13 +76,13 @@ public class TransformConfigController extends BaseController {
 
         ModelAndView mv = createModelAndView("/admin/robot/transform-design");
         mv.getModelMap().put("configId", configId);
-        mv.getModelMap().put("config", CommonsUtils.sanitizeHtml(config.getJSON("config")));
+        mv.getModelMap().put("config", JSONUtils.toSafeJson(config.getJSON("config")));
 
         Entity sourceEntity = MetadataHelper.getEntity(config.getString("source"));
         Entity targetEntity = MetadataHelper.getEntity(config.getString("target"));
 
-        mv.getModelMap().put("sourceEntity", buildEntity(sourceEntity, true));
-        mv.getModelMap().put("targetEntity", buildEntity(targetEntity, false));
+        mv.getModelMap().put("sourceEntity", JSONUtils.toSafeJson(buildEntity(sourceEntity, true)));
+        mv.getModelMap().put("targetEntity", JSONUtils.toSafeJson(buildEntity(targetEntity, false)));
         mv.getModelMap().put("allCustomAdd", false);
 
         // 目标为主实体时加入明细
@@ -92,29 +91,29 @@ public class TransformConfigController extends BaseController {
             mv.getModelMap().put("allCustomAdd", targetEntity.getDetialEntities().length > 1);
 
             if (sourceEntity.getDetailEntity() != null) {
-                mv.getModelMap().put("sourceDetailEntity", buildEntity(sourceEntity.getDetailEntity(), true));
+                mv.getModelMap().put("sourceDetailEntity", JSONUtils.toSafeJson(buildEntity(sourceEntity.getDetailEntity(), true)));
                 JSONArray sourceDetailEntities = new JSONArray();
                 for (Entity de : MetadataSorter.sortDetailEntities(sourceEntity)) {
                     sourceDetailEntities.add(buildEntity(de, true));
                 }
-                mv.getModelMap().put("sourceDetailEntities", sourceDetailEntities);
+                mv.getModelMap().put("sourceDetailEntities", JSONUtils.toSafeJson(sourceDetailEntities));
                 mv.getModelMap().put("allCustomAdd", true);
             } else {
                 // self
                 JSONObject self = buildEntity(sourceEntity, true);
-                mv.getModelMap().put("sourceDetailEntity", self);
+                mv.getModelMap().put("sourceDetailEntity", JSONUtils.toSafeJson(self));
 
                 JSONArray sourceDetailEntities = new JSONArray();
                 sourceDetailEntities.add(self);
-                mv.getModelMap().put("sourceDetailEntities", sourceDetailEntities);
+                mv.getModelMap().put("sourceDetailEntities", JSONUtils.toSafeJson(sourceDetailEntities));
             }
 
-            mv.getModelMap().put("targetDetailEntity", buildEntity(targetEntity.getDetailEntity(), false));
+            mv.getModelMap().put("targetDetailEntity", JSONUtils.toSafeJson(buildEntity(targetEntity.getDetailEntity(), false)));
             JSONArray targetDetailEntities = new JSONArray();
             for (Entity de : MetadataSorter.sortDetailEntities(targetEntity)) {
                 targetDetailEntities.add(buildEntity(de, false));
             }
-            mv.getModelMap().put("targetDetailEntities", targetDetailEntities);
+            mv.getModelMap().put("targetDetailEntities", JSONUtils.toSafeJson(targetDetailEntities));
         }
 
         mv.getModelMap().put("name", config.getString("name"));

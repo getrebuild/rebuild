@@ -91,12 +91,16 @@ public class GeneralModelController extends EntityController {
             mv = createModelAndView("/general/record-view", id, user);
         }
         // 视图扩展
-        mv.getModel().putAll(getViewExtras(user, viewEntity));
+        Map<String, Object> viewExtras = getViewExtras(user, viewEntity);
+        for (String k : new String[]{"ViewTabs", "ViewAdds", "TransformTos"}) {
+            viewExtras.put(k, JSONUtils.toSafeJson(viewExtras.get(k)));
+        }
+        mv.getModel().putAll(viewExtras);
         // 显示历史
         mv.getModel().put("ShowViewHistory", RebuildConfiguration.getBool(ConfigurationItem.ShowViewHistory));
         // EasyAction
         mv.getModel().put("easyAction",
-                CommonsUtils.sanitizeHtml(instance.getEasyAction(entity, user, TYPE_VIEW, PLAT_PC)));
+                JSONUtils.toSafeJson(instance.getEasyAction(entity, user, TYPE_VIEW, PLAT_PC)));
 
         mv.getModel().put("id", id);
         return mv;
@@ -240,7 +244,7 @@ public class GeneralModelController extends EntityController {
         mv.getModel().put("recordId", recordId);
         // 主记录
         JSON model = FormsBuilder.instance.buildView(entity, user, recordId);
-        mv.getModel().put("contentBody", model);
+        mv.getModel().put("contentBody", JSONUtils.toSafeJson(model));
 
         // v4.1 明细记录
         Entity entityMeta = MetadataHelper.getEntity(entity);
@@ -271,14 +275,14 @@ public class GeneralModelController extends EntityController {
                     FormsBuilderContextHolder.getSpecLayout(true);
                 }
             }
-            mv.getModel().put("detailsContentBody", details);
+            mv.getModel().put("detailsContentBody", JSONUtils.toSafeJson(details));
         }
 
         // v4.4
         if (MetadataHelper.hasApprovalField(entityMeta)) {
             JSONArray steps = new ApprovalProcessor(recordId).getWorkedSteps(false);
             if (CollectionUtils.isNotEmpty(steps)) {
-                mv.getModel().put("approvalContentBody", steps);
+                mv.getModel().put("approvalContentBody", JSONUtils.toSafeJson(steps));
             }
         }
 

@@ -120,14 +120,14 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
         type: 'RecordList',
-        entity: ['[[${entityName}]]', '[[${entityLabel}]]', '[[${entityIcon}]]'],
+        entity: [ /*[[${entityName ?: ''}]]*/ '', /*[[${entityLabel ?: ''}]]*/ '', /*[[${entityIcon ?: ''}]]*/ ''],
         privileges: [(${entityPrivileges})],
         listConfig: [(${DataListConfig})],
         advFilter: false,
-        serviceMail: '[[${serviceMail}]]',
+        serviceMail: /*[[${serviceMail ?: false}]]*/ false,
       }
     </script>
     <th:block th:replace="~{/_include/forms}" />

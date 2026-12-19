@@ -37,7 +37,6 @@ import com.rebuild.core.service.general.QuickCodeReindexTask;
 import com.rebuild.core.support.License;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.task.TaskExecutors;
-import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.utils.RbAssert;
 import com.rebuild.web.EntityController;
@@ -118,7 +117,7 @@ public class MetaEntityController extends EntityController {
         }
 
         // 扩展配置
-        mv.getModel().put("entityExtConfig", easyEntity.getExtraAttrs(true));
+        mv.getModel().put("entityExtConfig", JSONUtils.toSafeJson(easyEntity.getExtraAttrs(true)));
 
         return mv;
     }
@@ -130,7 +129,7 @@ public class MetaEntityController extends EntityController {
         EasyEntity easyEntity = setEntityBase(mv, entity);
 
         // 扩展配置
-        mv.getModel().put("entityExtConfig", easyEntity.getExtraAttrs(true));
+        mv.getModel().put("entityExtConfig", JSONUtils.toSafeJson(easyEntity.getExtraAttrs(true)));
 
         boolean isBizz = MetadataHelper.isBizzEntity(easyEntity.getRawMeta());
         mv.getModel().put("isBizz", isBizz);
@@ -143,7 +142,7 @@ public class MetaEntityController extends EntityController {
         EasyEntity easyEntity = setEntityBase(mv, entity);
 
         EntityOverview o = new EntityOverview(easyEntity.getRawMeta());
-        mv.getModel().put("overview", JSON.toJSON(o.overview()));
+        mv.getModel().put("overview", JSONUtils.toSafeJson(JSON.toJSON(o.overview())));
 
         return mv;
     }
@@ -159,7 +158,7 @@ public class MetaEntityController extends EntityController {
         ConfigBean cb = EasyActionManager.instance.getEasyActionRaw(entity);
         if (cb != null) {
             mv.getModelMap().put("configId", cb.getID("id"));
-            mv.getModelMap().put("config", CommonsUtils.sanitizeHtml(cb.getJSON("config")));
+            mv.getModelMap().put("config", JSONUtils.toSafeJson(cb.getJSON("config")));
         }
 
         mv.getModel().put("isBizz", MetadataHelper.isBizzEntity(easyEntity.getRawMeta()));

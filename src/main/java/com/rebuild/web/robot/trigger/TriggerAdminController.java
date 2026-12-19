@@ -85,8 +85,8 @@ public class TriggerAdminController extends BaseController {
         mv.getModel().put("actionTypeLabel", Language.L(actionType));
         mv.getModel().put("when", config[2]);
         mv.getModel().put("whenTimer", config[7] == null ? StringUtils.EMPTY : config[7]);
-        mv.getModel().put("whenFilter", config[3]);
-        mv.getModel().put("actionContent", CommonsUtils.sanitizeHtml(config[4]));
+        mv.getModel().put("whenFilter", JSONUtils.toSafeJson(config[3]));
+        mv.getModel().put("actionContent", JSONUtils.toSafeJson(config[4]));
         mv.getModel().put("priority", config[5]);
         mv.getModel().put("name", config[6]);
         mv.getModel().put("isDisabled", config[8] == null ? false : config[8]);

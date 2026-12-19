@@ -9,6 +9,7 @@ package com.rebuild.utils;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONAware;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.JSONPath;
 import com.alibaba.fastjson.parser.Feature;
@@ -107,6 +108,27 @@ public class JSONUtils {
     public static String prettyPrint(Object json) {
         return JSON.toJSONString(json,
                 SerializerFeature.PrettyFormat, SerializerFeature.WriteMapNullValue);
+    }
+
+    /**
+     * 转为可安全直接输出到页面脚本的 JSON 文本
+     * 将 `<` 转义为 `\u003C`，避免内容闭合 `<script>`；JS/JSON 解析后值不变
+     *
+     * @param data JSON 对象/数组、{@link JSONable} 或已序列化的 JSON 字符串
+     * @return 转义后的 JSON 文本；入参为 null 返回 null
+     */
+    public static String toSafeJson(Object data) {
+        if (data == null) return null;
+
+        final String json;
+        if (data instanceof String) {
+            json = (String) data;
+        } else if (data instanceof JSONAware) {
+            json = ((JSONAware) data).toJSONString();
+        } else {
+            json = JSON.toJSONString(data);
+        }
+        return json.replace("<", "\\u003C");
     }
 
     /**

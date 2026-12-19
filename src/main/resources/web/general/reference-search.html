@@ -130,14 +130,14 @@
     </div>
 
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
         type: 'RecordSearchList',
-        entity: ['[[${entityName}]]', '[[${entityLabel}]]', '[[${entityIcon}]]'],
+        entity: [ /*[[${entityName ?: ''}]]*/ '', /*[[${entityLabel ?: ''}]]*/ '', /*[[${entityIcon ?: ''}]]*/ ''],
         listConfig: [(${DataListConfig})],
         advListAsideShows: [(${advListAsideShows})],
         advFilter: false,
-        protocolFilter: '[[${referenceFilter}]]',
+        protocolFilter: /*[[${referenceFilter ?: ''}]]*/ '',
       }
     </script>
     <th:block th:replace="~{/_include/forms}" />

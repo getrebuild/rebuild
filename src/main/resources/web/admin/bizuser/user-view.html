@@ -101,14 +101,14 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
         type: 'RecordView',
-        entity: ['User', '[[${entityLabel}]]', '[[${entityIcon}]]'],
-        recordId: '[[${id}]]',
+        entity: ['User', /*[[${entityLabel ?: ''}]]*/ '', /*[[${entityIcon ?: ''}]]*/ ''],
+        recordId: /*[[${id != null ? id.toString() : ''}]]*/ '',
         onViewEditable: false,
         forceSubView: true,
-        serviceMail: '[[${serviceMail}]]',
+        serviceMail: /*[[${serviceMail ?: false}]]*/ false,
       }
     </script>
     <th:block th:replace="~{/_include/forms}" />

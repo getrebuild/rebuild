@@ -205,14 +205,14 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
-        configId: '[[${configId}]]',
-        actionType: '[[${actionType}]]',
-        sourceEntity: '[[${sourceEntity}]]',
-        sourceEntityIsDetail: '[[${sourceEntityIsDetail}]]',
-        when: ~~'[[${when}]]',
-        whenTimer: '[[${whenTimer}]]',
+        configId: /*[[${configId != null ? configId.toString() : ''}]]*/ '',
+        actionType: /*[[${actionType ?: ''}]]*/ '',
+        sourceEntity: /*[[${sourceEntity ?: ''}]]*/ '',
+        sourceEntityIsDetail: /*[[${sourceEntityIsDetail ?: false}]]*/ false,
+        when: /*[[${when ?: 0}]]*/ 0,
+        whenTimer: /*[[${whenTimer ?: ''}]]*/ '',
         whenFilter: [(${whenFilter ?:'null'})],
         actionContent: [(${actionContent ?:'null'})],
       }

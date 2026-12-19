@@ -90,7 +90,7 @@ public class ChartDesignController extends EntityController {
 
             mv.getModel().put("chartId", chartId);
             mv.getModel().put("chartTitle", chart[1]);
-            mv.getModel().put("chartConfig", chart[2]);
+            mv.getModel().put("chartConfig", JSONUtils.toSafeJson(chart[2]));
             mv.getModel().put("chartOwningAdmin", UserHelper.isAdmin((ID) chart[3]));
             entity = MetadataHelper.getEntity((String) chart[0]);
 

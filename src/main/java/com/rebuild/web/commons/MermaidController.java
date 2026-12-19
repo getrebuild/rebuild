@@ -68,8 +68,8 @@ public class MermaidController extends BaseController {
 
         ModelAndView mv = createModelAndView("/common/chart");
         mv.getModel().put("chartId", chartid);
-        mv.getModel().put("chartConfig", c.toJSONString());
-        mv.getModel().put("chartFilter", listFilterJson == null ? null : listFilterJson.toJSONString());
+        mv.getModel().put("chartConfig", JSONUtils.toSafeJson(c));
+        mv.getModel().put("chartFilter", JSONUtils.toSafeJson(listFilterJson));
         return mv;
     }
 
