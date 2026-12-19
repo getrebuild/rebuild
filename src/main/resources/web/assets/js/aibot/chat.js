@@ -1060,11 +1060,18 @@ class ChatMessage extends React.Component {
     const images = (this.state.images || []).filter((image) => image.key)
     if (images.length === 0) return null
 
+    // 公开对话匿名访问时通过 _csrfToken 访问文件（与上传/分享查看一致）
+    const withChatImageToken = (key) => {
+      if (rb.currentUser || !rb.csrfToken || key.includes('_csrfToken=')) return key
+      return `${key}${key.includes('?') ? '&' : '?'}_csrfToken=${rb.csrfToken}`
+    }
+
     return (
       <div className="msg-images">
         {images.map((image, idx) => {
-          const imageUrl = `${rb.baseUrl}/filex/img/${image.key}`
-          const thumbUrl = `${imageUrl}${image.key.includes('?') ? '&' : '?'}imageView2/2/w/300/interlace/1/q/90`
+          const imageKey = withChatImageToken(image.key)
+          const imageUrl = `${rb.baseUrl}/filex/img/${imageKey}`
+          const thumbUrl = `${imageUrl}${imageUrl.includes('?') ? '&' : '?'}imageView2/2/w/300/interlace/1/q/90`
           return (
             <a
               className="msg-image"
@@ -1076,7 +1083,7 @@ class ChatMessage extends React.Component {
               onClick={(e) => {
                 e.preventDefault()
                 RbPreview.create(
-                  images.map((item) => item.key),
+                  images.map((item) => withChatImageToken(item.key)),
                   idx,
                   null,
                   true, // noShare
@@ -1283,9 +1290,18 @@ class RichContent extends React.Component {
     if (!content) return null
     if (md === false) return <div className="msg-text msg-plaintext">{content}</div>
 
+    let html = _chatMarked.parse(FixMd.fix(content))
+    // 公开对话匿名访问时通过 _csrfToken 访问图片（与分享查看一致）
+    if (!rb.currentUser && rb.csrfToken && html.includes('/filex/img/')) {
+      html = html.replace(/(<img[^>]+src="[^"]*\/filex\/img\/[^"]*)"/g, (s, src) => {
+        if (src.includes('_csrfToken=')) return s
+        return `${src}${src.includes('?') ? '&' : '?'}_csrfToken=${rb.csrfToken}"`
+      })
+    }
+
     return (
       <div className="msg-text" ref={(c) => (this._$el = c)}>
-        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(FixMd.fix(content)) }}></span>
+        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: html }}></span>
       </div>
     )
   }
