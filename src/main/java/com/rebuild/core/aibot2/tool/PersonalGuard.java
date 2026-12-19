@@ -14,5 +14,5 @@ package com.rebuild.core.aibot2.tool;
  * @see ToolDefs
  * @since 2026/10/26
  */
-public interface PersonalGuard {
+public interface PersonalGuard extends NoAnonymous {
 }

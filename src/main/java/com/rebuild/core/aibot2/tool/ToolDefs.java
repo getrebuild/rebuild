@@ -158,7 +158,7 @@ public class ToolDefs {
                 .filter(e -> !isOnDemand(e.getValue())
                         || (loadedTools != null && loadedTools.contains(e.getKey()) && loadable.contains(e.getKey())))
                 .filter(e -> isAdmin || !(e.getValue() instanceof AdminGuard))
-                .filter(e -> !anonymous || !(e.getValue() instanceof PersonalGuard))
+                .filter(e -> !anonymous || !(e.getValue() instanceof NoAnonymous))
                 .filter(e -> {
                     if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) return canDelegate;
                     return agentTools == null || agentTools.contains(e.getKey());
@@ -203,7 +203,7 @@ public class ToolDefs {
             Tool tool = e.getValue();
             if (!(tool instanceof OnDemand)) continue;
             if (!isAdmin && tool instanceof AdminGuard) continue;
-            if (anonymous && tool instanceof PersonalGuard) continue;
+            if (anonymous && tool instanceof NoAnonymous) continue;
             if (agentTools == null || agentTools.contains(e.getKey())) names.add(e.getKey());
         }
         return names;
@@ -267,7 +267,7 @@ public class ToolDefs {
             d.put("description", funcJson.getString("description"));
             d.put("userDescription", toolJson.getString("userDescription"));
             d.put("needConfirm", TOOL_MAP.get(toolName) instanceof ConfirmableTool);
-            d.put("noAnonymous", TOOL_MAP.get(toolName) instanceof PersonalGuard);
+            d.put("noAnonymous", TOOL_MAP.get(toolName) instanceof NoAnonymous);
 
             if (includeDisabled) d.put("disabled", disabled.contains(toolName));
             if (includeSchema) d.put("inputSchema", funcJson.getJSONObject("parameters"));
@@ -365,7 +365,7 @@ public class ToolDefs {
 
     /**
      * 当前请求可用的用户工具名称。用于生成能力介绍：
-     * 过滤未授权工具（全局禁用或智能体白名单外），以及当前身份不可用的管理/个人工具。
+     * 过滤未授权工具（全局禁用或智能体白名单外），以及当前身份不可用的管理/不可匿名工具。
      *
      * @param agentTools
      * @return
@@ -391,7 +391,7 @@ public class ToolDefs {
                 if (isToolDisabled(e.getKey(), agentTools)) continue;
             }
             if (!isAdmin && tool instanceof AdminGuard) continue;
-            if (anonymous && tool instanceof PersonalGuard) continue;
+            if (anonymous && tool instanceof NoAnonymous) continue;
             names.add(e.getKey());
         }
         return names;
@@ -459,7 +459,7 @@ public class ToolDefs {
                 throw new KnownToolException("此操作仅限管理员使用");
             }
 
-            if (tool instanceof PersonalGuard && AibotContextHolder.isAnonymous()) {
+            if (tool instanceof NoAnonymous && AibotContextHolder.isAnonymous()) {
                 log.warn("Tool requires login user : {}", toolName);
                 throw new KnownToolException("此操作仅限登录用户使用");
             }
