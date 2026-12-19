@@ -1092,7 +1092,7 @@ class DateShow extends React.Component {
     const date = this.props.date
     return date ? (
       <span title={this.props.title || date} onClick={() => this.setState({ _showOrigin: !this.state._showOrigin })}>
-        {this.props.showOrigin && this.state._showOrigin ? date : $fromNow(date, this.props.short)}
+        {this.props.showOrigin !== false && this.state._showOrigin ? date : $fromNow(date, this.props.short)}
       </span>
     ) : null
   }

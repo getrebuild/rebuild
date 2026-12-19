@@ -1130,7 +1130,7 @@ class ChatMessage extends React.Component {
         <div className="msg-action">
           {this.props.role === 'user' && this.state.sendTime && (
             <span className="fs-12 text-muted mr-1">
-              <DateShow date={moment(Number(this.state.sendTime)).format('YYYY-MM-DD HH:mm:ss')} showOrigin />
+              <DateShow date={moment(Number(this.state.sendTime)).format('YYYY-MM-DD HH:mm:ss')} short />
             </span>
           )}
           {this._feedbackable() && (

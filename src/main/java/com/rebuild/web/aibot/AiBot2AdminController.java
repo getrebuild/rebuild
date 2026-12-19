@@ -40,6 +40,7 @@ import com.rebuild.core.support.CommonsLog;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.DataDesensitized;
 import com.rebuild.core.support.RebuildConfiguration;
+import com.rebuild.core.support.i18n.I18nUtils;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.CommonsUtils;
@@ -678,8 +679,7 @@ public class AiBot2AdminController extends BaseController {
             JSONObject item = JSONUtils.toJSONObject(
                     new String[]{"id", "subject", "userName", "system", "token", "modifiedOn", "summary"},
                     new Object[]{o[0], o[1], userName, isSystem,
-                            o[3] == null ? 0L : o[3], o[4] == null ? null
-                                    : CalendarUtils.getDateFormat("yyyy-MM-dd HH:mm").format((Date) o[4]), summaryText});
+                            o[3] == null ? 0L : o[3], I18nUtils.formatDate((Date) o[4]), summaryText});
             data.add(item);
         }
 

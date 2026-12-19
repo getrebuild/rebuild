@@ -43,7 +43,7 @@ const ChatRows = ({ rows }) => {
       </td>
       <td className="text-muted">{row.userName || '—'}</td>
       <td>{ovFormatToken(row.token)}</td>
-      <td className="text-muted">{row.modifiedOn || '—'}</td>
+      <td className="text-muted">{row.modifiedOn ? <DateShow date={row.modifiedOn} short /> : '—'}</td>
     </tr>
   ))
 }
