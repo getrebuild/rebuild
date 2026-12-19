@@ -897,6 +897,12 @@ html.theme-dark2 .chat-welcome .welcome-line {
   color: var(--rb-dark-text);
 }
 
+.chat-message .msg-sources {
+  margin-top: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .chat-message .msg-images {
   display: flex;
   flex-wrap: wrap;

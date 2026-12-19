@@ -700,6 +700,7 @@
         <field name="pageType" type="string" max-length="20" description="页面类型 (INDEX/PAGE)"/>
         <field name="pageIndex" type="int" description="排序"/>
         <field name="links" type="string" max-length="1000" description="相关页面标题 (JSON)"/>
+        <field name="sourcePages" type="string" max-length="1000" description="来源文档页码 (JSON)"/>
         <index field-list="knowledgeId,pageType,pageIndex"/>
         <index field-list="knowledgeId,title"/>
     </entity>

@@ -78,6 +78,13 @@ public class ReadWikiPage implements Tool {
         if (StringUtils.isNotBlank(page.getSourceLink())) {
             data.put("url", page.getSourceLink());
         }
+        if (StringUtils.isNotBlank(page.getSourceFile())) {
+            data.put("sourceFile", page.getSourceFile());
+        }
+        JSONArray sourcePages = WikiPageResult.parsePages(page.getSourcePages());
+        if (!sourcePages.isEmpty()) {
+            data.put("sourcePages", sourcePages);
+        }
         return data;
     }
 }

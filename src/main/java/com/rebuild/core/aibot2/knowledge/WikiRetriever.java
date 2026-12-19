@@ -54,7 +54,7 @@ public class WikiRetriever {
     private static final double INDEX_PAGE_WEIGHT = 0.5;
 
     private static final String SELECT_FIELDS =
-            "select wikiPageId,knowledgeId,title,summary,content,keywords,pageType,links";
+            "select wikiPageId,knowledgeId,title,summary,content,keywords,pageType,links,sourcePages";
 
     public static List<WikiPageResult> retrieve(String query, int topK, Set<ID> scope) {
         if (StringUtils.isBlank(query) || query.trim().length() < MIN_QUERY_LENGTH) {
@@ -310,6 +310,7 @@ public class WikiRetriever {
         page.setKeywords((String) row[5]);
         page.setPageType((String) row[6]);
         page.setLinks((String) row[7]);
+        page.setSourcePages((String) row[8]);
         page.setScore(0);
         return page;
     }
@@ -335,27 +336,35 @@ public class WikiRetriever {
 
         Map<ID, String> nameMap = new HashMap<>();
         Map<ID, String> linkMap = new HashMap<>();
+        Map<ID, String> fileMap = new HashMap<>();
         for (Object[] row : Application.createQueryNoFilter(sql.toString()).array()) {
-            nameMap.put((ID) row[0], (String) row[1]);
-            linkMap.put((ID) row[0], buildSourceLink((String) row[2]));
+            ID id = (ID) row[0];
+            nameMap.put(id, (String) row[1]);
+            String fileKey = sourceFileKey((String) row[2]);
+            if (fileKey != null) fileMap.put(id, QiniuCloud.parseFileName(fileKey));
+            linkMap.put(id, buildSourceLink(fileKey));
         }
 
         for (WikiPageResult page : pages.values()) {
             if (page.getKnowledgeId() != null) {
                 page.setKnowledgeName(nameMap.get(page.getKnowledgeId()));
                 page.setSourceLink(linkMap.get(page.getKnowledgeId()));
+                page.setSourceFile(fileMap.get(page.getKnowledgeId()));
             }
         }
     }
 
-    private static String buildSourceLink(String configJson) {
+    private static String sourceFileKey(String configJson) {
         JSONObject conf = (JSONObject) JSONUtils.parseSafe(configJson);
         if (conf == null || !KnowledgeBuilder.SOURCE_FILE.equals(conf.getString("sourceType"))) {
             return null;
         }
 
         JSONObject sourceConfig = (JSONObject) JSONUtils.parseSafe(conf.getString("sourceConfig"));
-        String fileKey = sourceConfig != null ? sourceConfig.getString("file") : null;
+        return sourceConfig != null ? StringUtils.trimToNull(sourceConfig.getString("file")) : null;
+    }
+
+    private static String buildSourceLink(String fileKey) {
         if (StringUtils.isBlank(fileKey)) return null;
 
         String fileUrl = String.format("/filex/download/%s?csrfToken=%s&attname=%s",

@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.vector;
 
+import com.alibaba.fastjson.JSONArray;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.AskRequest;
@@ -32,6 +33,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
 import java.util.Iterator;
@@ -57,6 +59,14 @@ class AibotFileSupport {
     private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
     private static final int MAX_IMAGE_PIXELS = 40_000_000;
     private static final int MAX_IMAGE_EDGE = 2048;
+
+    // 过小、空白/渐变的装饰图没有信息量，不落盘也不送视觉模型
+    private static final int MIN_USEFUL_IMAGE_EDGE = 48;
+    private static final int DETAIL_SAMPLE_EDGE = 256;
+    private static final int DETAIL_MIN_DIFF = 24;
+    private static final double DETAIL_MIN_RATIO = 0.002d;
+    private static final int FINGERPRINT_SIZE = 16;
+    private static final int DUPLICATE_AVG_DIFF = 8;
 
     /**
      * 将图片原始名称处理为可安全拼接到文件名中的片段。
@@ -91,6 +101,122 @@ class AibotFileSupport {
             return agent.available() && StringUtils.isNotBlank(agent.visionModel());
         }
         return Config.availableAiBot() && StringUtils.isNotBlank(Config.getVisionModel());
+    }
+
+    /**
+     * 是否为有信息量的图片：尺寸不过小，且存在足够的局部明暗差异（排除空白、纯色与平滑渐变）。
+     *
+     * @param imageFile
+     * @return
+     */
+    static boolean isUsefulImage(File imageFile) {
+        if (imageFile == null || !imageFile.isFile()) return false;
+        try (ImageInputStream input = ImageIO.createImageInputStream(imageFile)) {
+            if (input == null) return false;
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) return false;
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                if (width < MIN_USEFUL_IMAGE_EDGE || height < MIN_USEFUL_IMAGE_EDGE) return false;
+                BufferedImage image = reader.read(0);
+                return image != null && hasEnoughDetail(image);
+            } finally {
+                reader.dispose();
+            }
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean hasEnoughDetail(BufferedImage image) {
+        int width = image.getWidth();
+        int height = image.getHeight();
+        // 排除边缘噪声与装饰边框，只看画面内部的实际细节
+        int margin = Math.max(2, Math.min(width, height) / 20);
+        int innerWidth = width - margin * 2;
+        int innerHeight = height - margin * 2;
+        if (innerWidth < 8 || innerHeight < 8) return false;
+
+        int step = Math.max(1, (int) Math.ceil(Math.max(innerWidth, innerHeight)
+                / (double) DETAIL_SAMPLE_EDGE));
+        int cols = (innerWidth + step - 1) / step;
+        int rows = (innerHeight + step - 1) / step;
+        int[][] gray = new int[rows][cols];
+        for (int r = 0; r < rows; r++) {
+            int y = Math.min(height - margin - 1, margin + r * step);
+            for (int c = 0; c < cols; c++) {
+                int x = Math.min(width - margin - 1, margin + c * step);
+                int rgb = image.getRGB(x, y);
+                gray[r][c] = (((rgb >> 16) & 0xFF) * 30 + ((rgb >> 8) & 0xFF) * 59 + (rgb & 0xFF) * 11) / 100;
+            }
+        }
+
+        int diffCount = 0;
+        int total = 0;
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < cols; c++) {
+                if (c + 1 < cols) {
+                    total++;
+                    if (Math.abs(gray[r][c] - gray[r][c + 1]) >= DETAIL_MIN_DIFF) diffCount++;
+                }
+                if (r + 1 < rows) {
+                    total++;
+                    if (Math.abs(gray[r][c] - gray[r + 1][c]) >= DETAIL_MIN_DIFF) diffCount++;
+                }
+            }
+        }
+        return total > 0 && diffCount >= 4 && (double) diffCount / total >= DETAIL_MIN_RATIO;
+    }
+
+    /**
+     * 图片灰度均值指纹，用于识别同内容重复图（如 png/jpg 成对抽取）。
+     *
+     * @param imageFile
+     * @return
+     */
+    static int[] imageFingerprint(File imageFile) {
+        try {
+            BufferedImage image = ImageIO.read(imageFile);
+            if (image == null) return null;
+            int width = image.getWidth();
+            int height = image.getHeight();
+            int[] fingerprint = new int[FINGERPRINT_SIZE * FINGERPRINT_SIZE];
+            int i = 0;
+            for (int r = 0; r < FINGERPRINT_SIZE; r++) {
+                int y = Math.min(height - 1, (r * 2 + 1) * height / (FINGERPRINT_SIZE * 2));
+                for (int c = 0; c < FINGERPRINT_SIZE; c++) {
+                    int x = Math.min(width - 1, (c * 2 + 1) * width / (FINGERPRINT_SIZE * 2));
+                    int rgb = image.getRGB(x, y);
+                    fingerprint[i++] = (((rgb >> 16) & 0xFF) * 30 + ((rgb >> 8) & 0xFF) * 59 + (rgb & 0xFF) * 11) / 100;
+                }
+            }
+            return fingerprint;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static boolean isDuplicateFingerprint(int[] a, int[] b) {
+        if (a == null || b == null || a.length == 0 || a.length != b.length) return false;
+        int sum = 0;
+        for (int i = 0; i < a.length; i++) {
+            sum += Math.abs(a[i] - b[i]);
+        }
+        return (double) sum / a.length <= DUPLICATE_AVG_DIFF;
+    }
+
+    static void writeImagesManifest(File imagesDir, JSONArray entries) {
+        if (imagesDir == null || entries == null) return;
+        try {
+            FileUtils.forceMkdir(imagesDir);
+            File manifest = new File(imagesDir, VectorData.IMAGES_MANIFEST);
+            FileUtils.writeStringToFile(manifest, entries.toJSONString(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            log.warn("Failed to write images manifest : {}", imagesDir, e);
+        }
     }
 
     /**

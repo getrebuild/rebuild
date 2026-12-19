@@ -9,12 +9,14 @@ package com.rebuild.core.aibot2.knowledge;
 
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.aibot2.vector.ListData;
 import com.rebuild.core.aibot2.vector.RecordData;
+import com.rebuild.core.aibot2.vector.VectorData;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.TransactionManual;
@@ -33,10 +35,12 @@ import org.jsoup.Jsoup;
 import org.springframework.transaction.TransactionStatus;
 
 import java.io.File;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -173,6 +177,8 @@ public class KnowledgeBuilder {
                         .add("pageType", page.getPageType())
                         .add("pageIndex", page.getPageIndex())
                         .add("links", CommonsUtils.maxstr(JSON.toJSONString(page.getLinks()), 1000))
+                        .add("sourcePages", page.getSourcePages().isEmpty()
+                                ? null : JSON.toJSONString(page.getSourcePages()))
                         .save(UserService.SYSTEM_USER);
             }
 
@@ -323,36 +329,89 @@ public class KnowledgeBuilder {
     }
 
     /**
-     * 按图片序号取前 N 张。
+     * 取与命中页面内容相关的图片，按描述与页面文本的共有词打分，无相关图片时返回空。
      *
-     * @param knowledgeId
+     * @param page
      * @param limit
      * @return
      */
-    public static List<File> findImages(ID knowledgeId, int limit) {
-        List<File> images = new ArrayList<>();
-        File dir = getImagesDir(knowledgeId);
-        File[] files = dir.isDirectory() ? dir.listFiles(File::isFile) : null;
-        if (files == null || files.length == 0 || limit <= 0) return images;
+    public static List<File> findImages(WikiPageResult page, int limit) {
+        if (page == null || page.getKnowledgeId() == null || limit <= 0) return new ArrayList<>();
+        String pageText = StringUtils.defaultString(page.getTitle()) + "\n"
+                + StringUtils.defaultString(page.getSummary()) + "\n"
+                + StringUtils.defaultString(page.getContent());
+        return findImages(getImagesDir(page.getKnowledgeId()), pageText, limit);
+    }
 
-        Arrays.sort(files, Comparator.comparingInt(KnowledgeBuilder::imageIndexOf));
-        for (File file : files) {
-            if (imageIndexOf(file) <= 0) continue;
-            images.add(file);
+    static List<File> findImages(File imagesDir, String pageText, int limit) {
+        List<File> images = new ArrayList<>();
+        if (imagesDir == null || limit <= 0 || StringUtils.isBlank(pageText)) return images;
+
+        File manifest = new File(imagesDir, VectorData.IMAGES_MANIFEST);
+        if (!manifest.isFile()) return images;
+
+        JSONArray entries;
+        try {
+            entries = JSON.parseArray(FileUtils.readFileToString(manifest, StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            log.warn("Failed to read images manifest : {}", manifest, e);
+            return images;
+        }
+        if (entries == null || entries.isEmpty()) return images;
+
+        Set<String> pageKeywords = keywordsOf(pageText);
+        if (pageKeywords.isEmpty()) return images;
+
+        List<ImageMatch> matches = new ArrayList<>();
+        for (Object o : entries) {
+            if (!(o instanceof JSONObject)) continue;
+            JSONObject item = (JSONObject) o;
+            String file = item.getString("file");
+            String description = item.getString("description");
+            if (isUnsafeImageName(file) || StringUtils.isBlank(description)) continue;
+
+            File image = new File(imagesDir, file);
+            if (!image.isFile()) continue;
+
+            int score = 0;
+            for (String keyword : keywordsOf(description)) {
+                if (pageKeywords.contains(keyword)) score++;
+            }
+            if (score > 0) matches.add(new ImageMatch(image, score));
+        }
+
+        Collections.sort(matches, new Comparator<ImageMatch>() {
+            @Override
+            public int compare(ImageMatch o1, ImageMatch o2) {
+                return Integer.compare(o2.score, o1.score);
+            }
+        });
+        for (ImageMatch match : matches) {
             if (images.size() >= limit) break;
+            images.add(match.file);
         }
         return images;
     }
 
-    private static int imageIndexOf(File file) {
-        String name = file.getName();
-        int split = name.indexOf('_');
-        if (split < 0) split = name.indexOf('.');
-        if (split <= 0) return 0;
-        try {
-            return Integer.parseInt(name.substring(0, split));
-        } catch (NumberFormatException e) {
-            return 0;
+    private static boolean isUnsafeImageName(String file) {
+        return StringUtils.isBlank(file) || file.contains("/") || file.contains("\\") || file.contains("..");
+    }
+
+    private static Set<String> keywordsOf(String text) {
+        Set<String> keywords = new HashSet<>();
+        for (String keyword : TextChunkStrategy.extractKeywords(text)) {
+            keywords.add(keyword.toLowerCase());
+        }
+        return keywords;
+    }
+
+    private static class ImageMatch {
+        final File file;
+        final int score;
+
+        ImageMatch(File file, int score) {
+            this.file = file;
+            this.score = score;
         }
     }
 

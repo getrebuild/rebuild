@@ -7,6 +7,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.vector;
 
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.openai.models.chat.completions.ChatCompletionContentPart;
 import com.openai.models.chat.completions.ChatCompletionContentPartImage;
 import com.rebuild.core.Application;
@@ -91,12 +93,23 @@ public class FileData implements VectorData {
             String mimeType = Config.TIKA.detect(file);
 
             if (mimeType != null && mimeType.startsWith("image/")) {
+                String imageDescription;
                 if (fileSupport.visionAvailable()) {
                     content = fileSupport.describeImage(file);
+                    imageDescription = StringUtils.trimToEmpty(content);
                 } else {
                     content = imagesDir == null ? null : "图片文件（未配置视觉模型，未生成图片描述）";
+                    imageDescription = "";
                 }
-                persistStandaloneImage(file, mimeType);
+                String persistedName = persistStandaloneImage(file, mimeType);
+                if (StringUtils.isNotBlank(persistedName)) {
+                    JSONObject entry = new JSONObject();
+                    entry.put("file", persistedName);
+                    entry.put("description", imageDescription);
+                    JSONArray entries = new JSONArray();
+                    entries.add(entry);
+                    AibotFileSupport.writeImagesManifest(imagesDir, entries);
+                }
             } else if (AudioTranscriber.isAudioFile(file, mimeType) && audioTranscriber.available()) {
                 content = audioTranscriber.transcribe(file, filePath);
             } else {
@@ -236,8 +249,8 @@ public class FileData implements VectorData {
         }
     }
 
-    private void persistStandaloneImage(File file, String mimeType) {
-        if (imagesDir == null) return;
+    private String persistStandaloneImage(File file, String mimeType) {
+        if (imagesDir == null) return null;
         try {
             String extension = imageExtension(mimeType);
             if (extension == null) {
@@ -245,15 +258,18 @@ public class FileData implements VectorData {
             }
             if (!extension.matches("png|jpg|jpeg|gif|bmp|webp|tiff?")) {
                 log.warn("Skip unsupported image format : {} ({})", file.getName(), mimeType);
-                return;
+                return null;
             }
 
             FileUtils.forceMkdir(imagesDir);
             String name = AibotFileSupport.safeImageName(file.getName());
             String filename = "1" + (StringUtils.isBlank(name) ? "" : "_" + name);
-            FileUtils.copyFile(file, new File(imagesDir, filename + "." + extension));
+            String persistedName = filename + "." + extension;
+            FileUtils.copyFile(file, new File(imagesDir, persistedName));
+            return persistedName;
         } catch (Exception e) {
             log.warn("Failed to persist image : {}", file.getName(), e);
+            return null;
         }
     }
 

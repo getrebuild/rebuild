@@ -30,20 +30,13 @@ const ChatRows = ({ rows }) => {
   return rows.map((row) => (
     <tr key={row.id}>
       <td>
-        <a
-          className="d-inline-block text-truncate align-bottom"
-          style={{ maxWidth: 280 }}
-          href={`${rb.baseUrl}/aibot/chat#chatid=${row.id}`}
-          target="_blank"
-          rel="noreferrer"
-          title={row.subject}
-        >
+        <a className="d-inline-block text-truncate align-bottom" style={{ maxWidth: 280 }} href={`${rb.baseUrl}/aibot/chat#chatid=${row.id}`} target="_blank" rel="noreferrer" title={row.subject}>
           {row.subject || $L('（无主题）')}
         </a>
       </td>
-      <td className="text-muted">{row.userName || '—'}</td>
+      <td className="text-muted">{row.userName || '-'}</td>
       <td>{ovFormatToken(row.token)}</td>
-      <td className="text-muted">{row.modifiedOn ? <DateShow date={row.modifiedOn} short /> : '—'}</td>
+      <td className="text-muted">{row.modifiedOn ? <DateShow date={row.modifiedOn} /> : '-'}</td>
     </tr>
   ))
 }
@@ -125,27 +118,25 @@ const UsageRows = ({ rows }) => {
 $(document).ready(() => {
   const $usageList = $('#usageList')
   const hasSmartApps = $usageList.length || $('.J_app-usage').length
-  const getList = (url, data) => $.get(url, data).then((res) => res.data || [], () => [])
-  const statsDfd = $.get('/admin/integration/aibot/stats').then((res) => res.data || {}, () => ({}))
-  const chatsDfd = $.get('/admin/integration/aibot/chat-list', { pageNo: 1 }).then((res) => res.data || {}, () => ({}))
-  const agentsDfd = hasSmartApps || $('.J_cfg-agents').length
-    ? getList('/admin/integration/aibot/agent-list')
-    : $.Deferred().resolve([])
-  const minappsDfd = hasSmartApps || $('.J_cfg-minapps').length
-    ? getList('/admin/integration/aibot/minapp-list')
-    : $.Deferred().resolve([])
-  const modelsDfd = $('.J_cfg-models').length
-    ? getList('/admin/integration/aibot/model-list', { lite: 1 })
-    : $.Deferred().resolve([])
-  const kbsDfd = $('.J_cfg-kb').length
-    ? getList('/admin/integration/aibot/kb-list', { lite: 1 })
-    : $.Deferred().resolve([])
-  const skillsDfd = $('.J_cfg-skills').length
-    ? getList('/admin/integration/aibot/skill-list')
-    : $.Deferred().resolve([])
-  const toolsDfd = $('.J_cfg-tools').length
-    ? getList('/admin/integration/aibot/tool-list')
-    : $.Deferred().resolve([])
+  const getList = (url, data) =>
+    $.get(url, data).then(
+      (res) => res.data || [],
+      () => [],
+    )
+  const statsDfd = $.get('/admin/integration/aibot/stats').then(
+    (res) => res.data || {},
+    () => ({}),
+  )
+  const chatsDfd = $.get('/admin/integration/aibot/chat-list', { pageNo: 1 }).then(
+    (res) => res.data || {},
+    () => ({}),
+  )
+  const agentsDfd = hasSmartApps || $('.J_cfg-agents').length ? getList('/admin/integration/aibot/agent-list') : $.Deferred().resolve([])
+  const minappsDfd = hasSmartApps || $('.J_cfg-minapps').length ? getList('/admin/integration/aibot/minapp-list') : $.Deferred().resolve([])
+  const modelsDfd = $('.J_cfg-models').length ? getList('/admin/integration/aibot/model-list', { lite: 1 }) : $.Deferred().resolve([])
+  const kbsDfd = $('.J_cfg-kb').length ? getList('/admin/integration/aibot/kb-list', { lite: 1 }) : $.Deferred().resolve([])
+  const skillsDfd = $('.J_cfg-skills').length ? getList('/admin/integration/aibot/skill-list') : $.Deferred().resolve([])
+  const toolsDfd = $('.J_cfg-tools').length ? getList('/admin/integration/aibot/tool-list') : $.Deferred().resolve([])
 
   $.when(statsDfd, chatsDfd, agentsDfd, minappsDfd, modelsDfd, kbsDfd, skillsDfd, toolsDfd).done((stats, chats, agents, minapps, models, kbs, skills, tools) => {
     const now = new Date()
@@ -184,8 +175,7 @@ $(document).ready(() => {
 
     // 智能体、微应用近 90 天使用情况
     if (hasSmartApps) {
-      const appUsage = agents.reduce((sum, row) => sum + (Number(row.chatCount) || 0), 0)
-        + minapps.reduce((sum, row) => sum + (Number(row.visitCount) || 0), 0)
+      const appUsage = agents.reduce((sum, row) => sum + (Number(row.chatCount) || 0), 0) + minapps.reduce((sum, row) => sum + (Number(row.visitCount) || 0), 0)
       $('.J_app-usage').text(appUsage)
 
       if ($usageList.length) {

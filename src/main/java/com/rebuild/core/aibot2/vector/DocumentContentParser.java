@@ -7,6 +7,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.vector;
 
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.aibot2.AiBotException;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.utils.CommonsUtils;
@@ -20,6 +22,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.ImageType;
 import org.apache.pdfbox.rendering.PDFRenderer;
+import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.tika.exception.TikaException;
 import org.apache.tika.exception.WriteLimitReachedException;
 import org.apache.tika.extractor.EmbeddedDocumentExtractor;
@@ -47,9 +50,13 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import static com.rebuild.core.aibot2.vector.VectorData.NN;
 
@@ -97,11 +104,16 @@ class DocumentContentParser {
         EmbeddedImages embeddedImages = new EmbeddedImages();
         try {
             String body = parseDocument(file, mimeType, embeddedImages);
+            if (imagesDir != null && "application/pdf".equals(mimeType)) {
+                String pagedBody = parsePdfPages(file);
+                if (StringUtils.isNotBlank(pagedBody)) body = pagedBody;
+            }
             if (isMarkdown(file, mimeType)) {
                 captureMarkdownImages(body, embeddedImages);
             }
 
             normalizeEmbeddedImages(embeddedImages);
+            filterEmbeddedImages(embeddedImages);
             boolean persisted = persistImages(embeddedImages);
 
             if (embeddedImages.items.isEmpty() && embeddedImages.failures.isEmpty()) {
@@ -112,6 +124,7 @@ class DocumentContentParser {
             }
 
             if (!visionAvailable) {
+                writeImagesManifest(embeddedImages);
                 String content = body;
                 if (StringUtils.isBlank(content)) {
                     content = "文档包含 " + embeddedImages.found
@@ -130,6 +143,7 @@ class DocumentContentParser {
             }
 
             ImageResult imageResult = describeEmbeddedImages(embeddedImages);
+            writeImagesManifest(embeddedImages);
             String content = mergeContentAndImages(body, imageResult.text,
                     imagesDir == null ? VectorData.MAX_VECTOR_LENGTH : VectorData.MAX_DOCUMENT_LENGTH);
             boolean complete = imageResult.complete && persisted;
@@ -231,13 +245,38 @@ class DocumentContentParser {
             if (tempFile.length() == 0) throw new IOException("Empty embedded image");
             embeddedImages.tempFiles.add(tempFile);
             String name = embeddedImageName(metadata);
-            embeddedImages.items.add(new EmbeddedImage(tempFile, label, embeddedImages.found, name));
+            embeddedImages.items.add(new EmbeddedImage(tempFile, label, embeddedImages.found, name,
+                    metadata.getInt(TikaPagedText.PAGE_NUMBER)));
         } catch (Exception e) {
             FileUtils.deleteQuietly(tempFile);
             embeddedImages.failures.add(label + "未识别，图片读取失败");
             embeddedImages.complete = false;
             log.warn("Failed to read embedded image : {}", label, e);
         }
+    }
+
+    /**
+     * 丢弃无信息量的装饰图与内容重复图，避免落盘、占用视觉模型请求并误展示给用户。
+     */
+    private void filterEmbeddedImages(EmbeddedImages embeddedImages) {
+        List<EmbeddedImage> kept = new ArrayList<>();
+        List<int[]> fingerprints = new ArrayList<>();
+        for (EmbeddedImage item : embeddedImages.items) {
+            if (item.file == null || !AibotFileSupport.isUsefulImage(item.file)) continue;
+            int[] fingerprint = AibotFileSupport.imageFingerprint(item.file);
+            boolean duplicate = false;
+            for (int[] existed : fingerprints) {
+                if (AibotFileSupport.isDuplicateFingerprint(fingerprint, existed)) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (duplicate) continue;
+            if (fingerprint != null) fingerprints.add(fingerprint);
+            kept.add(item);
+        }
+        embeddedImages.items.clear();
+        embeddedImages.items.addAll(kept);
     }
 
     /**
@@ -263,13 +302,27 @@ class DocumentContentParser {
                 String extension = imageExtension(Config.TIKA.detect(item.file), item.file.getName());
                 String name = AibotFileSupport.safeImageName(item.name);
                 String filename = item.index + (StringUtils.isBlank(name) ? "" : "_" + name);
-                FileUtils.copyFile(item.file, new File(imagesDir, filename + extension));
+                item.persistedName = filename + extension;
+                FileUtils.copyFile(item.file, new File(imagesDir, item.persistedName));
             } catch (IOException e) {
                 success = false;
                 log.warn("Failed to persist image : {}", item.label, e);
             }
         }
         return success;
+    }
+
+    private void writeImagesManifest(EmbeddedImages embeddedImages) {
+        if (imagesDir == null || embeddedImages.items.isEmpty()) return;
+        JSONArray entries = new JSONArray();
+        for (EmbeddedImage item : embeddedImages.items) {
+            if (StringUtils.isBlank(item.persistedName)) continue;
+            JSONObject entry = new JSONObject();
+            entry.put("file", item.persistedName);
+            entry.put("description", StringUtils.defaultString(item.description));
+            entries.add(entry);
+        }
+        if (!entries.isEmpty()) AibotFileSupport.writeImagesManifest(imagesDir, entries);
     }
 
     private static boolean isMarkdown(File file, String mimeType) {
@@ -321,7 +374,7 @@ class DocumentContentParser {
             fileSupport.downloadImage(url, tempFile);
             if (tempFile.length() == 0) throw new IOException("Empty markdown image");
             embeddedImages.tempFiles.add(tempFile);
-            embeddedImages.items.add(new EmbeddedImage(tempFile, label, embeddedImages.found, name));
+            embeddedImages.items.add(new EmbeddedImage(tempFile, label, embeddedImages.found, name, null));
             embeddedImages.markdownUrls.add(url);
         } catch (Exception e) {
             FileUtils.deleteQuietly(tempFile);
@@ -459,10 +512,15 @@ class DocumentContentParser {
         try {
             String description = fileSupport.describeImagesWithAI(files, prompt.toString());
             if (StringUtils.isBlank(description)) throw new AiBotException("图片识别返回内容为空");
+            assignImageDescriptions(batch, description.trim());
             for (EmbeddedImage item : batch) {
-                section.append(NN).append("图片").append(item.index).append("（").append(item.label).append("）");
+                section.append(NN);
+                if (imagesDir != null && item.pageNumber != null) {
+                    section.append(String.format(VectorData.SOURCE_PAGE_MARKER, item.pageNumber)).append(NN);
+                }
+                section.append("图片").append(item.index).append("（").append(item.label).append("）")
+                        .append(NN).append(item.description);
             }
-            section.append(NN).append(description.trim());
             return true;
         } catch (Exception e) {
             log.warn("Failed to describe embedded image batch : {}", e.getMessage());
@@ -471,6 +529,33 @@ class DocumentContentParser {
                         .append("）未识别，视觉模型请求失败");
             }
             return false;
+        }
+    }
+
+    /**
+     * 按视觉返回文本中的「图片N」编号拆分描述；拆分不到时该批共用整段描述。
+     */
+    private static void assignImageDescriptions(List<EmbeddedImage> batch, String description) {
+        Pattern pattern = Pattern.compile("(?m)^\\s*(?:#+\\s*)?(?:\\*\\*)?图片\\s*(\\d+)(?:\\*\\*)?\\s*[:：、.\\-]?\\s*");
+        Matcher matcher = pattern.matcher(description);
+        List<Integer> starts = new ArrayList<>();
+        List<Integer> ends = new ArrayList<>();
+        List<Integer> indexes = new ArrayList<>();
+        while (matcher.find()) {
+            starts.add(matcher.start());
+            ends.add(matcher.end());
+            indexes.add(Integer.parseInt(matcher.group(1)));
+        }
+
+        Map<Integer, String> byIndex = new HashMap<>();
+        for (int i = 0; i < starts.size(); i++) {
+            int next = i + 1 < starts.size() ? starts.get(i + 1) : description.length();
+            String text = description.substring(ends.get(i), next).trim();
+            if (StringUtils.isNotBlank(text)) byIndex.put(indexes.get(i), text);
+        }
+        for (EmbeddedImage item : batch) {
+            String text = byIndex.get(item.index);
+            item.description = StringUtils.isNotBlank(text) ? text : description;
         }
     }
 
@@ -490,6 +575,34 @@ class DocumentContentParser {
         String bodyPart = body.length() > bodyBudget ? body.substring(0, bodyBudget) : body;
         String imagePart = imageContent.length() > imageBudget ? imageContent.substring(0, imageBudget) : imageContent;
         return bodyPart.trim() + NN + imagePart.trim();
+    }
+
+    /**
+     * 按原始 PDF 页码提取文本并插入页码标记，供知识库记录 Wiki 页面来源页码。
+     *
+     * @param file
+     * @return
+     */
+    private static String parsePdfPages(File file) {
+        try (PDDocument document = PDDocument.load(file)) {
+            int pages = document.getNumberOfPages();
+            if (pages <= 0) return null;
+
+            PDFTextStripper stripper = new PDFTextStripper();
+            StringBuilder body = new StringBuilder();
+            for (int page = 1; page <= pages; page++) {
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+                String text = stripper.getText(document).trim();
+                if (StringUtils.isBlank(text)) continue;
+                body.append(NN).append(String.format(VectorData.SOURCE_PAGE_MARKER, page))
+                        .append(NN).append(text);
+            }
+            return body.length() == 0 ? null : body.toString().trim();
+        } catch (Exception e) {
+            log.warn("Failed to parse PDF pages : {}", file.getName(), e);
+            return null;
+        }
     }
 
     /**
@@ -578,12 +691,16 @@ class DocumentContentParser {
         final String label;
         final int index;
         final String name;
+        final Integer pageNumber;
+        String persistedName;
+        String description;
 
-        EmbeddedImage(File file, String label, int index, String name) {
+        EmbeddedImage(File file, String label, int index, String name, Integer pageNumber) {
             this.file = file;
             this.label = label;
             this.index = index;
             this.name = name;
+            this.pageNumber = pageNumber;
         }
     }
 

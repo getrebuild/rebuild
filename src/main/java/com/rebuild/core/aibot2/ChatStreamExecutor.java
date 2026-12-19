@@ -58,6 +58,7 @@ public class ChatStreamExecutor {
     static final int MAX_TOOL_ROUNDS = 30;
     static final int MAX_TOOL_HISTORY_CHARS = 65535;
     static final int MAX_TOOL_IMAGES = 3;
+    static final int MAX_TOOL_SOURCES = 10;
     static final String ROUNDS_LIMIT_NOTICE = "\n\n（本次对话的工具调用轮次已达上限，任务可能未完成。请发送\"继续\"以完成剩余步骤。）";
     static final String TRUNCATED_NOTICE = "\n\n（本次回答因达到长度上限被截断，内容可能不完整。请发送\"继续\"以接着输出。）";
 
@@ -81,6 +82,7 @@ public class ChatStreamExecutor {
     // 同一会话内按需加载的工具，跨轮次保留
     private final Set<String> loadedTools = new LinkedHashSet<>();
     private JSONArray images;
+    private JSONArray sources;
     private ThinkTagParser thinkParser = new ThinkTagParser();
     private boolean reasoningFound;
     private boolean reasoningEchoStopped;
@@ -280,6 +282,7 @@ public class ChatStreamExecutor {
         }
 
         echoImages();
+        echoSources();
 
         boolean noReply = StringUtils.isBlank(content)
                 && fullReasoning.length() == 0
@@ -292,13 +295,23 @@ public class ChatStreamExecutor {
         finalMessage = chat.completionAfter(content,
                 fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,
                 toolHistory.isEmpty() ? null : toolHistory,
-                images == null || images.isEmpty() ? null : images);
+                images == null || images.isEmpty() ? null : images,
+                sources == null || sources.isEmpty() ? null : sources);
     }
 
     private void echoImages() {
         if (images == null || images.isEmpty() || clientGone || writer == null) return;
         try {
             StreamEcho.echo(images.toJSONString(), writer, "_images");
+        } catch (Exception e) {
+            clientGone = true;
+        }
+    }
+
+    private void echoSources() {
+        if (sources == null || sources.isEmpty() || clientGone || writer == null) return;
+        try {
+            StreamEcho.echo(sources.toJSONString(), writer, "_sources");
         } catch (Exception e) {
             clientGone = true;
         }
@@ -355,6 +368,7 @@ public class ChatStreamExecutor {
         }
         recordToolHistory(toolHistory, fullContent.toString(), assembledToolCalls, results);
         images = collectToolImages(images, results);
+        sources = collectToolSources(sources, results);
         appendToolImageParts(results);
         return true;
     }
@@ -740,6 +754,91 @@ public class ChatStreamExecutor {
             }
         }
         return images;
+    }
+
+    /**
+     * 从知识库工具结果中收集引用的来源（知识库、原始文档与页码），去重并限制数量。
+     *
+     * @param sources
+     * @param results
+     * @return
+     */
+    static JSONArray collectToolSources(JSONArray sources, List<String> results) {
+        if (results == null || results.isEmpty()) return sources;
+
+        for (String result : results) {
+            if (StringUtils.isBlank(result) || !result.contains("\"knowledgeName\"")) continue;
+
+            JSONObject data;
+            try {
+                data = JSON.parseObject(result);
+            } catch (Exception e) {
+                continue;
+            }
+            if (data == null) continue;
+
+            JSONArray pages = data.getJSONArray("results");
+            if (pages != null) {
+                for (Object o : pages) {
+                    if (o instanceof JSONObject) sources = addToolSource(sources, (JSONObject) o);
+                }
+            } else {
+                sources = addToolSource(sources, data);
+            }
+        }
+        return sources;
+    }
+
+    private static JSONArray addToolSource(JSONArray sources, JSONObject page) {
+        String knowledgeName = page.getString("knowledgeName");
+        String title = page.getString("title");
+        String document = page.getString("sourceFile");
+        if (StringUtils.isBlank(knowledgeName) || StringUtils.isBlank(title)) return sources;
+
+        if (sources == null) sources = new JSONArray();
+        JSONArray pages = page.getJSONArray("sourcePages");
+        for (Object o : sources) {
+            if (!(o instanceof JSONObject)) continue;
+            JSONObject existed = (JSONObject) o;
+            if (!knowledgeName.equals(existed.getString("knowledgeName"))) continue;
+
+            boolean sameDocument = StringUtils.isNotBlank(document)
+                    && document.equals(existed.getString("document"));
+            boolean sameTitle = StringUtils.isBlank(document)
+                    && title.equals(existed.getString("title"));
+            if (!sameDocument && !sameTitle) continue;
+
+            if (sameDocument) mergeSourcePages(existed, pages);
+            return sources;
+        }
+        if (sources.size() >= MAX_TOOL_SOURCES) return sources;
+
+        JSONObject source = new JSONObject();
+        source.put("knowledgeName", knowledgeName);
+        source.put("title", title);
+        if (StringUtils.isNotBlank(document)) source.put("document", document);
+        if (pages != null && !pages.isEmpty()) source.put("pages", pages);
+        sources.add(source);
+        return sources;
+    }
+
+    private static void mergeSourcePages(JSONObject source, JSONArray pages) {
+        if (pages == null || pages.isEmpty()) return;
+
+        JSONArray existed = source.getJSONArray("pages");
+        if (existed == null) existed = new JSONArray();
+        for (Object page : pages) {
+            if (page == null) continue;
+            boolean found = false;
+            for (Object added : existed) {
+                if (String.valueOf(added).equals(String.valueOf(page))) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) existed.add(page);
+        }
+        source.put("pages", existed);
     }
 
     /**

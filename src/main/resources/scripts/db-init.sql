@@ -896,6 +896,7 @@ create table if not exists `aibot_wiki_page` (
   `PAGE_TYPE`          varchar(20) comment '页面类型 (INDEX/PAGE)',
   `PAGE_INDEX`         int(11) comment '排序',
   `LINKS`              varchar(1000) comment '相关页面标题 (JSON)',
+  `SOURCE_PAGES`       varchar(1000) comment '来源文档页码 (JSON)',
   primary key  (`WIKI_PAGE_ID`),
   index IX0_aibot_wiki_page (`KNOWLEDGE_ID`, `PAGE_TYPE`, `PAGE_INDEX`),
   index IX1_aibot_wiki_page (`KNOWLEDGE_ID`, `TITLE`)

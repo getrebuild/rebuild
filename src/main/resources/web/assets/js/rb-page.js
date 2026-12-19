@@ -1308,10 +1308,14 @@ var $expired = function (date, offset) {
 }
 
 // 友好时间显示
-var $fromNow = function (date, short) {
-  if (short === true) return $shortDate(date)
+var $fromNow = function (date) {
   var m = $moment(date)
-  return Math.abs(moment().diff(m)) < 6000 ? $L('刚刚') : m.fromNow()
+  if (!m || !m.isValid()) return '-'
+
+  var d = Math.abs(moment().diff(m)) / 1000 // s
+  if (d < 60) return $L('刚刚')
+  if (d >= 60 * 60 * 24 * 26) return $shortDate(date)
+  return m.fromNow()
 }
 
 // 短日期显示（当年省略年份）

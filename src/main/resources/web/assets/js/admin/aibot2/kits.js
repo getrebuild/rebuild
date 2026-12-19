@@ -266,7 +266,7 @@ class KbList extends React.Component {
           {pages}
           {item.indexedOn && (
             <div className="kit-sub text-muted" title={$L('索引时间')}>
-              <DateShow date={item.indexedOn} short />
+              <DateShow date={item.indexedOn} />
             </div>
           )}
         </td>
