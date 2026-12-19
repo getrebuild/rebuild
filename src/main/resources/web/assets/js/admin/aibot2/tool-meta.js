@@ -18,6 +18,37 @@ window.TOOL_GROUPS = [
 // 不展示的工具（协作工具由智能体的协作配置决定）
 window.TOOL_HIDES = ['DelegateAgents']
 
+// 场景预设（智能体“帮我选”）
+window.TOOL_SCENARIOS = [
+  { title: '数据查询', tools: ['QueryRecords', 'GetRecord', 'StatisticsData', 'QueryClassification', 'ListEntities'] },
+  { title: '数据录入', tools: ['UpsertRecord', 'QueryRecords', 'GetRecord', 'ListEntities', 'ReadFile', 'UploadFile'] },
+  { title: '审批与协作', tools: ['ApproveRecord', 'CreateProjectTask', 'CreateFeed', 'SendMessage'] },
+  { title: '知识问答', tools: ['SearchKnowledge', 'ReadWikiPage', 'SearchHelp'] },
+  {
+    title: '系统搭建',
+    tools: [
+      'ListConfigs',
+      'GetConfigSchema',
+      'ListEntities',
+      'BuildApp',
+      'BuildEntity',
+      'BuildField',
+      'BuildFormLayout',
+      'BuildListLayout',
+      'BuildFilter',
+      'BuildTrigger',
+      'BuildTransform',
+      'BuildAviatorFormula',
+      'BuildChart',
+      'BuildReportTemplate',
+      'BuildNavMenu',
+      'BuildMinAppPage',
+      'BuildFrontJsCode',
+      'BuildSkill',
+    ],
+  },
+]
+
 // 工具所属分组
 window.toolGroupOf = function (name) {
   if (name.indexOf('Build') === 0 || name === 'GetConfigSchema' || name === 'ListConfigs' || name === 'ListEntities' || name === 'ListCharts') return 'build'
