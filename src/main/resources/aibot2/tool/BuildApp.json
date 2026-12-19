@@ -56,7 +56,7 @@
         },
         "triggers": {
           "type": "array",
-          "description": "触发器建议列表（可选）。BuildApp 不自动创建触发器，实体和字段创建完成后将这些建议返回，引导用户通过 BuildTrigger 逐个创建。每项参数与 BuildTrigger 一致(name/entity/when/actionType/actionContent)，另可附 rationale 说明用途。entity 可用计划中的实体名称，创建后会被替换为实际实体名",
+          "description": "触发器建议列表（可选）。BuildApp 不自动创建触发器，实体和字段创建完成后将这些建议返回，引导用户通过 BuildTrigger 逐个创建。每项参数与 BuildTrigger 一致(name/entity/when/whenTimer/actionType/actionContent)，另可附 rationale 说明用途。entity 可用计划中的实体名称，创建后会被替换为实际实体名",
           "items": {
             "type": "object"
           }

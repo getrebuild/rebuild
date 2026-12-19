@@ -152,7 +152,7 @@ public class TriggerAdminController extends BaseController {
                 "select logTime,logContent from CommonsLog where type = ? and source = ? and logTime > ? order by logTime desc")
                 .setParameter(1, CommonsLog.TYPE_TRIGGER)
                 .setParameter(2, triggerId)
-                .setParameter(3, CalendarUtils.addDay(-7))
+                .setParameter(3, CalendarUtils.addDay(-30))
                 .setLimit(100)
                 .setTimeout(60)
                 .array();
@@ -174,20 +174,18 @@ public class TriggerAdminController extends BaseController {
 
     @GetMapping("trigger/last-run-times")
     public RespBody getLastRunTimes(HttpServletRequest request) {
-        String ids = getParameterNotNull(request, "id");
+        ID[] ids = getIdArrayParameterNotNull(request, "id");
 
         Map<String, String> times = new HashMap<>();
-        for (String id : ids.split("[,;]")) {
-            if (!ID.isId(id)) continue;
-            Object[] max = Application.createQueryNoFilter(
-                    "select max(logTime) from CommonsLog where type = ? and source = ?")
-                    .setParameter(1, CommonsLog.TYPE_TRIGGER)
-                    .setParameter(2, ID.valueOf(id))
-                    .setTimeout(10)
-                    .unique();
-            if (max != null && max[0] != null) {
-                times.put(id, I18nUtils.formatDate((Date) max[0]));
-            }
+        Object[][] array = Application.createQueryNoFilter(
+                "select source,max(logTime) from CommonsLog where type = ? and logTime > ? and source in ('"
+                        + StringUtils.join(ids, "','") + "') group by source")
+                .setParameter(1, CommonsLog.TYPE_TRIGGER)
+                .setParameter(2, CalendarUtils.addDay(-30))
+                .setTimeout(10)
+                .array();
+        for (Object[] o : array) {
+            times.put(o[0].toString(), I18nUtils.formatDate((Date) o[1]));
         }
         return RespBody.ok(times);
     }
