@@ -120,7 +120,6 @@ class KbContent extends React.Component {
           <div className="card shadow-none mb-0">
             <div className="card-header">
               <span>{$L('目录')}</span>
-              <small className="text-muted ml-1">({navPages.length})</small>
             </div>
             <div className="list-group list-group-flush">
               {navPages.map((p) => (

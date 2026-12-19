@@ -10,9 +10,19 @@
         margin-left: 14px;
         margin-right: 14px;
       }
+      .kb-content-nav .card {
+        position: sticky;
+        top: 76px;
+      }
       .kb-content-nav .list-group-item {
         padding: 9px 14px;
         color: #404040;
+      }
+      .kb-content-loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 320px;
       }
     </style>
   </head>
@@ -35,7 +45,9 @@
             <div class="row">
               <div class="col-12 col-lg-9 col-xl-10">
                 <div class="card shadow-none mb-0">
-                  <div class="card-body"></div>
+                  <div class="card-body kb-content-loading">
+                    <div class="spinner"></div>
+                  </div>
                 </div>
               </div>
               <div class="col-12 col-lg-3 col-xl-2 mt-3 mt-lg-0 pl-0 kb-content-nav">
