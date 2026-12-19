@@ -111,7 +111,12 @@ class KbContent extends React.Component {
     const navPages = this.state.pages.filter((p) => p.pageType !== 'INDEX')
     return (
       <div className="row">
-        <div className="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 pr-0 kb-content-nav">
+        <div className="col-12 col-lg-9 col-xl-10">
+          <div className="card shadow-none mb-0">
+            <div className="card-body">{this._renderMain()}</div>
+          </div>
+        </div>
+        <div className="col-12 col-lg-3 col-xl-2 mt-3 mt-lg-0 pl-0 kb-content-nav">
           <div className="card shadow-none mb-0">
             <div className="card-header">
               <span>{$L('目录')}</span>
@@ -131,11 +136,6 @@ class KbContent extends React.Component {
               {!navPages.length && <div className="list-group-item text-muted">{$L('暂无页面')}</div>}
               {this.state.truncated && <div className="list-group-item text-muted">{$L('页面较多，仅显示前 5000 个')}</div>}
             </div>
-          </div>
-        </div>
-        <div className="col-12 col-lg-9 col-xl-10">
-          <div className="card shadow-none mb-0">
-            <div className="card-body">{this._renderMain()}</div>
           </div>
         </div>
       </div>
