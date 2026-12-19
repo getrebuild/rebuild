@@ -1,0 +1,40 @@
+/*!
+Copyright (c) REBUILD <https://getrebuild.com/> and/or its owners. All rights reserved.
+
+rebuild is dual-licensed under commercial and open source licenses (GPLv3).
+See LICENSE and COMMERCIAL in the project root for license information.
+*/
+
+/* Rex Blue - 沿用 Rex 风格，导航为柔和的蓝色 */
+
+html:not(.theme-dark2) {
+  --rex-nav-bg-1: #4b76c4;
+  --rex-nav-bg-2: #416ab8;
+  --rex-nav-bg-3: #385ea6;
+  --rex-nav-border: #33579a;
+  --rex-nav-text: #edf2ff;
+  --rex-nav-text-strong: #fff;
+  --rex-nav-icon: #cddcf7;
+  --rex-nav-icon-hover: #fff;
+  --rex-nav-hover-bg: rgba(255, 255, 255, 0.12);
+  --rex-nav-sub-bg: rgba(0, 0, 0, 0.12);
+  --rex-nav-sub-text: #dce6fa;
+  --rex-nav-sub-hover-bg: rgba(255, 255, 255, 0.1);
+  --rex-nav-divider: #a9bfe6;
+  --rex-nav-active-a: rgba(255, 255, 255, 0.24);
+  --rex-nav-active-b: rgba(255, 255, 255, 0.08);
+  --rex-nav-active-border: rgba(255, 255, 255, 0.28);
+  --rex-nav-active-text: #fff;
+  --rex-nav-sub-active-bg: rgba(255, 255, 255, 0.16);
+  --rex-nav-scroll-track: rgba(255, 255, 255, 0.12);
+  --rex-nav-scroll-thumb: rgba(255, 255, 255, 0.3);
+  --rex-nav-scroll-thumb-hover: rgba(255, 255, 255, 0.42);
+  --rex-nav-collapsed-shadow: rgba(16, 36, 80, 0.35);
+  --rex-nav-user-bg-a: #3e66b3;
+  --rex-nav-user-bg-b: #345aa3;
+  --rex-nav-user-name: #fff;
+  --rex-nav-user-id: #dce6fa;
+  --rex-nav-brand-toggle: #edf2ff;
+  --rex-nav-brand-toggle-hover: #fff;
+  --rex-nav-logo: url('../../commons/theme/use-logo-white');
+}
