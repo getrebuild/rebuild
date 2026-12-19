@@ -13,7 +13,7 @@
         },
         "recordData": {
           "type": "object",
-          "description": "字段名与值对象，字段名用实体内部名（忽略大小写）。值格式：REFERENCE=记录 ID；N2NREFERENCE=记录 ID 数组；FILE/IMAGE=rb/ 开头文件标识（聊天上传文件用消息中标注的 fileKey）或 http(s):// URL；DATE=yyyy-MM-dd；DATETIME=yyyy-MM-dd HH:mm:ss；PICKLIST=选项 ID 或选项文本；CLASSIFICATION=分类项 ID 或文本（可用 QueryClassification 搜索）；MULTISELECT=逗号分隔选项文本或累加 mask 数值；SERIES/BARCODE 无需填写。明细放 $DETAILS$ 数组，每项为明细字段对象；多个明细实体时须含 entity 指定明细实体名；更新已有明细传 id，删除传 id 并设 delete:true（仅更新时可用）"
+          "description": "字段名与值对象，字段名用实体内部名（忽略大小写）。值格式：REFERENCE=记录 ID；N2NREFERENCE=记录 ID 数组；FILE/IMAGE=rb/ 开头文件标识（聊天上传文件用消息中标注的 fileKey）或 http(s):// URL；DATE=yyyy-MM-dd；DATETIME=yyyy-MM-dd HH:mm:ss；PICKLIST=选项 ID 或选项文本；CLASSIFICATION=分类项 ID 或文本（可用 QueryClassification 搜索）；MULTISELECT=逗号分隔选项文本或累加 mask 数值；SERIES/BARCODE 无需填写。字段定义带 format 的须按其正则要求填写，返回字段格式不正确时按提示格式修正后重新提交。明细放 $DETAILS$ 数组，每项为明细字段对象；多个明细实体时须含 entity 指定明细实体名；更新已有明细传 id，删除传 id 并设 delete:true（仅更新时可用）"
         },
         "recordId": {
           "type": "string",

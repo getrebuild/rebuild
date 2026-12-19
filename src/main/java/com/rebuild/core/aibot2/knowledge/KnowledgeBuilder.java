@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.knowledge;
 
+import cn.devezhao.commons.CalendarUtils;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
@@ -35,6 +36,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.Date;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -402,6 +404,9 @@ public class KnowledgeBuilder {
 
         config.put("wikiStatus", status);
         if (pageCount != null) config.put("pageCount", pageCount);
+        if (WIKI_READY.equals(status)) {
+            config.put("indexedOn", CalendarUtils.format("yyyy-MM-dd HH:mm:ss", new Date()));
+        }
 
         RecordBuilder.builder(knowledgeId)
                 .add("config", config.toJSONString())

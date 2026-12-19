@@ -126,6 +126,9 @@ public class ListEntities implements Tool {
             if (!field.isNullable()) fieldJson.put("required", true);
             if (!field.isUpdatable()) fieldJson.put("readonly", true);
 
+            String formatHint = ToolHelper.fieldFormatHint(field);
+            if (formatHint != null) fieldJson.put("format", formatHint);
+
             if (field.getType() == FieldType.REFERENCE || field.getType() == FieldType.REFERENCE_LIST) {
                 Entity refEntity = field.getReferenceEntity();
                 fieldJson.put("referenceEntity", refEntity.getName());

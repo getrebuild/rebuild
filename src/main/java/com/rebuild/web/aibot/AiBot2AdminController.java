@@ -380,6 +380,7 @@ public class AiBot2AdminController extends BaseController {
                 item.put("wikiStatus", StringUtils.defaultIfBlank(
                         conf.getString("wikiStatus"), KnowledgeBuilder.WIKI_NONE));
                 item.put("pageCount", conf.getIntValue("pageCount"));
+                item.put("indexedOn", conf.getString("indexedOn"));
             } else {
                 item.put("wikiStatus", KnowledgeBuilder.WIKI_NONE);
                 item.put("pageCount", 0);

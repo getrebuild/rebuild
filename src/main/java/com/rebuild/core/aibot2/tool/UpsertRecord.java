@@ -22,7 +22,9 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.MetadataSorter;
 import com.rebuild.core.metadata.easymeta.DisplayType;
+import com.rebuild.core.metadata.easymeta.EasyField;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
+import com.rebuild.core.metadata.easymeta.PatternValue;
 import com.rebuild.core.service.general.EntityService;
 import com.rebuild.core.service.general.GeneralEntityService;
 import com.rebuild.core.service.general.GeneralEntityServiceContextHolder;
@@ -187,6 +189,7 @@ public class UpsertRecord implements Tool, ConfirmableTool {
     private void normalizeFields(Entity entity, JSONObject data) {
         List<String> unknownFields = new ArrayList<>();
         List<String> invalidRefs = new ArrayList<>();
+        List<String> wrongFormats = new ArrayList<>();
 
         for (String key : data.keySet().toArray(new String[0])) {
             if ("metadata".equals(key) || GeneralEntityService.HAS_DETAILS.equals(key)) continue;
@@ -221,6 +224,16 @@ public class UpsertRecord implements Tool, ConfirmableTool {
                         }
                     }
                 }
+            } else {
+                EasyField easyField = EasyMetaFactory.valueOf(field);
+                if (easyField instanceof PatternValue) {
+                    String str = value instanceof String ? (String) value : JSON.toJSONString(value);
+                    if (!((PatternValue) easyField).checkPattern(str)) {
+                        String formatHint = ToolHelper.fieldFormatHint(field);
+                        wrongFormats.add(EasyMetaFactory.getLabel(field) + "=" + CommonsUtils.maxstr(str, 100)
+                                + (formatHint == null ? "" : "（" + formatHint + "）"));
+                    }
+                }
             }
         }
 
@@ -232,6 +245,10 @@ public class UpsertRecord implements Tool, ConfirmableTool {
             throw new KnownToolException("引用字段 " + StringUtils.join(invalidRefs, "; ")
                     + " 的值无效，必须为已存在的记录 ID。请使用 QueryRecords 工具查询引用记录获取 ID，"
                     + "记录不存在时须经用户确认后先创建该记录再填入其 ID，不得使用名称或其他文本");
+        }
+        if (!wrongFormats.isEmpty()) {
+            throw new KnownToolException("字段格式不正确 : " + StringUtils.join(wrongFormats, "; ")
+                    + "。请按上述格式要求修正值后重新调用本工具，不要原样重试");
         }
     }
 

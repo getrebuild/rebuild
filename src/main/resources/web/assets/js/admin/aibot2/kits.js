@@ -262,7 +262,14 @@ class KbList extends React.Component {
           </div>
         </td>
         <td className="text-muted">{source}</td>
-        <td>{pages}</td>
+        <td>
+          {pages}
+          {item.indexedOn && (
+            <div className="kit-sub text-muted" title={$L('索引时间')}>
+              {$shortDate(item.indexedOn)}
+            </div>
+          )}
+        </td>
         <td className="actions kit-actions">
           {ShowEnable(item.isDisabled, item.id)}
           <a title={$L('编辑')} className="icon" onClick={() => _editKb(item)}>
@@ -459,6 +466,7 @@ class DlgKbEdit extends RbModalHandler {
       pageCount: needBuild ? 0 : item.pageCount || 0,
     }
     if (category) config.category = category
+    if (!needBuild && item.indexedOn) config.indexedOn = item.indexedOn
     const data = {
       name: name,
       type: 'KNOWLEDGE',
