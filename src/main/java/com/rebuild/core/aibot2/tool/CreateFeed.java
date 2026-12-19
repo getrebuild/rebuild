@@ -19,6 +19,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.service.feeds.FeedsScope;
 import com.rebuild.core.service.feeds.FeedsService;
 import com.rebuild.core.service.feeds.FeedsType;
+import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
@@ -32,7 +33,7 @@ import java.util.Date;
  * @since 2026/7/24
  */
 @Slf4j
-public class CreateFeed implements Tool, OnDemand {
+public class CreateFeed implements Tool, ConfirmableTool, OnDemand {
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -59,7 +60,8 @@ public class CreateFeed implements Tool, OnDemand {
         record.setInt("type", type);
         record.setString("content", content);
 
-        record.setString("scope", resolveScope(args.getString("scope")));
+        String scope = resolveScope(args.getString("scope"));
+        record.setString("scope", scope);
 
         // 图片（支持单个 fileKey 字符串或数组）
         String imagesStr = ToolHelper.resolveFileKeys(args.get("images"));
@@ -74,14 +76,16 @@ public class CreateFeed implements Tool, OnDemand {
         }
 
         // 跟进：必须关联记录
+        ID relatedRecordId = null;
         if (type == FeedsType.FOLLOWUP.getMask()) {
             if (StringUtils.isBlank(args.getString("relatedRecordId"))) {
                 throw new KnownToolException("跟进动态必须关联业务记录 (relatedRecordId)，可通过 QueryRecords 查询获取");
             }
-            ID relatedRecordId = ToolHelper.resolveId(args.getString("relatedRecordId"), "relatedRecordId");
+            relatedRecordId = ToolHelper.resolveId(args.getString("relatedRecordId"), "relatedRecordId");
             record.setID("relatedRecord", relatedRecordId);
         }
 
+        String scheduleTimeStr = null;
         if (type == FeedsType.SCHEDULE.getMask()) {
             String scheduleTime = args.getString("scheduleTime");
             Date scheduleDate;
@@ -96,16 +100,40 @@ public class CreateFeed implements Tool, OnDemand {
             }
             record.setDate("scheduleTime", scheduleDate);
 
-            String timeStr = CalendarUtils.getUTCDateTimeFormat().format(scheduleDate).substring(0, 16);
+            scheduleTimeStr = CalendarUtils.getUTCDateTimeFormat().format(scheduleDate).substring(0, 16);
             JSONObject contentMore = JSONUtils.toJSONObject(
                     new String[]{"scheduleTime", "scheduleRemind"},
-                    new Object[]{timeStr, 1});
+                    new Object[]{scheduleTimeStr, 1});
             record.setString("contentMore", contentMore.toJSONString());
+        }
+
+        String typeName = FeedsType.parse(type).getName();
+        if (!args.getBooleanValue("confirmed")) {
+            JSONObject changes = new JSONObject(true);
+            changes.put("类型", typeName);
+            changes.put("内容", content);
+            changes.put("可见范围", scopeLabel(scope));
+            if (imagesStr != null) {
+                changes.put("图片", "已附带");
+            }
+            if (attachmentsStr != null) {
+                changes.put("附件", "已附带");
+            }
+            if (relatedRecordId != null) {
+                changes.put("关联记录", FieldValueHelper.getLabelNotry(relatedRecordId));
+            }
+            if (scheduleTimeStr != null) {
+                changes.put("日程时间", scheduleTimeStr);
+            }
+            return JSONUtils.toJSONObject(
+                    new String[]{"status", "needConfirm", "changes", "message"},
+                    new Object[]{"ok", true, changes,
+                            "本次操作尚未执行。请将改动清单转述给用户并征求确认，"
+                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行"});
         }
 
         record = Application.getBean(FeedsService.class).create(record);
 
-        String typeName = FeedsType.parse(type).getName();
         String url = AppUtils.getContextPath("/app/redirect?id=" + record.getPrimary());
         return JSONUtils.toJSONObject(
                 new String[]{"status", "id", "url", "message"},
@@ -150,5 +178,19 @@ public class CreateFeed implements Tool, OnDemand {
             throw new KnownToolException("scope 为团队可见时必须传团队 ID，而非 GROUP 字面值");
         }
         return parsed;
+    }
+
+    private String scopeLabel(String scope) {
+        if (FeedsScope.ALL.name().equals(scope)) {
+            return "公开";
+        }
+        if (FeedsScope.SELF.name().equals(scope)) {
+            return "私密";
+        }
+        if (ID.isId(scope)) {
+            Team team = Application.getUserStore().getTeam(ID.valueOf(scope));
+            return "团队：" + team.getName();
+        }
+        return scope;
     }
 }

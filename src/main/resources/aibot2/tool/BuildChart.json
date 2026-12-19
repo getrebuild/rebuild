@@ -1,6 +1,6 @@
 {
   "type": "function",
-  "userDescription": "构建数据图表",
+  "userDescription": "构建数据图表。用于统计和展示业务数据",
   "function": {
     "name": "BuildChart",
     "description": "新建数据图表（可视化）。当用户想统计分析与可视化业务数据时使用，如客户分布饼图、按月销售额趋势、数据表看板、转化漏斗等。调用前必须先用 GetConfigSchema(schema=chart-config) 获取 axis/option 结构及各图表类型对维度/数值数量的约束，并用 ListEntities 查真实字段名（axis.field 支持点号跨引用实体如 refField.subField）。维度项必填 field，可选 label/sort/calc（日期字段需指定 calc 如 Y/M/D）；数值项必填 field 和 calc（SUM/AVG/MAX/MIN/COUNT/COUNT2/COUNT_DISTINCT/_FORMULA），可选 label/scale/unit/formula/filter。filter 结构见 GetConfigSchema(schema=adv-filter)",

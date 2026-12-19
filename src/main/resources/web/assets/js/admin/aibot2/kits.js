@@ -858,9 +858,8 @@ class ToolList extends React.Component {
   }
 
   _renderTool(item) {
-    let desc = item.userDescription || item.description || ''
-    const commercialTool = desc.includes('[商业工具]')
-    desc = desc.replace(/\s*\[商业工具]/, '').trim()
+    const desc = (item.userDescription || item.description || '').trim()
+    const commercialTool = item.commercial === true
 
     const _saveFn = (checked, e) => {
       if (rb.commercial < 1) {
@@ -905,9 +904,10 @@ class ToolList extends React.Component {
         </td>
         <td>
           {item.needConfirm && <span className="badge badge-light">{$L('需批准')}</span>}
-          {commercialTool && <span className={`badge badge-info${item.needConfirm ? ' ml-1' : ''}`}>{$L('商业工具')}</span>}
-          {item.noAnonymous && <span className={`badge badge-light${item.needConfirm || commercialTool ? ' ml-1' : ''}`}>{$L('不可匿名')}</span>}
-          {!item.needConfirm && !commercialTool && !item.noAnonymous && <NoValue />}
+          {item.adminOnly && <span className="badge badge-light">{$L('管理员')}</span>}
+          {!item.adminOnly && item.noAnonymous && <span className="badge badge-light">{$L('不可匿名')}</span>}
+          {commercialTool && <span className="badge badge-info">{$L('商业工具')}</span>}
+          {!item.needConfirm && !commercialTool && !item.adminOnly && !item.noAnonymous && <NoValue />}
         </td>
         <td>{ShowEnable(item.disabled, item.name, _saveFn)}</td>
       </tr>

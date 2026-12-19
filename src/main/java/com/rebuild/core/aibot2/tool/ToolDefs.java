@@ -142,9 +142,7 @@ public class ToolDefs {
     public static List<ChatCompletionTool> tools(AibotAgent agent, Set<String> loadedTools) {
         boolean anonymous = AibotContextHolder.isAnonymous();
         // 管理员专属工具不提供给非管理员
-        boolean isAdmin = !anonymous
-                && UserContextHolder.getUser(true) != null
-                && UserHelper.isAdmin(UserContextHolder.getUser());
+        boolean isAdmin = isCurrentAdmin();
 
         Set<String> agentTools = agent != null ? agent.getTools() : null;
         // 协作工具不进入智能体普通工具白名单，配置了协作智能体且处于主智能体层级时自动提供
@@ -157,8 +155,7 @@ public class ToolDefs {
         List<ChatCompletionTool> tools = TOOL_MAP.entrySet().stream()
                 .filter(e -> !isOnDemand(e.getValue())
                         || (loadedTools != null && loadedTools.contains(e.getKey()) && loadable.contains(e.getKey())))
-                .filter(e -> isAdmin || !(e.getValue() instanceof AdminGuard))
-                .filter(e -> !anonymous || !(e.getValue() instanceof NoAnonymous))
+                .filter(e -> isAccessible(e.getValue(), anonymous, isAdmin))
                 .filter(e -> {
                     if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) return canDelegate;
                     return agentTools == null || agentTools.contains(e.getKey());
@@ -184,6 +181,28 @@ public class ToolDefs {
     }
 
     /**
+     * 当前身份是否管理员（匿名场景恒为非管理员）
+     */
+    private static boolean isCurrentAdmin() {
+        return !AibotContextHolder.isAnonymous()
+                && UserContextHolder.getUser(true) != null
+                && UserHelper.isAdmin(UserContextHolder.getUser());
+    }
+
+    /**
+     * 判断工具是否允许当前身份访问（管理员守卫、不可匿名守卫）
+     */
+    static boolean isAccessible(Tool tool, boolean anonymous, boolean isAdmin) {
+        if (!isAdmin && tool instanceof AdminGuard) {
+            return false;
+        }
+        if (anonymous && tool instanceof NoAnonymous) {
+            return false;
+        }
+        return true;
+    }
+
+    /**
      * 当前身份与智能体下可加载的按需工具名称
      *
      * @param agent
@@ -193,17 +212,14 @@ public class ToolDefs {
         if (DISABLE_ON_DEMAND) return Collections.emptySet();
 
         boolean anonymous = AibotContextHolder.isAnonymous();
-        boolean isAdmin = !anonymous
-                && UserContextHolder.getUser(true) != null
-                && UserHelper.isAdmin(UserContextHolder.getUser());
+        boolean isAdmin = isCurrentAdmin();
         Set<String> agentTools = agent != null ? agent.getTools() : null;
 
         Set<String> names = new LinkedHashSet<>();
         for (Map.Entry<String, Tool> e : TOOL_MAP.entrySet()) {
             Tool tool = e.getValue();
             if (!(tool instanceof OnDemand)) continue;
-            if (!isAdmin && tool instanceof AdminGuard) continue;
-            if (anonymous && tool instanceof NoAnonymous) continue;
+            if (!isAccessible(tool, anonymous, isAdmin)) continue;
             if (agentTools == null || agentTools.contains(e.getKey())) names.add(e.getKey());
         }
         return names;
@@ -266,8 +282,11 @@ public class ToolDefs {
             d.put("name", funcJson.getString("name"));
             d.put("description", funcJson.getString("description"));
             d.put("userDescription", toolJson.getString("userDescription"));
-            d.put("needConfirm", TOOL_MAP.get(toolName) instanceof ConfirmableTool);
-            d.put("noAnonymous", TOOL_MAP.get(toolName) instanceof NoAnonymous);
+            Tool tool = TOOL_MAP.get(toolName);
+            d.put("needConfirm", tool instanceof ConfirmableTool);
+            d.put("commercial", tool instanceof RbvTool);
+            d.put("adminOnly", tool instanceof AdminGuard);
+            d.put("noAnonymous", tool instanceof NoAnonymous || tool instanceof AdminGuard);
 
             if (includeDisabled) d.put("disabled", disabled.contains(toolName));
             if (includeSchema) d.put("inputSchema", funcJson.getJSONObject("parameters"));
@@ -336,8 +355,7 @@ public class ToolDefs {
 
         String desc = json.getString("userDescription");
         if (StringUtils.isBlank(desc)) return null;
-        return StringUtils.substringBefore(desc, "。")
-                .replaceAll("\\s*\\[商业工具]", "").trim();
+        return StringUtils.substringBefore(desc, "。").trim();
     }
 
     /**
@@ -372,9 +390,7 @@ public class ToolDefs {
      */
     public static Set<String> enabledToolNames(Set<String> agentTools) {
         boolean anonymous = AibotContextHolder.isAnonymous();
-        boolean isAdmin = !anonymous
-                && UserContextHolder.getUser(true) != null
-                && UserHelper.isAdmin(UserContextHolder.getUser());
+        boolean isAdmin = isCurrentAdmin();
 
         // 协作工具由系统在主智能体层级自动提供，不受智能体工具白名单约束，
         // 此处与 tools() 保持一致，避免能力清单漏报使模型误以为该能力不可用
@@ -390,8 +406,7 @@ public class ToolDefs {
             } else {
                 if (isToolDisabled(e.getKey(), agentTools)) continue;
             }
-            if (!isAdmin && tool instanceof AdminGuard) continue;
-            if (anonymous && tool instanceof NoAnonymous) continue;
+            if (!isAccessible(tool, anonymous, isAdmin)) continue;
             names.add(e.getKey());
         }
         return names;
@@ -454,12 +469,11 @@ public class ToolDefs {
                         + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
             }
 
-            if (tool instanceof AdminGuard && (AibotContextHolder.isAnonymous() || !UserHelper.isAdmin(user))) {
-                log.warn("Tool requires admin : {} by {}", toolName, user);
-                throw new KnownToolException("此操作仅限管理员使用");
-            }
-
-            if (tool instanceof NoAnonymous && AibotContextHolder.isAnonymous()) {
+            if (!isAccessible(tool, AibotContextHolder.isAnonymous(), isCurrentAdmin())) {
+                if (tool instanceof AdminGuard) {
+                    log.warn("Tool requires admin : {} by {}", toolName, user);
+                    throw new KnownToolException("此操作仅限管理员使用");
+                }
                 log.warn("Tool requires login user : {}", toolName);
                 throw new KnownToolException("此操作仅限登录用户使用");
             }
