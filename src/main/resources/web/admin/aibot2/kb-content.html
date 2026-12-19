@@ -5,6 +5,12 @@
     <link rel="stylesheet" type="text/css" th:href="@{/assets/css/aibot2.css}" />
     <meta name="page-help" content="https://getrebuild.com/docs/rex-ai/kits#%E7%9F%A5%E8%AF%86%E5%BA%93" />
     <title>[[${knowledgeName}]] · Rex AI [[${bundle.L('知识库')}]]</title>
+    <style>
+      .kb-content-nav .list-group-item {
+        padding: 8.5px 14px;
+        color: #404040;
+      }
+    </style>
   </head>
   <body>
     <div class="rb-wrapper rb-fixed-sidebar rb-collapsible-sidebar rb-collapsible-sidebar-hide-logo rb-color-header" th:classappend="${sideCollapsedClazz}">

@@ -9,9 +9,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 const _kbTitleToId = {}
 
-const _kbListUrl = (location.pathname.indexOf('/admin/integration/aibot-kb') !== -1
-  ? `${rb.baseUrl}/admin/integration/aibot-kb`
-  : `${rb.baseUrl}/admin/aibot2/kb`)
+const _kbListUrl = location.pathname.indexOf('/admin/integration/aibot-kb') !== -1 ? `${rb.baseUrl}/admin/integration/aibot-kb` : `${rb.baseUrl}/admin/aibot2/kb`
 
 const _kbEscAttr = function (s) {
   return String(s || '')
@@ -124,7 +122,7 @@ class KbContent extends React.Component {
                 <a
                   key={p.id}
                   href={`?page=${encodeURIComponent(p.id)}`}
-                  className={`list-group-item list-group-item-action text-truncate${p.id === this.state.currentId ? ' active' : ''}`}
+                  className={`list-group-item text-truncate${p.id === this.state.currentId ? ' active' : ''}`}
                   title={p.title}
                   onClick={(e) => this._onNavClick(e, p.id)}>
                   {p.title}
