@@ -71,7 +71,7 @@ _kbMarked.use({
       renderer(token) {
         const pageId = _kbTitleToId[token.title]
         if (!pageId) return $escapeHtml(token.title)
-        return `<a href="?page=${encodeURIComponent(pageId)}" class="kb-page-link">${$escapeHtml(token.title)}</a>`
+        return `<a href="?wp=${encodeURIComponent(pageId)}" class="kb-page-link">${$escapeHtml(token.title)}</a>`
       },
     },
   ],
@@ -91,7 +91,7 @@ class KbContent extends React.Component {
     this._reqSeq = 0
     this._staleRetried = false
     this._onPopState = () => {
-      const pageId = $urlp('page')
+      const pageId = $urlp('wp')
       if (pageId) this._openPage(pageId, false)
       else this._openPage(this._defaultPageId(this.state.pages), false)
     }
@@ -125,7 +125,7 @@ class KbContent extends React.Component {
               {navPages.map((p) => (
                 <a
                   key={p.id}
-                  href={`?page=${encodeURIComponent(p.id)}`}
+                  href={`?wp=${encodeURIComponent(p.id)}`}
                   className={`list-group-item text-truncate${p.id === this.state.currentId ? ' active' : ''}`}
                   title={p.title}
                   onClick={(e) => this._onNavClick(e, p.id)}>
@@ -215,7 +215,7 @@ class KbContent extends React.Component {
         return
       }
 
-      const wanted = forceDefault ? null : $urlp('page')
+      const wanted = forceDefault ? null : $urlp('wp')
       const exists = wanted && pages.some((p) => p.id === wanted)
       const targetId = exists || (wanted && truncated) ? wanted : this._defaultPageId(pages)
       if (targetId !== wanted) this._replaceUrl(targetId)
@@ -273,11 +273,11 @@ class KbContent extends React.Component {
   }
 
   _pushUrl(pageId) {
-    history.pushState({ page: pageId }, '', `?page=${encodeURIComponent(pageId)}`)
+    history.pushState({ page: pageId }, '', `?wp=${encodeURIComponent(pageId)}`)
   }
 
   _replaceUrl(pageId) {
-    history.replaceState(history.state, '', `?page=${encodeURIComponent(pageId)}`)
+    history.replaceState(history.state, '', `?wp=${encodeURIComponent(pageId)}`)
   }
 
   _onNavClick(e, pageId) {
@@ -291,7 +291,7 @@ class KbContent extends React.Component {
     if (!link) return
     e.preventDefault()
     try {
-      const pageId = new URL(link.href, window.location.href).searchParams.get('page')
+      const pageId = new URL(link.href, window.location.href).searchParams.get('wp')
       if (pageId) this._openPage(pageId, true)
     } catch (e2) {
       // ignore
