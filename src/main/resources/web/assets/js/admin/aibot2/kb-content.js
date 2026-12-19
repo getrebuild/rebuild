@@ -146,8 +146,17 @@ class KbContent extends React.Component {
     const { page, loading, error } = this.state
     if (loading) {
       return (
-        <div className="py-5">
-          <div className="spinner"></div>
+        <div className="ph-item rb">
+          <div className="ph-col-12 p-0">
+            <div className="ph-row">
+              <div className="ph-col-6 big"></div>
+              <div className="ph-col-12"></div>
+              <div className="ph-col-10"></div>
+              <div className="ph-col-12"></div>
+              <div className="ph-col-12"></div>
+              <div className="ph-col-8"></div>
+            </div>
+          </div>
         </div>
       )
     }

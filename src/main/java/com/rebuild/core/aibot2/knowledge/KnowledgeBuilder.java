@@ -132,10 +132,12 @@ public class KnowledgeBuilder {
      */
     private static void build(ID knowledgeId, String sourceType, String sourceConfig, String knowledgeName) {
         deleteImages(knowledgeId);
-        String content = extractContent(sourceType, sourceConfig, knowledgeName, getImagesDir(knowledgeId));
+        File imagesDir = getImagesDir(knowledgeId);
+        String content = extractContent(sourceType, sourceConfig, knowledgeName, imagesDir);
         if (StringUtils.isBlank(content)) {
             throw new IllegalStateException("未提取到内容");
         }
+        enrichImagesManifest(imagesDir);
         if (content.length() > WikiCompiler.MAX_SOURCE_LENGTH) {
             log.warn("Knowledge content too long ({}), truncated to {} : {}",
                     content.length(), WikiCompiler.MAX_SOURCE_LENGTH, knowledgeName);
@@ -340,12 +342,17 @@ public class KnowledgeBuilder {
         String pageText = StringUtils.defaultString(page.getTitle()) + "\n"
                 + StringUtils.defaultString(page.getSummary()) + "\n"
                 + StringUtils.defaultString(page.getContent());
-        return findImages(getImagesDir(page.getKnowledgeId()), pageText, limit);
+        return findImages(getImagesDir(page.getKnowledgeId()), pageText,
+                WikiPageResult.parsePages(page.getSourcePages()), limit);
     }
 
     static List<File> findImages(File imagesDir, String pageText, int limit) {
+        return findImages(imagesDir, pageText, null, limit);
+    }
+
+    static List<File> findImages(File imagesDir, String pageText, JSONArray sourcePages, int limit) {
         List<File> images = new ArrayList<>();
-        if (imagesDir == null || limit <= 0 || StringUtils.isBlank(pageText)) return images;
+        if (imagesDir == null || limit <= 0) return images;
 
         File manifest = new File(imagesDir, VectorData.IMAGES_MANIFEST);
         if (!manifest.isFile()) return images;
@@ -359,30 +366,36 @@ public class KnowledgeBuilder {
         }
         if (entries == null || entries.isEmpty()) return images;
 
-        Set<String> pageKeywords = keywordsOf(pageText);
-        if (pageKeywords.isEmpty()) return images;
+        Set<String> pageKeywords = StringUtils.isBlank(pageText)
+                ? Collections.<String>emptySet() : keywordsOf(pageText);
+        Set<Integer> pageNumbers = parseSourcePages(sourcePages);
 
         List<ImageMatch> matches = new ArrayList<>();
         for (Object o : entries) {
             if (!(o instanceof JSONObject)) continue;
             JSONObject item = (JSONObject) o;
             String file = item.getString("file");
-            String description = item.getString("description");
-            if (isUnsafeImageName(file) || StringUtils.isBlank(description)) continue;
+            if (isUnsafeImageName(file)) continue;
 
             File image = new File(imagesDir, file);
             if (!image.isFile()) continue;
 
+            int page = item.getIntValue("page");
+            boolean pageMatched = page > 0 && pageNumbers.contains(page);
             int score = 0;
-            for (String keyword : keywordsOf(description)) {
-                if (pageKeywords.contains(keyword)) score++;
+            if (!pageKeywords.isEmpty()) {
+                for (String keyword : keywordsOfManifest(item)) {
+                    if (pageKeywords.contains(keyword)) score++;
+                }
             }
-            if (score > 0) matches.add(new ImageMatch(image, score));
+            if (!pageMatched && score == 0) continue;
+            matches.add(new ImageMatch(image, score, pageMatched));
         }
 
         Collections.sort(matches, new Comparator<ImageMatch>() {
             @Override
             public int compare(ImageMatch o1, ImageMatch o2) {
+                if (o1.pageMatched != o2.pageMatched) return o1.pageMatched ? -1 : 1;
                 return Integer.compare(o2.score, o1.score);
             }
         });
@@ -391,6 +404,69 @@ public class KnowledgeBuilder {
             images.add(match.file);
         }
         return images;
+    }
+
+    /**
+     * 为新生成的图片清单补充描述关键词，避免检索时逐图重复分词。
+     *
+     * @param imagesDir
+     */
+    private static void enrichImagesManifest(File imagesDir) {
+        if (imagesDir == null) return;
+        File manifest = new File(imagesDir, VectorData.IMAGES_MANIFEST);
+        if (!manifest.isFile()) return;
+        try {
+            JSONArray entries = JSON.parseArray(FileUtils.readFileToString(manifest, StandardCharsets.UTF_8));
+            if (entries == null || entries.isEmpty()) return;
+
+            boolean changed = false;
+            for (Object o : entries) {
+                if (!(o instanceof JSONObject)) continue;
+                JSONObject item = (JSONObject) o;
+                if (item.containsKey("keywords")) continue;
+                String description = item.getString("description");
+                if (StringUtils.isBlank(description)) continue;
+
+                JSONArray keywords = new JSONArray();
+                keywords.addAll(TextChunkStrategy.extractKeywords(description));
+                item.put("keywords", keywords);
+                changed = true;
+            }
+            if (changed) {
+                FileUtils.writeStringToFile(manifest, entries.toJSONString(), StandardCharsets.UTF_8);
+            }
+        } catch (Exception e) {
+            log.warn("Failed to enrich images manifest : {}", manifest, e);
+        }
+    }
+
+    private static Set<String> keywordsOfManifest(JSONObject item) {
+        JSONArray keywords = item.getJSONArray("keywords");
+        if (keywords != null) {
+            Set<String> set = new HashSet<>();
+            for (Object kw : keywords) {
+                if (kw == null) continue;
+                String keyword = String.valueOf(kw).trim().toLowerCase();
+                if (keyword.length() > 0) set.add(keyword);
+            }
+            return set;
+        }
+        String description = item.getString("description");
+        return StringUtils.isBlank(description) ? Collections.<String>emptySet() : keywordsOf(description);
+    }
+
+    private static Set<Integer> parseSourcePages(JSONArray sourcePages) {
+        Set<Integer> pages = new HashSet<>();
+        if (sourcePages == null) return pages;
+        for (Object o : sourcePages) {
+            if (o == null) continue;
+            try {
+                int page = Integer.parseInt(String.valueOf(o).trim());
+                if (page > 0) pages.add(page);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return pages;
     }
 
     private static boolean isUnsafeImageName(String file) {
@@ -408,10 +484,12 @@ public class KnowledgeBuilder {
     private static class ImageMatch {
         final File file;
         final int score;
+        final boolean pageMatched;
 
-        ImageMatch(File file, int score) {
+        ImageMatch(File file, int score, boolean pageMatched) {
             this.file = file;
             this.score = score;
+            this.pageMatched = pageMatched;
         }
     }
 

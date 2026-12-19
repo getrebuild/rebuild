@@ -260,19 +260,24 @@ class DocumentContentParser {
      */
     private void filterEmbeddedImages(EmbeddedImages embeddedImages) {
         List<EmbeddedImage> kept = new ArrayList<>();
-        List<int[]> fingerprints = new ArrayList<>();
+        List<AibotFileSupport.ImageInfo> infos = new ArrayList<>();
         for (EmbeddedImage item : embeddedImages.items) {
-            if (item.file == null || !AibotFileSupport.isUsefulImage(item.file)) continue;
-            int[] fingerprint = AibotFileSupport.imageFingerprint(item.file);
+            if (item.file == null) continue;
+            AibotFileSupport.ImageInfo info = AibotFileSupport.analyzeImage(item.file);
+            if (info == null || !info.useful) continue;
+
             boolean duplicate = false;
-            for (int[] existed : fingerprints) {
-                if (AibotFileSupport.isDuplicateFingerprint(fingerprint, existed)) {
+            for (AibotFileSupport.ImageInfo existed : infos) {
+                if (AibotFileSupport.isDuplicate(info, existed)) {
                     duplicate = true;
                     break;
                 }
             }
-            if (duplicate) continue;
-            if (fingerprint != null) fingerprints.add(fingerprint);
+            if (duplicate) {
+                log.info("Skip duplicate embedded image : {} ({})", item.label, item.file.getName());
+                continue;
+            }
+            infos.add(info);
             kept.add(item);
         }
         embeddedImages.items.clear();
@@ -320,6 +325,7 @@ class DocumentContentParser {
             JSONObject entry = new JSONObject();
             entry.put("file", item.persistedName);
             entry.put("description", StringUtils.defaultString(item.description));
+            if (item.pageNumber != null && item.pageNumber > 0) entry.put("page", item.pageNumber);
             entries.add(entry);
         }
         if (!entries.isEmpty()) AibotFileSupport.writeImagesManifest(imagesDir, entries);

@@ -28,8 +28,45 @@
         </div>
         <div class="main-content container-fluid aibot-kbc pt-1">
           <div id="kbContent" th:attr="data-knowledge-id=${knowledgeId},data-knowledge-name=${knowledgeName}">
-            <div class="py-5">
-              <div class="spinner"></div>
+            <div class="row">
+              <div class="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 pr-0 kb-content-nav">
+                <div class="card shadow-none mb-0">
+                  <div class="card-header">
+                    <span>[[${bundle.L('目录')}]]</span>
+                  </div>
+                  <div class="card-body">
+                    <div class="ph-item rb">
+                      <div class="ph-col-12 p-0">
+                        <div class="ph-row">
+                          <div class="ph-col-12"></div>
+                          <div class="ph-col-12"></div>
+                          <div class="ph-col-10"></div>
+                          <div class="ph-col-12"></div>
+                          <div class="ph-col-8"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12 col-lg-9 col-xl-10">
+                <div class="card shadow-none mb-0">
+                  <div class="card-body">
+                    <div class="ph-item rb">
+                      <div class="ph-col-12 p-0">
+                        <div class="ph-row">
+                          <div class="ph-col-6 big"></div>
+                          <div class="ph-col-12"></div>
+                          <div class="ph-col-10"></div>
+                          <div class="ph-col-12"></div>
+                          <div class="ph-col-12"></div>
+                          <div class="ph-col-8"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
