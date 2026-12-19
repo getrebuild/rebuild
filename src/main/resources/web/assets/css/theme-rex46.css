@@ -901,6 +901,19 @@ html:not(.theme-dark2) body .select2-container--default .select2-selection--mult
   color: var(--rex-primary-deep);
 }
 
+/* 多选标签移除按钮与 UserSelector 保持一致 */
+html:not(.theme-dark2) body .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+  color: #93a9c9;
+  font-size: 15px;
+  line-height: 1;
+  margin-right: 3px;
+  font-weight: normal;
+}
+
+html:not(.theme-dark2) body .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+  color: var(--rex-primary);
+}
+
 /* UserSelector 下拉：列表白底随菜单圆角裁切，避免盖住底部圆角 */
 html:not(.theme-dark2) body .user-selector .dropdown-menu {
   overflow: hidden;
@@ -910,19 +923,6 @@ html:not(.theme-dark2) body .user-selector .dropdown-menu {
 html:not(.theme-dark2) body .user-selector .select2-selection__choice:not(.abtn) {
   height: 26px;
   padding: 4px 6px;
-}
-
-/* UserSelector 已选标签的移除按钮 */
-html:not(.theme-dark2) body .user-selector .select2-selection__choice__remove {
-  color: #93a9c9;
-  font-size: 15px;
-  line-height: 1;
-  margin-right: 3px;
-  font-weight: normal;
-}
-
-html:not(.theme-dark2) body .user-selector .select2-selection__choice__remove:hover {
-  color: var(--rex-primary);
 }
 
 /* UserSelector 选择按钮的悬停与按下反馈 */
@@ -942,18 +942,6 @@ html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:focus
 html:not(.theme-dark2) body .ai-process .select2-selection__choice {
   height: 26px;
   padding: 4px 6px;
-}
-
-html:not(.theme-dark2) body .ai-process .select2-selection__choice__remove {
-  color: #93a9c9;
-  font-size: 15px;
-  line-height: 1;
-  margin-right: 3px;
-  font-weight: normal;
-}
-
-html:not(.theme-dark2) body .ai-process .select2-selection__choice__remove:hover {
-  color: var(--rex-primary);
 }
 
 html:not(.theme-dark2) body .select2-dropdown {
