@@ -55,7 +55,7 @@
         },
         "priority": {
           "type": "integer",
-          "description": "执行优先级（可选，默认 100），值越大越先执行"
+          "description": "执行优先级（可选，默认 1），值越大越先执行"
         }
       },
       "required": ["entity", "name", "when", "actionType", "actionContent"],
