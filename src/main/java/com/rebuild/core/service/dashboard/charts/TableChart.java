@@ -124,6 +124,12 @@ public class TableChart extends ChartData {
                         BigDecimal b = BigDecimal.valueOf(ObjectUtils.toDouble(row[i]));
                         if (sums == null || sums.compareTo(b) > 0) sums = b;
                     }
+                } else if (FC == FormatCalc.COUNT2) {
+                    // 去重计数不可按分组相加，需按全量数据重新去重
+                    String sql = String.format("select %s from %s where %s",
+                            N.getSqlName(), getSourceEntity().getName(), getFilterSql(N));
+                    Object[] res = createQuery(sql).unique();
+                    sums = BigDecimal.valueOf(ObjectUtils.toLong(res[0]));
                 } else {
                     sums = new BigDecimal(0);
                     // 求和
