@@ -62,7 +62,13 @@ public class CustomToolInstance implements Tool {
         JSONObject function = json.getJSONObject("function");
         if (function == null) throw new ToolException("Tool definition function cannot be null");
         function.put("name", toolName);
+        if (isConfirmable()) ConfirmableTool.decorate(json, (ConfirmableTool) customTool);
         return json;
+    }
+
+    boolean isConfirmable() {
+        return customTool instanceof ConfirmableTool
+                && ((ConfirmableTool) customTool).confirmable(config);
     }
 
     public ID getConfigId() {

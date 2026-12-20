@@ -226,6 +226,12 @@ public class ToolDefs {
         return tool instanceof CustomToolInstance ? ((CustomToolInstance) tool).getCustomTool() : tool;
     }
 
+    private static boolean isConfirmable(Tool tool) {
+        return tool instanceof CustomToolInstance
+                ? ((CustomToolInstance) tool).isConfirmable()
+                : tool instanceof ConfirmableTool;
+    }
+
     /**
      * 当前身份是否管理员（匿名场景恒为非管理员）
      */
@@ -335,7 +341,7 @@ public class ToolDefs {
             d.put("name", funcJson.getString("name"));
             d.put("description", funcJson.getString("description"));
             d.put("userDescription", toolJson.getString("userDescription"));
-            d.put("needConfirm", target instanceof ConfirmableTool);
+            d.put("needConfirm", isConfirmable(tool));
             d.put("commercial", target instanceof RbvTool);
             d.put("adminOnly", target instanceof AdminGuard);
             d.put("noAnonymous", target instanceof NoAnonymous || target instanceof AdminGuard);
@@ -580,14 +586,15 @@ public class ToolDefs {
             try {
                 // 仅聊天工具执行强制确认令牌；MCP 与内部嵌套调用（无 chatLogger）保持直接执行
                 boolean enforceConfirm = chatLogger != null;
-                String execArgs = tool instanceof ConfirmableTool
+                boolean confirmable = isConfirmable(tool);
+                String execArgs = confirmable
                         ? ConfirmableTool.prepareArgs(toolName, user, arguments, enforceConfirm)
                         : arguments;
 
                 Object res = tool.tool(execArgs);
                 String toolRes = res instanceof String ? (String) res : JSON.toJSONString(res);
 
-                if (tool instanceof ConfirmableTool) {
+                if (confirmable) {
                     toolRes = ConfirmableTool.handleResult(toolName, user, arguments, execArgs, toolRes);
                 }
 
