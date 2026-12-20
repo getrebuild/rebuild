@@ -40,6 +40,7 @@ public class AibotConfigManager implements ConfigManager {
     public static final String TYPE_MINAPP = "MINAPP";
     public static final String TYPE_AIBOT_SCHEDULE = "AIBOT_SCHEDULE";
     public static final String TYPE_AIBOT_USERMEMORY = "AIBOT_USERMEMORY";
+    public static final String TYPE_CUSTOM_TOOL = "CUSTOM_TOOL";
 
     public static final AibotConfigManager instance = new AibotConfigManager();
 
@@ -80,6 +81,15 @@ public class AibotConfigManager implements ConfigManager {
      */
     public ConfigBean[] getMinAppConfigs() {
         return getConfig(TYPE_MINAPP);
+    }
+
+    /**
+     * 获取自定义工具配置列表
+     *
+     * @return
+     */
+    public ConfigBean[] getCustomToolConfigs() {
+        return getConfig(TYPE_CUSTOM_TOOL);
     }
 
     /**

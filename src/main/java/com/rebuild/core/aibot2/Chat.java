@@ -441,24 +441,8 @@ public class Chat implements Serializable {
      */
     public Message completionAfter(String aiMessage, String reasoning, ChatRequest chatRequest,
                                    JSONArray toolHistory, JSONArray images) {
-        return completionAfter(aiMessage, reasoning, chatRequest, toolHistory, images, null);
-    }
-
-    /**
-     * 完成后存储消息内容（含本轮工具调用、结果、图片与知识库来源）
-     *
-     * @param aiMessage
-     * @param reasoning
-     * @param chatRequest
-     * @param toolHistory 可为 null
-     * @param images 可为 null
-     * @param sources 可为 null
-     * @return
-     */
-    public Message completionAfter(String aiMessage, String reasoning, ChatRequest chatRequest,
-                                   JSONArray toolHistory, JSONArray images, JSONArray sources) {
         Message message = new Message(ROLE_AI, aiMessage, StringUtils.trimToNull(reasoning), null,
-                chatRequest, toolHistory, images, sources);
+                chatRequest, toolHistory, images);
         messages.add(message);
 
         if (StringUtils.isNotBlank(reasoning)) chatLogger().log("REASONING", reasoning);
@@ -569,9 +553,8 @@ public class Chat implements Serializable {
                 String error = msgJson.getString("error");
                 JSONArray toolHistory = msgJson.getJSONArray("toolHistory");
                 JSONArray images = msgJson.getJSONArray("images");
-                JSONArray sources = msgJson.getJSONArray("sources");
                 messages.add(new Message(role, content, reasoning, error, getChatid(), msgJson,
-                        toolHistory, images, sources));
+                        toolHistory, images));
             }
         }
     }

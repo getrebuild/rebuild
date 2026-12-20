@@ -14,7 +14,12 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
+import com.rebuild.core.aibot2.tool.CustomTool;
+import com.rebuild.core.aibot2.tool.CustomToolInstance;
+import com.rebuild.core.aibot2.tool.CustomToolRegistry;
+import com.rebuild.core.aibot2.tool.ToolDefs;
 import com.rebuild.core.configuration.BaseConfigurationService;
+import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserHelper;
@@ -22,10 +27,13 @@ import com.rebuild.core.service.DataSpecificationException;
 import com.rebuild.core.service.query.QueryHelper;
 import com.rebuild.core.support.AibotSecretCipher;
 import com.rebuild.core.support.i18n.Language;
+import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
+
+import java.util.regex.Pattern;
 
 /**
  * @author devezhao
@@ -34,6 +42,8 @@ import org.springframework.stereotype.Service;
 @Service
 @Slf4j
 public class AibotConfigService extends BaseConfigurationService {
+
+    private static final Pattern CUSTOM_TOOL_SUFFIX_PATTERN = Pattern.compile("^[A-Za-z][A-Za-z0-9_]{0,39}$");
 
     protected AibotConfigService(PersistManagerFactory aPMFactory) {
         super(aPMFactory);
@@ -54,16 +64,24 @@ public class AibotConfigService extends BaseConfigurationService {
                 && (AibotConfigManager.TYPE_AGENT.equals(type) || AibotConfigManager.TYPE_MINAPP.equals(type))) {
             record.setString("shareTo", ShareToManager.SHARE_ALL);
         }
+        checkCustomTool(record, type);
         encryptStoredSecret(record);
         return super.create(record);
     }
 
     @Override
     public Record update(Record record) {
-        checkTypeGuard(record.getString("type"));
+        Object typeValue = record.getString("type");
+        if (typeValue == null && record.getPrimary() != null) {
+            typeValue = QueryHelper.queryFieldValue(record.getPrimary(), "type");
+        }
+        String type = typeValue == null ? null : typeValue.toString();
+
+        checkTypeGuard(type);
         checkPublishBindUser(record);
         record = keepStoredSecret(record);
         checkApiConnectivity(record);
+        checkCustomTool(record, type);
         encryptStoredSecret(record);
         return super.update(record);
     }
@@ -89,7 +107,8 @@ public class AibotConfigService extends BaseConfigurationService {
 
         Object type = record.getString("type");
         if (type == null) type = QueryHelper.queryFieldValue(record.getPrimary(), "type");
-        if (!AibotConfigManager.TYPE_MODEL.equals(String.valueOf(type))) return record;
+        if (!AibotConfigManager.TYPE_MODEL.equals(String.valueOf(type))
+                && !AibotConfigManager.TYPE_CUSTOM_TOOL.equals(String.valueOf(type))) return record;
 
         Object stored = QueryHelper.queryFieldValue(record.getPrimary(), "config");
         JSONObject storedConf = stored == null ? null : (JSONObject) JSONUtils.parseSafe(stored.toString());
@@ -128,6 +147,8 @@ public class AibotConfigService extends BaseConfigurationService {
             Object t = QueryHelper.queryFieldValue(record.getPrimary(), "type");
             type = t == null ? null : t.toString();
         }
+        // 自定义工具的密钥是数据库密码，不做 API 连通性测试
+        if (AibotConfigManager.TYPE_CUSTOM_TOOL.equals(type)) return;
         // 引用模型配置的 AGENT 或未自带 API 配置的 AGENT，不测试智能体自身连通性
         if (AibotConfigManager.TYPE_AGENT.equals(type)
                 && (StringUtils.isNotBlank(conf.getString("modelConfigId")) || !hasLegacyApiConfig(conf))) {
@@ -179,8 +200,88 @@ public class AibotConfigService extends BaseConfigurationService {
                 || AibotConfigManager.TYPE_KNOWLEDGE.equals(type)
                 || AibotConfigManager.TYPE_AGENT.equals(type)
                 || AibotConfigManager.TYPE_MINAPP.equals(type)
-                || AibotConfigManager.TYPE_MODEL.equals(type)) {
+                || AibotConfigManager.TYPE_MODEL.equals(type)
+                || AibotConfigManager.TYPE_CUSTOM_TOOL.equals(type)) {
             throw new DataSpecificationException(Language.L("权限不足，访问被阻止"));
+        }
+    }
+
+    private void checkCustomTool(Record record, String type) {
+        if (!AibotConfigManager.TYPE_CUSTOM_TOOL.equals(type)) return;
+
+        String config = record.getString("config");
+        if (StringUtils.isBlank(config)) {
+            if (record.getPrimary() == null) throw new DataSpecificationException(Language.L("配置内容不能为空"));
+            return;
+        }
+
+        JSONObject conf = (JSONObject) JSONUtils.parseSafe(config);
+        if (conf == null) throw new DataSpecificationException(Language.L("%s格式不正确", Language.L("配置")));
+
+        String toolType = StringUtils.trimToNull(conf.getString("toolType"));
+        CustomTool customTool = CustomToolRegistry.get(toolType);
+        if (customTool == null) throw new DataSpecificationException(Language.L("未知的工具类型"));
+        conf.put("toolType", toolType);
+
+        String suffix = StringUtils.trimToNull(conf.getString("suffix"));
+        if (record.getPrimary() != null) {
+            Object stored = QueryHelper.queryFieldValue(record.getPrimary(), "config");
+            JSONObject storedConf = stored == null ? null : (JSONObject) JSONUtils.parseSafe(stored.toString());
+            String storedSuffix = storedConf == null ? null : StringUtils.trimToNull(storedConf.getString("suffix"));
+            suffix = suffix == null ? storedSuffix : normalizeCustomToolSuffix(suffix);
+            if (storedSuffix != null && !storedSuffix.equals(suffix)) {
+                throw new DataSpecificationException(Language.L("名称不可修改"));
+            }
+        } else {
+            suffix = suffix == null ? generateCustomToolSuffix() : normalizeCustomToolSuffix(suffix);
+        }
+        if (suffix == null) suffix = generateCustomToolSuffix();
+        conf.put("suffix", suffix);
+
+        String toolName = CustomToolInstance.toolName(toolType, suffix);
+        if (toolName.length() > 64) {
+            throw new DataSpecificationException(Language.L("工具名称过长"));
+        }
+
+        String error = customTool.validate(conf);
+        if (error != null) throw new DataSpecificationException(error);
+
+        checkCustomToolNameUnique(record.getPrimary(), toolName);
+
+        record.setString("name", suffix);
+        record.setString("config", conf.toJSONString());
+    }
+
+    // 中文/特殊字符名称自动转拼音生成合法工具名后缀
+    private static String normalizeCustomToolSuffix(String raw) {
+        if (CUSTOM_TOOL_SUFFIX_PATTERN.matcher(raw).matches()) return raw;
+
+        String suffix = CommonsUtils.convertToPinyinString(raw, false).replaceAll("[^A-Za-z0-9_]", "");
+        if (suffix.isEmpty()) {
+            suffix = generateCustomToolSuffix();
+        } else if (!Character.isLetter(suffix.charAt(0))) {
+            suffix = "t" + suffix;
+        }
+        return suffix.length() > 40 ? suffix.substring(0, 40) : suffix;
+    }
+
+    private static String generateCustomToolSuffix() {
+        return "t" + CommonsUtils.randomHex(true).substring(0, 8);
+    }
+
+    private void checkCustomToolNameUnique(ID selfId, String toolName) {
+        if (ToolDefs.isBuiltinToolName(toolName)) {
+            throw new DataSpecificationException(Language.L("工具名称已存在"));
+        }
+        for (ConfigBean cb : AibotConfigManager.instance.getCustomToolConfigs()) {
+            if (selfId != null && selfId.equals(cb.getID("id"))) continue;
+            Object config = cb.getObject("config");
+            if (!(config instanceof JSONObject)) continue;
+            JSONObject conf = (JSONObject) config;
+            String name = CustomToolInstance.toolName(conf.getString("toolType"), conf.getString("suffix"));
+            if (toolName.equals(name)) {
+                throw new DataSpecificationException(Language.L("工具名称已存在"));
+            }
         }
     }
 

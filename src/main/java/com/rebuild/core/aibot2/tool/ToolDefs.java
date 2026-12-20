@@ -18,6 +18,8 @@ import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.ChatLogger;
+import com.rebuild.core.aibot2.service.AibotConfigManager;
+import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.privileges.AdminGuard;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.approval.ApprovalException;
@@ -153,7 +155,7 @@ public class ToolDefs {
 
         // 禁用工具仍发送给模型，调用时由 execute 拦截并返回禁用说明，
         // 使模型能向用户解释功能未开放（与 RbvTool 商业版提示同模式）
-        List<ChatCompletionTool> tools = TOOL_MAP.entrySet().stream()
+        List<ChatCompletionTool> tools = allTools().entrySet().stream()
                 .filter(e -> !isOnDemand(e.getValue())
                         || (loadedTools != null && loadedTools.contains(e.getKey()) && loadable.contains(e.getKey())))
                 .filter(e -> isAccessible(e.getValue(), anonymous, isAdmin))
@@ -170,15 +172,64 @@ public class ToolDefs {
     }
 
     /**
+     * 合并内置工具与自定义工具（按配置动态实例化，配置变更清缓存后自动生效）
+     *
+     * @return
+     */
+    static Map<String, Tool> allTools() {
+        Map<String, Tool> all = new LinkedHashMap<>(TOOL_MAP);
+        for (ConfigBean cb : AibotConfigManager.instance.getCustomToolConfigs()) {
+            Object config = cb.getObject("config");
+            if (!(config instanceof JSONObject)) continue;
+
+            JSONObject conf = (JSONObject) config;
+            String toolType = StringUtils.trimToNull(conf.getString("toolType"));
+            String suffix = StringUtils.trimToNull(conf.getString("suffix"));
+            CustomTool customTool = CustomToolRegistry.get(toolType);
+            if (customTool == null || StringUtils.isBlank(suffix)) {
+                log.warn("Invalid custom tool config : {}", cb.getID("id"));
+                continue;
+            }
+
+            String toolName = CustomToolInstance.toolName(customTool.type(), suffix);
+            if (all.containsKey(toolName)) {
+                log.warn("Duplicate custom tool name : {}", toolName);
+                continue;
+            }
+            boolean disabled = Boolean.TRUE.equals(cb.getBoolean("isDisabled"));
+            all.put(toolName, new CustomToolInstance(cb.getID("id"), toolName, suffix, customTool, conf, disabled));
+        }
+        return all;
+    }
+
+    /**
+     * @param toolName
+     * @return 是否为内置工具
+     */
+    public static boolean isBuiltinToolName(String toolName) {
+        return TOOL_MAP.containsKey(toolName);
+    }
+
+    /**
      * @param toolName
      * @return 是否为按需加载工具
      */
     public static boolean isOnDemandTool(String toolName) {
-        return isOnDemand(TOOL_MAP.get(toolName));
+        return isOnDemand(allTools().get(toolName));
     }
 
     private static boolean isOnDemand(Tool tool) {
-        return !DISABLE_ON_DEMAND && tool instanceof OnDemand;
+        return !DISABLE_ON_DEMAND && unwrap(tool) instanceof OnDemand;
+    }
+
+    private static Object unwrap(Tool tool) {
+        return tool instanceof CustomToolInstance ? ((CustomToolInstance) tool).getCustomTool() : tool;
+    }
+
+    private static boolean isConfirmable(Tool tool) {
+        return tool instanceof CustomToolInstance
+                ? ((CustomToolInstance) tool).isConfirmable()
+                : tool instanceof ConfirmableTool;
     }
 
     /**
@@ -194,10 +245,11 @@ public class ToolDefs {
      * 判断工具是否允许当前身份访问（管理员守卫、不可匿名守卫）
      */
     static boolean isAccessible(Tool tool, boolean anonymous, boolean isAdmin) {
-        if (!isAdmin && tool instanceof AdminGuard) {
+        Object target = unwrap(tool);
+        if (!isAdmin && target instanceof AdminGuard) {
             return false;
         }
-        if (anonymous && tool instanceof NoAnonymous) {
+        if (anonymous && target instanceof NoAnonymous) {
             return false;
         }
         return true;
@@ -217,9 +269,9 @@ public class ToolDefs {
         Set<String> agentTools = agent != null ? agent.getTools() : null;
 
         Set<String> names = new LinkedHashSet<>();
-        for (Map.Entry<String, Tool> e : TOOL_MAP.entrySet()) {
+        for (Map.Entry<String, Tool> e : allTools().entrySet()) {
             Tool tool = e.getValue();
-            if (!(tool instanceof OnDemand)) continue;
+            if (!(unwrap(tool) instanceof OnDemand)) continue;
             if (!isAccessible(tool, anonymous, isAdmin)) continue;
             if (agentTools == null || agentTools.contains(e.getKey())) names.add(e.getKey());
         }
@@ -270,26 +322,43 @@ public class ToolDefs {
      * @return
      */
     public static List<JSONObject> listTools(boolean includeDisabled, boolean includeSchema) {
-        Set<String> disabled = getDisabledTools();
+        Set<String> disabledNames = getDisabledTools();
+        Map<String, Tool> all = allTools();
         List<JSONObject> tools = new ArrayList<>();
-        for (String toolName : TOOL_MAP.keySet()) {
-            if (disabled.contains(toolName) && !includeDisabled) continue;
+        for (Map.Entry<String, Tool> e : all.entrySet()) {
+            String toolName = e.getKey();
+            Tool tool = e.getValue();
+            boolean custom = tool instanceof CustomToolInstance;
+            boolean disabled = disabledNames.contains(toolName) || (custom && ((CustomToolInstance) tool).isDisabled());
+            if (disabled && !includeDisabled) continue;
 
-            JSONObject toolJson = getToolJson(toolName);
+            JSONObject toolJson = getToolJson(toolName, all);
             if (toolJson == null) continue;
             JSONObject funcJson = toolJson.getJSONObject("function");
 
+            Object target = unwrap(tool);
             JSONObject d = new JSONObject(true);
             d.put("name", funcJson.getString("name"));
             d.put("description", funcJson.getString("description"));
             d.put("userDescription", toolJson.getString("userDescription"));
-            Tool tool = TOOL_MAP.get(toolName);
-            d.put("needConfirm", tool instanceof ConfirmableTool);
-            d.put("commercial", tool instanceof RbvTool);
-            d.put("adminOnly", tool instanceof AdminGuard);
-            d.put("noAnonymous", tool instanceof NoAnonymous || tool instanceof AdminGuard);
+            d.put("needConfirm", isConfirmable(tool));
+            d.put("commercial", target instanceof RbvTool);
+            d.put("adminOnly", target instanceof AdminGuard);
+            d.put("noAnonymous", target instanceof NoAnonymous || target instanceof AdminGuard);
 
-            if (includeDisabled) d.put("disabled", disabled.contains(toolName));
+            if (custom) {
+                CustomToolInstance ci = (CustomToolInstance) tool;
+                d.put("custom", true);
+                d.put("configId", ci.getConfigId().toString());
+                d.put("toolType", ci.getToolType());
+                d.put("toolTypeTitle", ci.getCustomTool().title());
+                d.put("suffix", ci.getSuffix());
+                JSONObject safeConfig = JSON.parseObject(ci.getConfig().toJSONString());
+                safeConfig.remove(CustomTool.SECRET_KEY);
+                d.put("config", safeConfig);
+            }
+
+            if (includeDisabled) d.put("disabled", disabled);
             if (includeSchema) d.put("inputSchema", funcJson.getJSONObject("parameters"));
             tools.add(d);
         }
@@ -303,6 +372,15 @@ public class ToolDefs {
      * @return
      */
     static JSONObject getToolJson(String toolName) {
+        return getToolJson(toolName, allTools());
+    }
+
+    private static JSONObject getToolJson(String toolName, Map<String, Tool> tools) {
+        Tool tool = tools.get(toolName);
+        if (tool instanceof CustomToolInstance) {
+            return ((CustomToolInstance) tool).getToolJson();
+        }
+
         JSONObject c = TOOL_JSON_CACHE.get(toolName);
         if (Application.devMode()) c = null;
         if (c != null) return JSON.parseObject(c.toJSONString());
@@ -311,7 +389,7 @@ public class ToolDefs {
         c = d == null ? null : JSONObject.parseObject(d);
         if (c == null) throw new ToolException("Tool not found: " + toolName);
 
-        ConfirmableTool.decorate(c, TOOL_MAP.get(toolName));
+        ConfirmableTool.decorate(c, tool);
 
         TOOL_JSON_CACHE.put(toolName, c);
         return JSON.parseObject(c.toJSONString());
@@ -327,7 +405,7 @@ public class ToolDefs {
      * @return
      */
     public static String userHint(String toolName) {
-        Tool tool = TOOL_MAP.get(toolName);
+        Tool tool = allTools().get(toolName);
         if (tool == null && !TOOL_LOAD_TOOLS.equals(toolName)) return TOOL_HINT_DEFAULT;
 
         String desc = firstUserDescription(getToolJson(toolName));
@@ -381,20 +459,25 @@ public class ToolDefs {
      * @return
      */
     public static boolean isToolDisabled(String toolName) {
-        return getDisabledTools().contains(toolName);
+        return isToolDisabled(allTools().get(toolName), toolName, null);
     }
 
     /**
      * 工具是否对指定 agent 不可用。agent 配置了工具白名单时以白名单为准，
-     * 即 AibotToolsDisabled 仅约束未配置白名单的默认 agent
+     * 即 AibotToolsDisabled 仅约束未配置白名单的默认 agent；自定义工具自身停用始终生效
      *
      * @param toolName
      * @param agentTools null 表示默认 agent（未配置白名单）
      * @return
      */
     public static boolean isToolDisabled(String toolName, Set<String> agentTools) {
-        if (agentTools != null) return !agentTools.contains(toolName);
-        return isToolDisabled(toolName);
+        return isToolDisabled(allTools().get(toolName), toolName, agentTools);
+    }
+
+    private static boolean isToolDisabled(Tool tool, String toolName, Set<String> agentTools) {
+        boolean customDisabled = tool instanceof CustomToolInstance && ((CustomToolInstance) tool).isDisabled();
+        if (agentTools != null) return !agentTools.contains(toolName) || customDisabled;
+        return getDisabledTools().contains(toolName) || customDisabled;
     }
 
     /**
@@ -415,12 +498,12 @@ public class ToolDefs {
                 && AibotContextHolder.getDelegateDepth() == 0;
 
         Set<String> names = new LinkedHashSet<>();
-        for (Map.Entry<String, Tool> e : TOOL_MAP.entrySet()) {
+        for (Map.Entry<String, Tool> e : allTools().entrySet()) {
             Tool tool = e.getValue();
             if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) {
                 if (!canDelegate) continue;
             } else {
-                if (isToolDisabled(e.getKey(), agentTools)) continue;
+                if (isToolDisabled(tool, e.getKey(), agentTools)) continue;
             }
             if (!isAccessible(tool, anonymous, isAdmin)) continue;
             names.add(e.getKey());
@@ -462,7 +545,7 @@ public class ToolDefs {
         ID restoreAiSource = AibotContextHolder.setSource(chatLogger != null ? chatLogger.getChatid() : null);
 
         try {
-            Tool tool = TOOL_LOAD_TOOLS.equals(toolName) ? LOAD_TOOLS_TOOL : TOOL_MAP.get(toolName);
+            Tool tool = TOOL_LOAD_TOOLS.equals(toolName) ? LOAD_TOOLS_TOOL : allTools().get(toolName);
             if (tool == null) {
                 log.warn("Tool not found : {}", toolName);
                 throw new KnownToolException("Tool not found: " + toolName);
@@ -479,14 +562,15 @@ public class ToolDefs {
                     throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
                             + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
                 }
-            } else if (!TOOL_LOAD_TOOLS.equals(toolName) && isToolDisabled(toolName, currentAgentTools())) {
+            } else if (!TOOL_LOAD_TOOLS.equals(toolName)
+                    && isToolDisabled(tool, toolName, currentAgentTools())) {
                 log.warn("Tool disabled : {}", toolName);
                 throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
                         + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
             }
 
             if (!isAccessible(tool, AibotContextHolder.isAnonymous(), isCurrentAdmin())) {
-                if (tool instanceof AdminGuard) {
+                if (unwrap(tool) instanceof AdminGuard) {
                     log.warn("Tool requires admin : {} by {}", toolName, user);
                     throw new KnownToolException("此操作仅限管理员使用");
                 }
@@ -502,14 +586,15 @@ public class ToolDefs {
             try {
                 // 仅聊天工具执行强制确认令牌；MCP 与内部嵌套调用（无 chatLogger）保持直接执行
                 boolean enforceConfirm = chatLogger != null;
-                String execArgs = tool instanceof ConfirmableTool
+                boolean confirmable = isConfirmable(tool);
+                String execArgs = confirmable
                         ? ConfirmableTool.prepareArgs(toolName, user, arguments, enforceConfirm)
                         : arguments;
 
                 Object res = tool.tool(execArgs);
                 String toolRes = res instanceof String ? (String) res : JSON.toJSONString(res);
 
-                if (tool instanceof ConfirmableTool) {
+                if (confirmable) {
                     toolRes = ConfirmableTool.handleResult(toolName, user, arguments, execArgs, toolRes);
                 }
 

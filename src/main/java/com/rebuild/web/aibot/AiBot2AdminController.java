@@ -28,6 +28,7 @@ import com.rebuild.core.aibot2.SkillDefs;
 import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
 import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.aibot2.service.AibotConfigService;
+import com.rebuild.core.aibot2.tool.CustomToolRegistry;
 import com.rebuild.core.aibot2.tool.ToolDefs;
 import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.EntityHelper;
@@ -314,6 +315,11 @@ public class AiBot2AdminController extends BaseController {
     @GetMapping("aibot/tool-list")
     public RespBody toolList() {
         return RespBody.ok(ToolDefs.listTools(true, false));
+    }
+
+    @GetMapping("aibot/custom-tool-types")
+    public RespBody customToolTypes() {
+        return RespBody.ok(CustomToolRegistry.types());
     }
 
     @GetMapping("aibot/skill-list")

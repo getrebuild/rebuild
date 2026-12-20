@@ -30,13 +30,29 @@ public interface ConfirmableTool {
     String DRAFT_KEY_PREFIX = "AIBOT-CONFIRM-DRAFT:";
 
     /**
+     * 当前实例配置下是否启用确认机制。返回 false 时按普通工具处理（不注入确认参数、不显示需批准、不走草稿流程）；
+     * 返回 true 时仍可在 tool() 内按调用参数决定是否返回 needConfirm（如 ApproveRecord 的 state）。
+     * 自定义工具可按配置动态覆写。
+     *
+     * @param config 工具配置，非自定义工具忽略
+     * @return
+     */
+    default boolean confirmable(JSONObject config) {
+        return true;
+    }
+
+    /**
      * 注入 confirmed 与 draftId 参数声明，模型与 MCP 两端 schema 共用此出口。非 ConfirmableTool 不处理。
      *
      * @param json
      * @param tool
      */
     static void decorate(JSONObject json, Tool tool) {
-        if (json == null || !(tool instanceof ConfirmableTool)) return;
+        if (tool instanceof ConfirmableTool) decorate(json, (ConfirmableTool) tool);
+    }
+
+    static void decorate(JSONObject json, ConfirmableTool tool) {
+        if (json == null || tool == null) return;
 
         JSONObject funcJson = json.getJSONObject("function");
         JSONObject paramsJson = funcJson == null ? null : funcJson.getJSONObject("parameters");

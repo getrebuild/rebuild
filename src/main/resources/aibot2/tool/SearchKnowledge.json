@@ -4,7 +4,7 @@
   "aiShortDescription": "搜索企业知识库（内部制度、资料、文档），返回相关 Wiki 页面；按关键词匹配，未说明主题时应先询问用户想查什么",
   "function": {
     "name": "SearchKnowledge",
-    "description": "搜索企业知识 Wiki 页面（由内部文档资料编译而成），返回与查询最相关的页面。当用户想查企业内部的制度、资料、文档内容（如「查一下公司的报价规则」）时使用。与 SearchHelp 不同，本工具搜索企业内部知识库，SearchHelp 搜索 REBUILD 官方帮助文档。若用户要求查知识库但未说明具体主题，应先反问用户想查什么内容，不要自行猜测查询词。结果中的 pageId 可用于 ReadWikiPage 读取页面全文",
+    "description": "搜索企业知识 Wiki 页面（由内部文档资料编译而成），返回与查询最相关的页面。当用户想查企业内部的制度、资料、文档内容（如「查一下公司的报价规则」）时使用。与 SearchHelp 不同，本工具搜索企业内部知识库，SearchHelp 搜索 REBUILD 官方帮助文档。若用户要求查知识库但未说明具体主题，应先反问用户想查什么内容，不要自行猜测查询词。结果中的 pageId 可用于 ReadWikiPage 读取页面全文。回答使用了本工具或 ReadWikiPage 返回的内容时，须在回答末尾另起一行标注来源，不放进代码块，格式为：来自知识库《knowledgeName》《sourceFile》第 2、5 页；结果无 sourceFile 时写《title》（页面标题），页码取 sourcePages（升序，顿号分隔）；多个来源逐条列出，仅标注实际引用了其内容的来源，不要编造来源",
     "parameters": {
       "type": "object",
       "properties": {
