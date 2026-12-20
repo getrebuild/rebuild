@@ -9,11 +9,11 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 // 按作用分组展示
 window.TOOL_GROUPS = [
+  { key: 'custom', title: '自定义工具' },
   { key: 'action', title: '业务操作' },
   { key: 'knowledge', title: '知识与帮助' },
   { key: 'build', title: '系统搭建' },
   { key: 'external', title: '系统工具' },
-  { key: 'custom', title: '自定义工具' },
 ]
 
 // 不展示的工具（协作工具由智能体的协作配置决定）

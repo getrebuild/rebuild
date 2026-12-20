@@ -975,17 +975,7 @@ class ChatMessage extends React.Component {
           return
         }
 
-        if (data.type === '_sources') {
-          try {
-            this.setState({ sources: JSON.parse(data.content) })
-          } catch (e) {
-            console.error('Invalid chat sources', e)
-          }
-          return
-        }
-
         if (data.images) this.setState({ images: data.images })
-        if (data.sources) this.setState({ sources: data.sources })
 
         // 工具执行中的进度提示，收到正文或思考内容后清除
         if (data.type === '_tool') {
@@ -1054,7 +1044,6 @@ class ChatMessage extends React.Component {
         reasoning: this.props.reasoning,
         error: this.props.error,
         images: this.props.images !== undefined ? this.props.images : this.state.images,
-        sources: this.props.sources !== undefined ? this.props.sources : this.state.sources,
         waitResp: 0,
         reasoningOpen: false,
         toolHint: null,
@@ -1104,55 +1093,6 @@ class ChatMessage extends React.Component {
             </a>
           )
         })}
-      </div>
-    )
-  }
-
-  renderSources() {
-    const sources = this.state.sources || []
-    if (sources.length === 0) return null
-
-    const lines = []
-    const documents = {}
-    const titles = {}
-    sources.forEach((source) => {
-      if (!source || !source.knowledgeName) return
-      if (source.document) {
-        const key = `${source.knowledgeName}\n${source.document}`
-        let item = documents[key]
-        if (!item) {
-          item = { knowledgeName: source.knowledgeName, document: source.document, pages: [] }
-          documents[key] = item
-          lines.push(item)
-        }
-        const pages = Array.isArray(source.pages) ? source.pages : []
-        pages.forEach((page) => {
-          const no = parseInt(page, 10)
-          if (!isNaN(no) && item.pages.indexOf(no) === -1) item.pages.push(no)
-        })
-      } else {
-        if (!titles[source.knowledgeName]) titles[source.knowledgeName] = []
-        if (source.title && titles[source.knowledgeName].indexOf(source.title) === -1) {
-          titles[source.knowledgeName].push(source.title)
-        }
-      }
-    })
-    Object.keys(titles).forEach((knowledgeName) => {
-      if (titles[knowledgeName].length > 0) lines.push({ knowledgeName, titles: titles[knowledgeName] })
-    })
-    if (lines.length === 0) return null
-
-    return (
-      <div className="msg-sources text-muted">
-        {lines.map((item, idx) => (
-          <div className="msg-source" key={idx}>
-            {$L('来自知识库')}《{item.knowledgeName}》
-            {item.document && `《${item.document}》`}
-            {item.document && item.pages.length > 0
-              ? `${$L('第')}${item.pages.sort((a, b) => a - b).join('、')}${$L('页')}`
-              : item.titles && item.titles.join('、')}
-          </div>
-        ))}
       </div>
     )
   }
@@ -1280,11 +1220,6 @@ class ChatMessage extends React.Component {
               </div>
             </div>
           )}
-          {this.state.waitResp === 1 && !this.props.pending && !this.state.stallHint && (
-            <div className="wait-resp">
-              <i className="mdi-spin mdi mdi-loading fs-20" />
-            </div>
-          )}
           {this.state.reasoning && (
             <div className="reasoning">
               <div className="reasoning-toggle hover-opacity" onClick={() => this.setState({ reasoningOpen: !this.state.reasoningOpen })}>
@@ -1297,6 +1232,11 @@ class ChatMessage extends React.Component {
                   <RichContent content={this.state.reasoning} ready={ready} md={ready ? undefined : false} noRich />
                 </div>
               )}
+            </div>
+          )}
+          {this.state.waitResp === 1 && !this.props.pending && !this.state.stallHint && (
+            <div className="wait-resp">
+              <i className="mdi-spin mdi mdi-loading fs-20" />
             </div>
           )}
           {this.state.toolHint && (
@@ -1317,7 +1257,6 @@ class ChatMessage extends React.Component {
           )}
           <RichContent content={this.state.content} ready={ready} />
           {this.renderImages()}
-          {this.renderSources()}
           {this.state.error && (
             <div className="msg-text">
               <span className="text-danger">
