@@ -30,7 +30,16 @@ public interface Tool {
         String toolName = getClass().getSimpleName();
         JSONObject json = ToolDefs.getToolJson(toolName);
         Assert.notNull(json, "Tool definition cannot be null");
+        return buildTool(json);
+    }
 
+    /**
+     * JSON 工具定义转 ChatCompletionTool
+     *
+     * @param json
+     * @return
+     */
+    static ChatCompletionTool buildTool(JSONObject json) {
         JSONObject funcJson = json.getJSONObject("function");
         JSONObject paramsJson = funcJson.getJSONObject("parameters");
 
