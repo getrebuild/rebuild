@@ -70,6 +70,7 @@ public class ToolDefs {
         register(new UploadFile());
         register(new ReadFile());
         register(new QueryRecords());
+        register(new HistoryChats());
         register(new GetRecord());
         register(new StatisticsData());
         register(new UpsertRecord());
