@@ -28,6 +28,11 @@ import java.io.File;
 @Slf4j
 public class UploadFile implements Tool {
 
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
     /**
      * AI 文件处理大小限制：50MB
      */

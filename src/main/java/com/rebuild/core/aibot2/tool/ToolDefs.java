@@ -55,7 +55,7 @@ public class ToolDefs {
     public static final String TOOL_DELEGATE_AGENTS = "DelegateAgents";
     public static final String TOOL_LOAD_TOOLS = "LoadTools";
 
-    // 按需下发工具通过实现 OnDemand 标记；传 _AiBotDisOnDemand 可关闭按需，全部工具常驻
+    // 按需下发工具通过 isOnDemand 声明；传 _AiBotDisOnDemand 可关闭按需，全部工具常驻
     private static final boolean DISABLE_ON_DEMAND = CommandArgs.getBoolean(_AiBotDisOnDemand);
 
     private static final Map<String, JSONObject> TOOL_JSON_CACHE = new ConcurrentHashMap<>();
@@ -191,13 +191,19 @@ public class ToolDefs {
                 continue;
             }
 
-            String toolName = CustomToolInstance.toolName(customTool.type(), suffix);
+            String toolName = CustomTool.toolName(customTool.type(), suffix);
             if (all.containsKey(toolName)) {
                 log.warn("Duplicate custom tool name : {}", toolName);
                 continue;
             }
             boolean disabled = Boolean.TRUE.equals(cb.getBoolean("isDisabled"));
-            all.put(toolName, new CustomToolInstance(cb.getID("id"), toolName, suffix, customTool, conf, disabled));
+            CustomTool instance = CustomToolRegistry.newInstance(
+                    customTool, cb.getID("id"), toolName, suffix, conf, disabled);
+            if (instance == null) {
+                log.warn("Unable to instantiate custom tool : {} ({})", toolName, cb.getID("id"));
+                continue;
+            }
+            all.put(toolName, instance);
         }
         return all;
     }
@@ -219,17 +225,7 @@ public class ToolDefs {
     }
 
     private static boolean isOnDemand(Tool tool) {
-        return !DISABLE_ON_DEMAND && unwrap(tool) instanceof OnDemand;
-    }
-
-    private static Object unwrap(Tool tool) {
-        return tool instanceof CustomToolInstance ? ((CustomToolInstance) tool).getCustomTool() : tool;
-    }
-
-    private static boolean isConfirmable(Tool tool) {
-        return tool instanceof CustomToolInstance
-                ? ((CustomToolInstance) tool).isConfirmable()
-                : tool instanceof ConfirmableTool;
+        return tool != null && !DISABLE_ON_DEMAND && tool.isOnDemand();
     }
 
     /**
@@ -245,11 +241,10 @@ public class ToolDefs {
      * 判断工具是否允许当前身份访问（管理员守卫、不可匿名守卫）
      */
     static boolean isAccessible(Tool tool, boolean anonymous, boolean isAdmin) {
-        Object target = unwrap(tool);
-        if (!isAdmin && target instanceof AdminGuard) {
+        if (!isAdmin && tool instanceof AdminGuard) {
             return false;
         }
-        if (anonymous && target instanceof NoAnonymous) {
+        if (anonymous && !tool.isAnonymous()) {
             return false;
         }
         return true;
@@ -271,7 +266,7 @@ public class ToolDefs {
         Set<String> names = new LinkedHashSet<>();
         for (Map.Entry<String, Tool> e : allTools().entrySet()) {
             Tool tool = e.getValue();
-            if (!(unwrap(tool) instanceof OnDemand)) continue;
+            if (!tool.isOnDemand()) continue;
             if (!isAccessible(tool, anonymous, isAdmin)) continue;
             if (agentTools == null || agentTools.contains(e.getKey())) names.add(e.getKey());
         }
@@ -328,30 +323,29 @@ public class ToolDefs {
         for (Map.Entry<String, Tool> e : all.entrySet()) {
             String toolName = e.getKey();
             Tool tool = e.getValue();
-            boolean custom = tool instanceof CustomToolInstance;
-            boolean disabled = disabledNames.contains(toolName) || (custom && ((CustomToolInstance) tool).isDisabled());
+            boolean custom = tool instanceof CustomTool;
+            boolean disabled = disabledNames.contains(toolName) || (custom && ((CustomTool) tool).isDisabled());
             if (disabled && !includeDisabled) continue;
 
             JSONObject toolJson = getToolJson(toolName, all);
             if (toolJson == null) continue;
             JSONObject funcJson = toolJson.getJSONObject("function");
 
-            Object target = unwrap(tool);
             JSONObject d = new JSONObject(true);
             d.put("name", funcJson.getString("name"));
             d.put("description", funcJson.getString("description"));
             d.put("userDescription", toolJson.getString("userDescription"));
-            d.put("needConfirm", isConfirmable(tool));
-            d.put("commercial", target instanceof RbvTool);
-            d.put("adminOnly", target instanceof AdminGuard);
-            d.put("noAnonymous", target instanceof NoAnonymous || target instanceof AdminGuard);
+            d.put("needConfirm", tool.isNeedConfirm());
+            d.put("commercial", tool instanceof RbvTool);
+            d.put("adminOnly", tool instanceof AdminGuard);
+            d.put("noAnonymous", !tool.isAnonymous() || tool instanceof AdminGuard);
 
             if (custom) {
-                CustomToolInstance ci = (CustomToolInstance) tool;
+                CustomTool ci = (CustomTool) tool;
                 d.put("custom", true);
                 d.put("configId", ci.getConfigId().toString());
-                d.put("toolType", ci.getToolType());
-                d.put("toolTypeTitle", ci.getCustomTool().title());
+                d.put("toolType", ci.type());
+                d.put("toolTypeTitle", ci.title());
                 d.put("suffix", ci.getSuffix());
                 JSONObject safeConfig = JSON.parseObject(ci.getConfig().toJSONString());
                 safeConfig.remove(CustomTool.SECRET_KEY);
@@ -377,8 +371,8 @@ public class ToolDefs {
 
     private static JSONObject getToolJson(String toolName, Map<String, Tool> tools) {
         Tool tool = tools.get(toolName);
-        if (tool instanceof CustomToolInstance) {
-            return ((CustomToolInstance) tool).getToolJson();
+        if (tool instanceof CustomTool) {
+            return ((CustomTool) tool).getToolJson();
         }
 
         JSONObject c = TOOL_JSON_CACHE.get(toolName);
@@ -389,7 +383,7 @@ public class ToolDefs {
         c = d == null ? null : JSONObject.parseObject(d);
         if (c == null) throw new ToolException("Tool not found: " + toolName);
 
-        ConfirmableTool.decorate(c, tool);
+        if (tool != null && tool.isNeedConfirm()) ConfirmSupport.decorate(c);
 
         TOOL_JSON_CACHE.put(toolName, c);
         return JSON.parseObject(c.toJSONString());
@@ -475,7 +469,7 @@ public class ToolDefs {
     }
 
     private static boolean isToolDisabled(Tool tool, String toolName, Set<String> agentTools) {
-        boolean customDisabled = tool instanceof CustomToolInstance && ((CustomToolInstance) tool).isDisabled();
+        boolean customDisabled = tool instanceof CustomTool && ((CustomTool) tool).isDisabled();
         if (agentTools != null) return !agentTools.contains(toolName) || customDisabled;
         return getDisabledTools().contains(toolName) || customDisabled;
     }
@@ -570,7 +564,7 @@ public class ToolDefs {
             }
 
             if (!isAccessible(tool, AibotContextHolder.isAnonymous(), isCurrentAdmin())) {
-                if (unwrap(tool) instanceof AdminGuard) {
+                if (tool instanceof AdminGuard) {
                     log.warn("Tool requires admin : {} by {}", toolName, user);
                     throw new KnownToolException("此操作仅限管理员使用");
                 }
@@ -586,16 +580,16 @@ public class ToolDefs {
             try {
                 // 仅聊天工具执行强制确认令牌；MCP 与内部嵌套调用（无 chatLogger）保持直接执行
                 boolean enforceConfirm = chatLogger != null;
-                boolean confirmable = isConfirmable(tool);
-                String execArgs = confirmable
-                        ? ConfirmableTool.prepareArgs(toolName, user, arguments, enforceConfirm)
+                boolean needConfirm = tool.isNeedConfirm();
+                String execArgs = needConfirm
+                        ? ConfirmSupport.prepareArgs(toolName, user, arguments, enforceConfirm)
                         : arguments;
 
                 Object res = tool.tool(execArgs);
                 String toolRes = res instanceof String ? (String) res : JSON.toJSONString(res);
 
-                if (confirmable) {
-                    toolRes = ConfirmableTool.handleResult(toolName, user, arguments, execArgs, toolRes);
+                if (needConfirm) {
+                    toolRes = ConfirmSupport.handleResult(toolName, user, arguments, execArgs, toolRes);
                 }
 
                 log.info("TOOL_RESULT {}\n{}", toolName, compactJson(toolRes));

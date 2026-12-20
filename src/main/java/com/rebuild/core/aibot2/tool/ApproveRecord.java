@@ -37,7 +37,22 @@ import java.util.List;
  * @since 2026/7/25
  */
 @Slf4j
-public class ApproveRecord implements Tool, ConfirmableTool, OnDemand {
+public class ApproveRecord implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     @Override
     public Object tool(String arguments) throws Exception {

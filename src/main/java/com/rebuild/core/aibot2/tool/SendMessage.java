@@ -35,7 +35,17 @@ import java.util.Set;
  * @author devezhao
  * @since 2026/12/16
  */
-public class SendMessage implements Tool, ConfirmableTool, PersonalGuard, OnDemand {
+public class SendMessage implements Tool {
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final int MAX_CONTENT_LENGTH = 4000;
 

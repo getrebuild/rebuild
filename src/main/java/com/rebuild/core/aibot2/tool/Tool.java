@@ -22,6 +22,33 @@ import org.springframework.util.Assert;
 public interface Tool {
 
     /**
+     * 可匿名（公开访问）
+     *
+     * @return
+     */
+    default boolean isAnonymous() {
+        return false;
+    }
+
+    /**
+     * 需批准（二次确认）
+     *
+     * @return
+     */
+    default boolean isNeedConfirm() {
+        return false;
+    }
+
+    /**
+     * 按需加载
+     *
+     * @return
+     */
+    default boolean isOnDemand() {
+        return false;
+    }
+
+    /**
      * 定义
      *
      * @return

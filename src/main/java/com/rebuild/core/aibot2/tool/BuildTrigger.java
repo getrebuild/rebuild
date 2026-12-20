@@ -13,5 +13,11 @@ import com.rebuild.core.privileges.AdminGuard;
  * @author devezhao
  * @since 2026/8/16
  */
-public class BuildTrigger extends RbvTool implements AdminGuard, OnDemand {
+public class BuildTrigger extends RbvTool implements AdminGuard {
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
+
 }

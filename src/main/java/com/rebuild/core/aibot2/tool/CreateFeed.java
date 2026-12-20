@@ -33,7 +33,22 @@ import java.util.Date;
  * @since 2026/7/24
  */
 @Slf4j
-public class CreateFeed implements Tool, ConfirmableTool, OnDemand {
+public class CreateFeed implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     @Override
     public Object tool(String arguments) throws Exception {

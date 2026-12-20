@@ -26,7 +26,17 @@ import org.apache.commons.lang3.StringUtils;
  * @author devezhao
  * @since 2026/11/4
  */
-public class ListCharts implements Tool, OnDemand {
+public class ListCharts implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final String TYPE_CHART = "chart";
     private static final String TYPE_DASH = "dash";

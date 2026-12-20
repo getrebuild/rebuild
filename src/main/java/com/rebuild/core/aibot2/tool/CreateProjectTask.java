@@ -35,7 +35,22 @@ import java.util.Set;
  * @since 2026/7/24
  */
 @Slf4j
-public class CreateProjectTask implements Tool, ConfirmableTool, OnDemand {
+public class CreateProjectTask implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final String[] PRIORITY_NAMES = new String[]{"较低", "普通", "紧急", "非常紧急"};
 

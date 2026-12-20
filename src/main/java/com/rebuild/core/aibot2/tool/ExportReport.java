@@ -54,7 +54,17 @@ import static com.rebuild.core.service.datareport.DataReportManager.TYPE_RECORD;
  * @since 2026/7/20
  */
 @Slf4j
-public class ExportReport implements Tool, OnDemand {
+public class ExportReport implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final int MAX_SEARCH_RESULTS = 10;
 

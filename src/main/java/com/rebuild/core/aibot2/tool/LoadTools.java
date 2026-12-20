@@ -24,6 +24,11 @@ import java.util.Set;
 public class LoadTools implements Tool {
 
     @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
     public Object tool(String arguments) throws Exception {
         JSONObject args = ToolHelper.parseObject(arguments);
         JSONArray tools = args == null ? null : args.getJSONArray("tools");

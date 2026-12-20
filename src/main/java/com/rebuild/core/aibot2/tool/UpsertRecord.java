@@ -43,7 +43,17 @@ import java.util.List;
  * @since 2026/9/23
  */
 @Slf4j
-public class UpsertRecord implements Tool, ConfirmableTool {
+public class UpsertRecord implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
 
     @Override
     public Object tool(String arguments) throws Exception {

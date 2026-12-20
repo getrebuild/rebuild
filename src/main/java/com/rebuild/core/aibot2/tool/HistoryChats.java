@@ -28,7 +28,12 @@ import java.util.List;
  * @author devezhao
  * @since 2026/12/20
  */
-public class HistoryChats implements Tool, PersonalGuard, OnDemand {
+public class HistoryChats implements Tool {
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 50;

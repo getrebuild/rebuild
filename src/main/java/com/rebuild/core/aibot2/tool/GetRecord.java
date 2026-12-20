@@ -28,6 +28,11 @@ import java.util.List;
 public class GetRecord implements Tool {
 
     @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
 

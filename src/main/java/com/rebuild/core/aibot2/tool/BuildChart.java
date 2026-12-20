@@ -39,7 +39,12 @@ import java.util.Set;
  * @since 2026/11/4
  */
 @Slf4j
-public class BuildChart implements Tool, NoAnonymous, OnDemand {
+public class BuildChart implements Tool {
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     // 合法图表类型
     private static final Set<String> VALID_TYPES = new HashSet<>(Arrays.asList(

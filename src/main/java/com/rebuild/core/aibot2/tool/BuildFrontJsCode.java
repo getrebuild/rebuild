@@ -13,5 +13,11 @@ import com.rebuild.core.privileges.AdminGuard;
  * @author devezhao
  * @since 2026/9/10
  */
-public class BuildFrontJsCode extends RbvTool implements AdminGuard, OnDemand {
+public class BuildFrontJsCode extends RbvTool implements AdminGuard {
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
+
 }

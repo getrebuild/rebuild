@@ -30,6 +30,11 @@ import java.util.List;
  */
 public class ReadFile implements Tool {
 
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
     private static final int MAX_FILES = 10;
 
     @Override
