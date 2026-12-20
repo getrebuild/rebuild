@@ -216,7 +216,7 @@ public class AibotConfigService extends BaseConfigurationService {
         }
 
         JSONObject conf = (JSONObject) JSONUtils.parseSafe(config);
-        if (conf == null) throw new DataSpecificationException(Language.L("配置格式不正确"));
+        if (conf == null) throw new DataSpecificationException(Language.L("%s格式不正确", Language.L("配置")));
 
         String toolType = StringUtils.trimToNull(conf.getString("toolType"));
         CustomTool customTool = CustomToolRegistry.get(toolType);

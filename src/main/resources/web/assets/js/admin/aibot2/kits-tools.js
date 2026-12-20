@@ -288,7 +288,7 @@ class DlgCustomToolEdit extends RbModalHandler {
     const isEdit = !!item.configId
 
     return (
-      <RbModal ref={(c) => (this._dlg = c)} title={isEdit ? $L('编辑自定义工具') : $L('添加自定义工具')} disposeOnHide>
+      <RbModal ref={(c) => (this._dlg = c)} title={isEdit ? $L('编辑%s', $L('自定义工具')) : $L('添加%s', $L('自定义工具'))} disposeOnHide>
         <div className="form custom-tool-form">
           <div className="form-group row">
             <label className="col-sm-3 col-form-label text-sm-right">{$L('工具类型')}</label>
@@ -474,7 +474,7 @@ class DlgCustomToolEdit extends RbModalHandler {
     const item = this.props.item || {}
     const toolType = item.toolType || this.state.toolType
     if (!toolType) {
-      RbHighbar.create($L('请选择工具类型'))
+      RbHighbar.create($L('请选择%s', $L('工具类型')))
       return null
     }
 
@@ -529,7 +529,7 @@ class DlgCustomToolEdit extends RbModalHandler {
     const item = this.props.item || {}
     const toolType = item.toolType || this.state.toolType
     if (!toolType) {
-      RbHighbar.create($L('请选择工具类型'))
+      RbHighbar.create($L('请选择%s', $L('工具类型')))
       return
     }
 
