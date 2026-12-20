@@ -21,11 +21,26 @@
           <div class="page-head-description">[[${bundle.L('让 AI 不只回答问题，还能直接完成业务操作。默认全部开启，只关闭明确不需要的能力')}]]</div>
         </div>
         <div class="main-content container-fluid aibot-tools pt-1">
-          <div class="d-flex justify-content-end aibot-page-actions">
-            <a class="btn btn-secondary" href="https://getrebuild.com/market/build-your-system#ai-custom" target="_blank" rel="noopener noreferrer"
-              ><i class="icon mdi mdi-ruler-square-compass"></i> [[${bundle.L('定制专属工具')}]]</a
-            >
-            <button class="btn btn-primary ml-2 J_addCustomTool" type="button"><i class="icon mdi mdi-plus"></i> [[${bundle.L('添加')}]]</button>
+          <div class="aibot-toolbar">
+            <input
+              id="toolKeyword"
+              class="form-control form-control-sm"
+              type="text"
+              maxlength="100"
+              th:placeholder="${bundle.L('搜索工具名称或描述')}"
+              th:attr="aria-label=${bundle.L('搜索工具名称或描述')}"
+            />
+            <button id="toolSearch" class="btn btn-primary" type="button">
+              <i class="icon zmdi zmdi-search mr-1"></i>
+              [[${bundle.L('搜索')}]]
+            </button>
+            <button id="toolClear" class="btn btn-secondary hide" type="button">[[${bundle.L('清除')}]]</button>
+            <div class="ml-auto d-flex align-items-center">
+              <a class="btn btn-secondary" href="https://getrebuild.com/market/build-your-system#ai-custom" target="_blank" rel="noopener noreferrer"
+                ><i class="icon mdi mdi-ruler-square-compass"></i> [[${bundle.L('定制专属工具')}]]</a
+              >
+              <button class="btn btn-primary ml-2 J_addCustomTool" type="button"><i class="icon mdi mdi-plus"></i> [[${bundle.L('添加')}]]</button>
+            </div>
           </div>
           <div class="card shadow-none mb-0">
             <div class="aibot-tools-body card-body-loading">
@@ -54,6 +69,6 @@
     <th:block th:replace="~{/_include/footer}" />
     <script th:src="@{/assets/js/admin/config-comps.js}" type="text/babel"></script>
     <script th:src="@{/assets/js/admin/aibot2/tool-meta.js}"></script>
-    <script th:src="@{/assets/js/admin/aibot2/kits.js}" type="text/babel"></script>
+    <script th:src="@{/assets/js/admin/aibot2/kits-tools.js}" type="text/babel"></script>
   </body>
 </html>

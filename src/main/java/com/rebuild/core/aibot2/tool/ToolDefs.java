@@ -339,7 +339,6 @@ public class ToolDefs {
             d.put("commercial", target instanceof RbvTool);
             d.put("adminOnly", target instanceof AdminGuard);
             d.put("noAnonymous", target instanceof NoAnonymous || target instanceof AdminGuard);
-            d.put("onDemand", isOnDemand(tool));
 
             if (custom) {
                 CustomToolInstance ci = (CustomToolInstance) tool;
