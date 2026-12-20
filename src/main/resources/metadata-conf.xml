@@ -382,6 +382,8 @@
         <field name="responseTime" type="timestamp" nullable="false" updatable="false" description="响应时间"/>
         <index field-list="appId,requestTime"/>
         <index field-list="requestTime"/>
+        <index field-list="requestBody" type="fulltext"/>
+        <index field-list="responseBody" type="fulltext"/>
     </entity>
 
     <entity name="DataReportConfig" type-code="032" name-field="name" description="报表模板" queryable="false">

@@ -16,6 +16,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.ChatManager;
+import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.JSONUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -34,8 +35,12 @@ public class HistoryChats implements Tool, PersonalGuard, OnDemand {
 
     @Override
     public Object tool(String arguments) throws Exception {
+        ID user = UserContextHolder.getUser();
+        if (user == null || UserService.SYSTEM_USER.equals(user) || UserService.AIBOT_USER.equals(user)) {
+            throw new KnownToolException("仅支持登录用户查询本人的历史对话");
+        }
         final JSONObject args = JSON.parseObject(arguments);
-        return doList(UserContextHolder.getUser(), args);
+        return doList(user, args);
     }
 
     /**

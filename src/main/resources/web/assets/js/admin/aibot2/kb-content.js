@@ -5,7 +5,7 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-// 知识库内容只读查看：左侧目录 + 右侧正文，正文中的 [[页面标题]] 可互相跳转
+// 知识库内容只读查看：左侧正文 + 右侧目录，正文中的 [[页面标题]] 可互相跳转
 
 const _kbTitleToId = {}
 

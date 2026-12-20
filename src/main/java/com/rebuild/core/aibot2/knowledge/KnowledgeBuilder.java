@@ -179,8 +179,7 @@ public class KnowledgeBuilder {
                         .add("pageType", page.getPageType())
                         .add("pageIndex", page.getPageIndex())
                         .add("links", CommonsUtils.maxstr(JSON.toJSONString(page.getLinks()), 1000))
-                        .add("sourcePages", page.getSourcePages().isEmpty()
-                                ? null : JSON.toJSONString(page.getSourcePages()))
+                        .add("sourcePages", sourcePagesJson(page.getSourcePages()))
                         .save(UserService.SYSTEM_USER);
             }
 
@@ -196,6 +195,19 @@ public class KnowledgeBuilder {
         updateWikiStatus(knowledgeId, WIKI_READY, contentCount);
         log.info("Knowledge wiki compiled: name={}, pages={}, contents={}",
                 knowledgeName, pages.size(), contentCount);
+    }
+
+    /**
+     * 来源页码 JSON，限制在字段长度内（保持合法 JSON 数组）
+     *
+     * @param sourcePages
+     * @return
+     */
+    private static String sourcePagesJson(List<Integer> sourcePages) {
+        if (sourcePages == null || sourcePages.isEmpty()) return null;
+        // 字段上限 1000 字符，90 个 int 页码最多 991 字符
+        List<Integer> pages = sourcePages.size() > 90 ? sourcePages.subList(0, 90) : sourcePages;
+        return JSON.toJSONString(pages);
     }
 
     /**

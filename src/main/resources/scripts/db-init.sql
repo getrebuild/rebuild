@@ -501,7 +501,9 @@ create table if not exists `rebuild_api_request` (
   `RESPONSE_TIME`      datetime not null default current_timestamp comment '响应时间',
   primary key  (`REQUEST_ID`),
   index IX0_rebuild_api_request (`APP_ID`, `REQUEST_TIME`),
-  index IX1_rebuild_api_request (`REQUEST_TIME`)
+  index IX1_rebuild_api_request (`REQUEST_TIME`),
+  fulltext index FIX1_rebuild_api_request (`REQUEST_BODY`),
+  fulltext index FIX2_rebuild_api_request (`RESPONSE_BODY`)
 )Engine=InnoDB;
 
 -- ************ Entity [DataReportConfig] DDL ************
