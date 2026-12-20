@@ -49,6 +49,7 @@ public class DataDesensitized {
     public static String phone(String phone) {
         if (StringUtils.isBlank(phone)) return phone;
 
+        if (phone.length() < 3) return any(phone);
         if (phone.length() <= 7) {
             return phone.substring(0, 3) + StringUtils.repeat("*", phone.length() - 3);
         } else {
@@ -62,7 +63,8 @@ public class DataDesensitized {
      */
     public static String email(String email) {
         if (StringUtils.isBlank(email)) return email;
-        if (!email.contains("@")) return any(email);
+        int at = email.indexOf('@');
+        if (at <= 0 || at == email.length() - 1 || at != email.lastIndexOf('@')) return any(email);
 
         String[] nd = email.split("@");
         int nLen = nd[0].length();
