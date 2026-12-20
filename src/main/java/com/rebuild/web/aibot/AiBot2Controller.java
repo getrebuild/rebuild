@@ -10,7 +10,6 @@ package com.rebuild.web.aibot;
 import cn.devezhao.commons.web.ServletUtils;
 import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.api.RespBody;
@@ -20,9 +19,9 @@ import com.rebuild.core.aibot2.AgentQuota;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.Chat;
-import com.rebuild.core.aibot2.ChatLogger;
 import com.rebuild.core.aibot2.ChatManager;
 import com.rebuild.core.aibot2.ChatRequest;
+import com.rebuild.core.aibot2.ChatWebSupport;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.core.aibot2.Message;
 import com.rebuild.core.aibot2.SkillDefs;
@@ -91,32 +90,7 @@ public class AiBot2Controller extends BaseController {
             return;
         }
 
-        if (!chat.tryBeginRun()) {
-            ServletUtils.writeJson(resp,
-                    Message.error(Language.L("会话正在处理中，请稍后再试")).toJSONString());
-            return;
-        }
-
-        try {
-            Message respMessage = chat.post(chatRequest);
-            JSONObject respJson = respMessage.toJSON();
-            respJson.remove("toolHistory");
-            if (chat.getAgent() != null && chat.getAgent().isHideReasoning()) respJson.remove("reasoning");
-            ServletUtils.writeJson(resp, respJson.toJSONString());
-        } catch (Throwable ex) {
-            log.error("chat-post", ex);
-            String errorMsg = Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex);
-            ServletUtils.writeJson(resp, Message.error(errorMsg).toJSONString());
-
-            // 错误落库
-            try {
-                chat.completionError(errorMsg, chatRequest);
-            } catch (Exception e) {
-                log.warn("Failed to save error message for chat", e);
-            }
-        } finally {
-            chat.endRun();
-        }
+        ChatWebSupport.post(chat, chatRequest, resp);
     }
 
     @PostMapping("post/chat-stream")
@@ -143,31 +117,7 @@ public class AiBot2Controller extends BaseController {
             return;
         }
 
-        if (!chat.tryBeginRun()) {
-            StreamEcho.error(Language.L("会话正在处理中，请稍后再试"), resp.getWriter());
-            return;
-        }
-
-        try {
-            chat.stream(chatRequest, resp);
-        } catch (Throwable ex) {
-            log.error("chat-stream", ex);
-            String errorMsg = Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex);
-            try {
-                StreamEcho.error(errorMsg, resp.getWriter());
-            } catch (Exception ignored) {
-                // writer 可能已关闭
-            }
-
-            // 错误落库
-            try {
-                chat.completionError(errorMsg, chatRequest);
-            } catch (Exception e) {
-                log.warn("Failed to save error message for chat", e);
-            }
-        } finally {
-            chat.endRun();
-        }
+        ChatWebSupport.stream(chat, chatRequest, resp, "chat-stream");
     }
 
     // 默认助手不可用（未配置或已禁用）时，若所使用的智能体具备自有模型连接（含回退系统配置）则放行
@@ -235,8 +185,7 @@ public class AiBot2Controller extends BaseController {
             chatid = ChatManager.initChat(user, s, agentId);
         }
 
-        reqJson.put("sendTime", System.currentTimeMillis());
-        return new ChatRequest(reqJson, chatid);
+        return ChatWebSupport.newChatRequest(reqJson, chatid);
     }
 
     private ID getOwnedChatId(HttpServletRequest req) {
@@ -305,12 +254,7 @@ public class AiBot2Controller extends BaseController {
         if (chatid != null) {
             Chat chat = ChatManager.getChat(chatid);
             boolean hideReasoning = chat.getAgent() != null && chat.getAgent().isHideReasoning();
-            chat.getMessages().forEach(m -> {
-                JSONObject j = m.toJSON();
-                j.remove("toolHistory");
-                if (hideReasoning) j.remove("reasoning");
-                messages.add(j);
-            });
+            messages = ChatWebSupport.messagesJson(chat, hideReasoning);
             agentId = chat.getAgent().getAgentId();
         }
 
@@ -337,24 +281,11 @@ public class AiBot2Controller extends BaseController {
 
             String welcome = publish == null ? null : publish.getString("welcome");
             if (StringUtils.isBlank(welcome)) welcome = RebuildConfiguration.get(ConfigurationItem.AibotWelcome);
-            if (StringUtils.isBlank(welcome)) {
-                welcome = user == null ? Language.L("我们要做什么？") : Language.L("%s，我们要做什么？", UserHelper.getName(user));
-            }
+            if (StringUtils.isBlank(welcome)) welcome = ChatWebSupport.greeting(user);
+            messages.add(ChatWebSupport.aiMessage(welcome));
 
-            JSON welcomeMsg = JSONUtils.toJSONObject(
-                    new String[]{"role", "content"},
-                    new Object[]{"ai", welcome});
-            messages.add(welcomeMsg);
-
-            String suggests = publish == null ? null : publish.getString("suggestQuestions");
-            if (StringUtils.isNotBlank(suggests)) {
-                suggestQuestions = new JSONArray();
-                for (String line : suggests.split("\n")) {
-                    String q = line.trim();
-                    if (!q.isEmpty()) suggestQuestions.add(q);
-                }
-                if (suggestQuestions.isEmpty()) suggestQuestions = null;
-            }
+            suggestQuestions = publish == null ? null
+                    : ChatWebSupport.parseSuggestions(publish.getString("suggestQuestions"));
             if (suggestQuestions == null) {
                 try {
                     suggestQuestions = SuggestQuestions.generate(user);
@@ -364,11 +295,7 @@ public class AiBot2Controller extends BaseController {
             }
         }
 
-        JSONObject data = JSONUtils.toJSONObject(
-                new String[]{"_chatid", "messages"}, new Object[]{chatid, messages});
-        if (suggestQuestions != null) {
-            data.put("suggestQuestions", suggestQuestions);
-        }
+        JSONObject data = ChatWebSupport.initData(chatid, messages, suggestQuestions);
 
         // 非本人普通会话（系统会话、管理员查看他人/访客会话）统一返回查看上下文，决定输入框禁用与侧栏不重置
         JSONObject viewing = chatid == null ? null : getViewing(chatid, user);
@@ -512,8 +439,6 @@ public class AiBot2Controller extends BaseController {
         String type = getParameterNotNull(req, "type");
         String comment = getParameter(req, "comment");
 
-        ChatLogger chatLogger = ChatManager.getChat(chatid).chatLogger();
-        if (!chatLogger.feedback(type, comment)) return RespBody.error();
-        return RespBody.ok();
+        return ChatWebSupport.saveFeedback(chatid, type, comment) ? RespBody.ok() : RespBody.error();
     }
 }

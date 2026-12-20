@@ -227,7 +227,7 @@ public class Config {
      * @return
      */
     public static boolean availableAiBot() {
-        return RebuildConfiguration.getAibotAccount() != null;
+        return AibotAgent.defaultAgent().usable();
     }
 
     /**
