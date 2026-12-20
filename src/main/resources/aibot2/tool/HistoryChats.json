@@ -1,0 +1,35 @@
+{
+  "type": "function",
+  "userDescription": "检索历史对话。支持按标题和摘要关键词及时间查看自己的历史会话",
+  "aiShortDescription": "检索当前用户本人的历史对话，支持按标题和摘要关键词以及时间范围查询会话列表",
+  "function": {
+    "name": "HistoryChats",
+    "description": "检索当前登录用户本人的历史对话，可按标题和摘要关键词、会话时间范围查询会话列表。当用户想找回之前的对话（如「我之前问过什么」「找一下上次关于XX的对话」）时使用。仅能查看当前用户自己的会话，关键词匹配会话标题和摘要",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "keyword": {
+          "type": "string",
+          "description": "关键词（可选），匹配会话标题和摘要"
+        },
+        "startDate": {
+          "type": "string",
+          "description": "开始日期（可选），格式 yyyy-MM-dd，按会话最后活动时间筛选"
+        },
+        "endDate": {
+          "type": "string",
+          "description": "结束日期（可选），格式 yyyy-MM-dd（含当天），按会话最后活动时间筛选"
+        },
+        "pageNo": {
+          "type": "integer",
+          "description": "页码（可选，从 1 开始，默认 1）"
+        },
+        "limit": {
+          "type": "integer",
+          "description": "返回数量上限，默认 20，最大 50"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

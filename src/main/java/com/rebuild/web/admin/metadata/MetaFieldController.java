@@ -169,7 +169,7 @@ public class MetaFieldController extends BaseController {
             // 排除私有
             if (!name.startsWith("_")) extraAttrs.put(name, e.getValue());
         }
-        mv.getModel().put("fieldExtConfig", extraAttrs);
+        mv.getModel().put("fieldExtConfig", JSONUtils.toSafeJson(extraAttrs));
 
         mv.getModel().put("isSuperAdmin", UserHelper.isSuperAdmin(getRequestUser(request)));
 

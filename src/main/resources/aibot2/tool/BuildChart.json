@@ -1,9 +1,10 @@
 {
   "type": "function",
-  "userDescription": "构建数据图表",
+  "userDescription": "构建数据图表。用于统计和展示业务数据",
+  "aiShortDescription": "构建数据图表与可视化统计（数据表、指标卡、折线、柱状、饼图、漏斗、地图、词云、排行榜等），可加入仪表盘展示",
   "function": {
     "name": "BuildChart",
-    "description": "新建数据图表（可视化）。当用户希望对业务数据做统计分析与可视化展示时使用——用户可能不会提到「图表」一词，典型表述如：帮我做一个客户分布饼图、按月统计销售额趋势、做个数据表格看板、生成漏斗图分析转化率等。调用前必须先用 GetConfigSchema(schema=chart-config) 获取 axis/option 的结构定义和各图表类型对维度/数值数量的约束，并用 ListEntities 查询实体真实字段名（axis 中的 field 填字段名，支持点号跨引用实体，如 refField.subField）。维度项必填 field，可选 label/sort/calc（日期字段需指定 calc 如 Y/M/D）；数值项必填 field 和 calc（SUM/AVG/MAX/MIN/COUNT/COUNT2/COUNT_DISTINCT/_FORMULA），可选 label/scale/unit/formula/filter。过滤条件 filter 的结构见 adv-filter Schema（用 GetConfigSchema 获取）",
+    "description": "新建数据图表（可视化）。当用户想统计分析与可视化业务数据时使用，如客户分布饼图、按月销售额趋势、数据表看板、转化漏斗等。调用前必须先用 GetConfigSchema(schema=chart-config) 获取 axis/option 结构及各图表类型对维度/数值数量的约束，并用 ListEntities 查真实字段名（axis.field 支持点号跨引用实体如 refField.subField）。维度项必填 field，可选 label/sort/calc（日期字段需指定 calc 如 Y/M/D）；数值项必填 field 和 calc（SUM/AVG/MAX/MIN/COUNT/COUNT2/COUNT_DISTINCT/_FORMULA），可选 label/scale/unit/formula/filter。filter 结构见 GetConfigSchema(schema=adv-filter)",
     "parameters": {
       "type": "object",
       "properties": {
@@ -23,7 +24,7 @@
         },
         "axis": {
           "type": "object",
-          "description": "轴配置，含 dimension（维度数组）和 numerical（数值数组）。维度项必填 field，可选 label/sort/calc；数值项必填 field 和 calc，可选 label/sort/scale/unit/formula/filter。各类型对维度/数值数量的约束不同，详见 description",
+          "description": "轴配置，含 dimension（维度数组）和 numerical（数值数组）。维度项必填 field，可选 label/sort/calc；数值项必填 field 和 calc，可选 label/sort/scale/unit/formula/filter；各类型对维度/数值数量的约束见 chart-config Schema",
           "properties": {
             "dimension": {
               "type": "array",
@@ -37,11 +38,11 @@
         },
         "option": {
           "type": "object",
-          "description": "显示选项（可选）。通用字段如 shareChart（共享）、noPrivileges（使用全部数据，仅管理员创建的图表生效，非管理员传入会被忽略）；类型特有字段如 showGrid/showLegend/showHorizontal 等，详见 chart-config Schema 的 option 定义"
+          "description": "显示选项（可选）。通用字段 shareChart（共享）、noPrivileges（使用全部数据，仅管理员创建的图表生效，非管理员传入会被忽略）；类型特有字段 showGrid/showLegend/showHorizontal 等见 chart-config Schema"
         },
         "filter": {
           "type": "object",
-          "description": "数据过滤条件（可选），AdvFilter 结构，完整定义见 adv-filter Schema（用 GetConfigSchema 获取）"
+          "description": "数据过滤条件（可选），AdvFilter 结构，见 GetConfigSchema(schema=adv-filter)"
         },
         "dashid": {
           "type": "string",

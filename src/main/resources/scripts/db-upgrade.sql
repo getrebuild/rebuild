@@ -1,6 +1,10 @@
 -- Database upgrade scripts for rebuild 1.x and 2.x
 -- Each upgraded starts with `-- #VERSION`
 
+-- #86 (v4.6)
+alter table `aibot_wiki_page`
+  add column `SOURCE_PAGES` varchar(1000) comment '来源文档页码 (JSON)';
+
 -- #85 (v4.6)
 create table if not exists `aibot_wiki_page` (
   `WIKI_PAGE_ID`       char(20) not null,

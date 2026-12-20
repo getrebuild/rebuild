@@ -227,11 +227,6 @@ code {
   font-style: normal !important;
 }
 
-.badge.badge-light,
-.badge.badge-secondary {
-  line-height: 1.1586rem;
-}
-
 .badge.text-id {
   color: #555;
   font-size: 12px !important;
@@ -5092,6 +5087,7 @@ pre.unstyle {
   content: '\F03CC';
   right: 12px;
   right: 21px;
+  right: 17px;
   margin-top: 12px;
   font: normal normal normal 14px/1 'Material Design Icons';
   color: #aaa;

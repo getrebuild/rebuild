@@ -181,7 +181,7 @@ public class FileShareController extends BaseController {
 
             Map<String, Object> map = new HashMap<>();
             map.put("chatName", chat[0]);
-            map.put("messages", msgs.toJSONString().replace("</", "<\\/"));
+            map.put("messages", JSONUtils.toSafeJson(msgs));
             map.put("pageFooter", "由 Rex AI 提供支持");
             map.put("shareByName", shareByName);
             return createModelAndView("/common/shared-chat", map);
@@ -203,7 +203,7 @@ public class FileShareController extends BaseController {
             Map<String, Object> map = new HashMap<>();
             map.put("dashName", dashName);
             map.put("dashId", folderOrDashOrChat45);
-            map.put("dashConfig", dashConfig);
+            map.put("dashConfig", JSONUtils.toSafeJson(dashConfig));
             map.put("shareKey", shareKey);
             map.put("shareByName", shareByName);
             map.put(WebConstants.CSRF_TOKEN, "sk:" + shareKey);

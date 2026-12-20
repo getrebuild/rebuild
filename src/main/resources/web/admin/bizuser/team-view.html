@@ -71,11 +71,11 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
         type: 'RecordView',
-        entity: ['Team', '[[${entityLabel}]]', '[[${entityIcon}]]'],
-        recordId: '[[${id}]]',
+        entity: ['Team', /*[[${entityLabel ?: ''}]]*/ '', /*[[${entityIcon ?: ''}]]*/ ''],
+        recordId: /*[[${id != null ? id.toString() : ''}]]*/ '',
         onViewEditable: false,
         forceSubView: true,
       }

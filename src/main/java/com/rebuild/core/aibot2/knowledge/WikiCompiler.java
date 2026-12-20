@@ -29,6 +29,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * @author devezhao
@@ -60,6 +63,7 @@ public class WikiCompiler {
     private static final int MAX_LINKS = 10;
     private static final int MAX_LINK_LENGTH = 80;
     private static final int MAX_CONSECUTIVE_FAILURES = 3;
+    private static final Pattern SOURCE_PAGE_MARKER = Pattern.compile("\\[\\[__RB_PAGE:(\\d+)__]]");
 
     public static List<WikiPageDraft> compile(String knowledgeName, String sourceType, String content) {
         List<ChunkStrategy.Chunk> sections = segment(sourceType, content);
@@ -118,9 +122,38 @@ public class WikiCompiler {
         return batches;
     }
 
-    private static List<ChunkStrategy.Chunk> segment(String sourceType, String content) {
+    static List<ChunkStrategy.Chunk> segment(String sourceType, String content) {
         if (StringUtils.isBlank(content)) return new ArrayList<>();
-        return KnowledgeBuilder.chooseStrategy(sourceType, content).chunk(content, SECTION_SIZE);
+        Matcher matcher = SOURCE_PAGE_MARKER.matcher(content);
+        if (!matcher.find()) {
+            return KnowledgeBuilder.chooseStrategy(sourceType, content).chunk(content, SECTION_SIZE);
+        }
+
+        ChunkStrategy strategy = KnowledgeBuilder.chooseStrategy(sourceType, content);
+        List<ChunkStrategy.Chunk> chunks = new ArrayList<>();
+        int page = ObjectUtils.toInt(matcher.group(1), 0);
+        String leading = content.substring(0, matcher.start()).trim();
+        int blockStart = matcher.end();
+        boolean firstBlock = true;
+        while (true) {
+            boolean hasNext = matcher.find();
+            int blockEnd = hasNext ? matcher.start() : content.length();
+            String block = content.substring(blockStart, blockEnd).trim();
+            if (firstBlock && StringUtils.isNotBlank(leading)) {
+                block = StringUtils.isBlank(block) ? leading : leading + "\n" + block;
+            }
+            if (StringUtils.isNotBlank(block)) {
+                for (ChunkStrategy.Chunk chunk : strategy.chunk(block, SECTION_SIZE)) {
+                    chunk.setSourcePage(page);
+                    chunks.add(chunk);
+                }
+            }
+            if (!hasNext) break;
+            firstBlock = false;
+            page = ObjectUtils.toInt(matcher.group(1), 0);
+            blockStart = matcher.end();
+        }
+        return chunks;
     }
 
     private static List<WikiPageDraft> compileBatch(String knowledgeName, List<ChunkStrategy.Chunk> sections,
@@ -283,8 +316,14 @@ public class WikiCompiler {
                 TextChunkStrategy.extractKeywords(plan.title + "\n" + summary + "\n" + content),
                 json.getJSONArray("keywords"));
 
-        return new WikiPageDraft(plan.title, summary, content, keywords,
+        Set<Integer> pages = new TreeSet<>();
+        for (ChunkStrategy.Chunk section : assigned) {
+            if (section.getSourcePage() > 0) pages.add(section.getSourcePage());
+        }
+        WikiPageDraft page = new WikiPageDraft(plan.title, summary, content, keywords,
                 new ArrayList<>(links), PAGE_TYPE_PAGE);
+        page.setSourcePages(new ArrayList<>(pages));
+        return page;
     }
 
     private static String buildPageInput(String knowledgeName, OutlinePage plan,
@@ -333,27 +372,30 @@ public class WikiCompiler {
                                                      Set<String> usedTitles) {
         List<WikiPageDraft> pages = new ArrayList<>();
         StringBuilder content = new StringBuilder();
+        Set<Integer> sourcePages = new TreeSet<>();
         String title = null;
         for (ChunkStrategy.Chunk section : sections) {
             String text = StringUtils.defaultString(section.getContent()).trim();
             if (StringUtils.isBlank(text)) continue;
 
             if (content.length() > 0 && content.length() + text.length() + 2 > MAX_PAGE_CONTENT) {
-                addFallbackPage(pages, title, content.toString(), usedTitles);
+                addFallbackPage(pages, title, content.toString(), sourcePages, usedTitles);
                 content.setLength(0);
+                sourcePages.clear();
                 title = null;
             }
             if (title == null) title = StringUtils.trimToNull(section.getTitle());
+            if (section.getSourcePage() > 0) sourcePages.add(section.getSourcePage());
             content.append(text).append("\n\n");
         }
         if (content.length() > 0) {
-            addFallbackPage(pages, title, content.toString(), usedTitles);
+            addFallbackPage(pages, title, content.toString(), sourcePages, usedTitles);
         }
         return pages;
     }
 
-    private static void addFallbackPage(List<WikiPageDraft> pages, String title,
-                                        String content, Set<String> usedTitles) {
+    private static void addFallbackPage(List<WikiPageDraft> pages, String title, String content,
+                                        Set<Integer> sourcePages, Set<String> usedTitles) {
         String text = content.trim();
         if (StringUtils.isBlank(text)) return;
         if (text.length() > MAX_PAGE_CONTENT) {
@@ -364,8 +406,10 @@ public class WikiCompiler {
         usedTitles.add(unique);
         String summary = StringUtils.abbreviate(MarkdownUtils.cleanMarks(text), 120);
         List<String> keywords = TextChunkStrategy.extractKeywords(unique + "\n" + text);
-        pages.add(new WikiPageDraft(unique, summary, text, keywords, new ArrayList<>(),
-                PAGE_TYPE_PAGE));
+        WikiPageDraft page = new WikiPageDraft(unique, summary, text, keywords, new ArrayList<>(),
+                PAGE_TYPE_PAGE);
+        page.setSourcePages(new ArrayList<>(sourcePages));
+        pages.add(page);
     }
 
     /**
@@ -383,8 +427,10 @@ public class WikiCompiler {
             String base = i == 0 ? plan.title : plan.title + " " + (i + 1);
             String title = uniqueTitle(sanitizeTitle(base, plan.title), usedTitles);
             usedTitles.add(title);
-            pages.add(new WikiPageDraft(title, raw.getSummary(), raw.getContent(),
-                    raw.getKeywords(), raw.getLinks(), raw.getPageType()));
+            WikiPageDraft page = new WikiPageDraft(title, raw.getSummary(), raw.getContent(),
+                    raw.getKeywords(), raw.getLinks(), raw.getPageType());
+            page.setSourcePages(raw.getSourcePages());
+            pages.add(page);
         }
         return pages;
     }
@@ -540,6 +586,7 @@ public class WikiCompiler {
         private final List<String> links;
         private final String pageType;
         private int pageIndex;
+        private List<Integer> sourcePages = new ArrayList<>();
 
         private WikiPageDraft(String title, String summary, String content, List<String> keywords,
                               List<String> links, String pageType) {
@@ -559,5 +606,9 @@ public class WikiCompiler {
         public String getPageType() { return pageType; }
         public int getPageIndex() { return pageIndex; }
         public void setPageIndex(int pageIndex) { this.pageIndex = pageIndex; }
+        public List<Integer> getSourcePages() { return sourcePages; }
+        public void setSourcePages(List<Integer> sourcePages) {
+            this.sourcePages = sourcePages == null ? new ArrayList<Integer>() : sourcePages;
+        }
     }
 }

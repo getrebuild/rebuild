@@ -33,6 +33,8 @@ public class WikiPageResult {
     private String links;
     private double score;
     private String sourceLink;
+    private String sourceFile;
+    private String sourcePages;
 
     public WikiPageResult() {}
 
@@ -40,6 +42,16 @@ public class WikiPageResult {
         if (StringUtils.isBlank(links)) return new JSONArray();
         try {
             JSONArray arr = JSON.parseArray(links);
+            return arr == null ? new JSONArray() : arr;
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    public static JSONArray parsePages(String sourcePages) {
+        if (StringUtils.isBlank(sourcePages)) return new JSONArray();
+        try {
+            JSONArray arr = JSON.parseArray(sourcePages);
             return arr == null ? new JSONArray() : arr;
         } catch (Exception e) {
             return new JSONArray();

@@ -131,7 +131,7 @@ class FeedsList extends React.Component {
 
               <a>{item.createdBy[1]}</a>
               <p className="text-muted fs-12 m-0">
-                <DateShow date={item.createdOn} showOrigin />
+                <DateShow date={item.createdOn} />
                 {item.createdOn !== item.modifiedOn && (
                   <span className="text-warning ml-1" title={`${$L('修改于')} ${item.modifiedOn}`}>
                     ({$L('已修改')})
@@ -182,12 +182,12 @@ class FeedsList extends React.Component {
               </div>
             </li>
             <li className="list-inline-item mr-4">
-              <a href="#thumbup" onClick={() => this._handleLike(item.id)} className={`fixed-icon ${item.myLike && 'text-primary'}`}>
+              <a onClick={() => this._handleLike(item.id)} className={`fixed-icon ${item.myLike && 'text-primary'}`}>
                 <i className="zmdi zmdi-thumb-up" /> {item.numLike > 0 && item.numLike} {$L('赞')}
               </a>
             </li>
             <li className="list-inline-item">
-              <a href="#comments" onClick={() => this._toggleComment(item.id)} className={`fixed-icon ${item.shownComments && 'text-primary'}`}>
+              <a onClick={() => this._toggleComment(item.id)} className={`fixed-icon ${item.shownComments && 'text-primary'}`}>
                 <i className="zmdi zmdi-comment-outline" /> {item.numComments > 0 && item.numComments} {$L('评论')}
               </a>
             </li>

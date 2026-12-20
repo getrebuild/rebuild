@@ -38,6 +38,8 @@ public class TriggerResult implements JSONAware {
     private boolean breakNext;
     @Setter
     private boolean isManual = false;  // 手动执行
+    @Setter
+    private JSONObject details;
 
     /**
      * @param level
@@ -62,6 +64,7 @@ public class TriggerResult implements JSONAware {
         if (chain != null) res.put("chain", chain.toString());
         if (breakNext) res.put("break", true);
         if (isManual) res.put("manual", true);
+        if (details != null) res.put("details", details);
         return res.toJSONString();
     }
 

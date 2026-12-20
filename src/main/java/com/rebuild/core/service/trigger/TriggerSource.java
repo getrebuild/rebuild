@@ -90,6 +90,15 @@ public class TriggerSource {
     }
 
     /**
+     * 获取原始触发动作
+     *
+     * @return
+     */
+    public TriggerWhen getOriginWhen() {
+        return sources.isEmpty() ? null : (TriggerWhen) sources.get(0)[1];
+    }
+
+    /**
      * 获取最后触发
      *
      * @return

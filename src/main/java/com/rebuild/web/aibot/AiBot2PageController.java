@@ -13,6 +13,8 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AgentQuota;
 import com.rebuild.core.configuration.general.ShareToManager;
+import com.rebuild.core.metadata.MetadataHelper;
+import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.License;
 import com.rebuild.core.support.RebuildConfiguration;
@@ -101,6 +103,53 @@ public class AiBot2PageController extends BaseController {
         return createModelAndView("/admin/aibot2/models");
     }
 
+    // - AI 编排
+
+    @GetMapping("aiprocesses")
+    public ModelAndView pageAiProcesses() {
+        ModelAndView free = checkFree();
+        if (free != null) return free;
+        return createModelAndView("/admin/aibot2/aiprocess-list");
+    }
+
+    @GetMapping("aiprocess/{aiprocessId}")
+    public ModelAndView pageAiProcess(@PathVariable String aiprocessId, HttpServletResponse response) throws IOException {
+        ModelAndView free = checkFree();
+        if (free != null) return free;
+
+        ID aiprocessId2 = ID.isId(aiprocessId) ? ID.valueOf(aiprocessId) : null;
+        if (aiprocessId2 == null) {
+            response.sendError(404);
+            return null;
+        }
+
+        Object[] aiprocess = Application.createQueryNoFilter(
+                        "select belongEntity,when,whenFilter,actionContent,name,whenTimer,isDisabled from RobotTriggerConfig"
+                                + " where configId = ? and actionType = 'AIPROCESS'")
+                .setParameter(1, aiprocessId2)
+                .unique();
+        if (aiprocess == null) {
+            response.sendError(404);
+            return null;
+        }
+
+        ModelAndView mv = createModelAndView("/admin/aibot2/aiprocess-design");
+        mv.getModelMap().put("aiprocessId", aiprocessId2);
+        mv.getModelMap().put("aiprocessName", StringUtils.defaultIfBlank((String) aiprocess[4], "AI 编排"));
+        mv.getModelMap().put("aiprocessIsDisabled", aiprocess[6] == null ? false : aiprocess[6]);
+
+        String sourceEntity = StringUtils.defaultString((String) aiprocess[0]);
+        mv.getModelMap().put("sourceEntity", sourceEntity);
+        mv.getModelMap().put("sourceEntityLabel",
+                StringUtils.isNotBlank(sourceEntity) && MetadataHelper.containsEntity(sourceEntity)
+                        ? EasyMetaFactory.getLabel(MetadataHelper.getEntity(sourceEntity)) : "");
+        mv.getModelMap().put("when", aiprocess[1] == null ? 0 : aiprocess[1]);
+        mv.getModelMap().put("whenTimer", aiprocess[5] == null ? StringUtils.EMPTY : aiprocess[5]);
+        mv.getModelMap().put("whenFilter", JSONUtils.toSafeJson(aiprocess[2]));
+        mv.getModelMap().put("actionContent", JSONUtils.toSafeJson(aiprocess[3]));
+        return mv;
+    }
+
     // - Agent
 
     @GetMapping("agents")
@@ -138,7 +187,7 @@ public class AiBot2PageController extends BaseController {
         mv.getModelMap().put("agentName", StringUtils.trimToEmpty((String) agent[0]));
         JSONObject conf = (JSONObject) JSONUtils.parseSafe((String) agent[1]);
         if (conf != null) conf.remove("AibotDSSecret");
-        mv.getModelMap().put("agentConfig", conf == null ? null : conf.toJSONString().replace("<", "\\u003C"));
+        mv.getModelMap().put("agentConfig", JSONUtils.toSafeJson(conf));
         mv.getModelMap().put("agentShareTo", StringUtils.defaultIfBlank((String) agent[3], ShareToManager.SHARE_ALL));
 
         long[] usage = AgentQuota.usage(agentId2);
@@ -184,7 +233,7 @@ public class AiBot2PageController extends BaseController {
         mv.getModelMap().put("minappDisplayName", StringUtils.defaultString((String) minapp[0]));
         mv.getModelMap().put("minappId", minappId2);
         mv.getModelMap().put("minappName", StringUtils.trimToEmpty((String) minapp[0]));
-        mv.getModelMap().put("minappConfig", conf.toJSONString().replace("<", "\\u003C"));
+        mv.getModelMap().put("minappConfig", JSONUtils.toSafeJson(conf));
         mv.getModelMap().put("minappShareTo", StringUtils.defaultIfBlank((String) minapp[3], ShareToManager.SHARE_ALL));
         mv.getModelMap().put("pubUrl", RebuildConfiguration.getHomeUrl("pages/minapp/" + minappId2));
         return mv;

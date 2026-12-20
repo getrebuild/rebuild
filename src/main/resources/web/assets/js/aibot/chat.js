@@ -110,9 +110,6 @@ class Chat extends React.Component {
     if (this.state.agentId !== prevState.agentId || this.state.agents !== prevState.agents || this.state.chatid !== prevState.chatid) {
       this.refreshAgentTitle()
     }
-    if (this.state.viewAsAdmin !== prevState.viewAsAdmin) {
-      typeof this.props.onViewAsAdmin === 'function' && this.props.onViewAsAdmin(this.state.viewAsAdmin)
-    }
   }
 
   getCurrentAgent() {
@@ -174,7 +171,7 @@ class Chat extends React.Component {
       __streamController = null
     }
 
-    this.setState({ chatid: chatid || null, agentId: agentId || null, viewAsAdmin: null, defaultDisabled: false })
+    this.setState({ chatid: chatid || null, agentId: agentId || null, viewing: null, defaultDisabled: false })
     if (!keepView) this._ChatMessages.setMessages([], true, null)
     // 新会话标题回到默认智能体名称（默认智能体禁用时同样使用）
     if (!chatid && !keepView && typeof this.props.onAgentChanged === 'function') this.props.onAgentChanged(null)
@@ -206,7 +203,7 @@ class Chat extends React.Component {
           agents,
           agentId: agentId || d.agentId || null,
           skills: d.skills || [],
-          viewAsAdmin: d.viewAsAdmin || null,
+          viewing: d.viewing || null,
           defaultDisabled: !!d.defaultDisabled,
         })
         let messages = d.messages || []
@@ -317,13 +314,6 @@ class Chat extends React.Component {
     }, 20)
   }
 
-  // 以用户输入的方式发送一条快捷消息（如卡片上的确认/取消）
-  sendText(text) {
-    const input = this._ChatInput
-    if (!input || input.state.postState !== 0) return
-    input.setState({ content: text }, () => input.hanldeSend())
-  }
-
   // 流空闲超时或网络中断后改为轮询落库结果（后端不中断，继续生成并保存）
   _onStreamInterrupted(onChunk) {
     const chatid = this.state.chatid
@@ -404,6 +394,20 @@ class ChatInput extends React.Component {
   render() {
     const _Chat = this.props._Chat
     const agents = _Chat.state.agents || []
+    const viewing = _Chat.state.viewing
+    if (viewing) {
+      return (
+        <div className="chat-input-container">
+          <div className="chat-input text-muted">
+            <div className="w-100 text-center">
+              <i className="mdi mdi-lock-outline mr-1" />
+              {$L('正在查看 %s 会话，不能继续对话', viewing.owner)}
+            </div>
+          </div>
+        </div>
+      )
+    }
+
     if (_Chat.state.agents !== null && agents.length === 0 && !_Chat.state.agentId) {
       return (
         <div className="chat-input-container">
@@ -554,6 +558,7 @@ class ChatInput extends React.Component {
     if (this.state.postState !== 0) return
 
     const _Chat = this.props._Chat
+    if (_Chat.state.viewing) return
     if (Array.isArray(_Chat.state.agents) && _Chat.state.agents.length === 0 && !_Chat.state.agentId) return
 
     // 无文字但有附件（文件/记录等）或技能时允许发送
@@ -931,7 +936,6 @@ class ChatMessage extends React.Component {
       waitResp: props.sendResp ? 1 : 0,
       reasoningOpen: !!props.sendResp,
       stallHint: null,
-      cards: props.cards || [],
     }
   }
 
@@ -971,18 +975,17 @@ class ChatMessage extends React.Component {
           return
         }
 
-        if (data.images) this.setState({ images: data.images })
-        if (data.cards) this.setState({ cards: data.cards })
-
-        // 工具调用产出的结构化卡片
-        if (data.type === '_card') {
+        if (data.type === '_sources') {
           try {
-            this.setState({ cards: [...(this.state.cards || []), JSON.parse(data.content)] })
+            this.setState({ sources: JSON.parse(data.content) })
           } catch (e) {
-            console.error('Invalid chat card', e)
+            console.error('Invalid chat sources', e)
           }
           return
         }
+
+        if (data.images) this.setState({ images: data.images })
+        if (data.sources) this.setState({ sources: data.sources })
 
         // 工具执行中的进度提示，收到正文或思考内容后清除
         if (data.type === '_tool') {
@@ -1051,7 +1054,7 @@ class ChatMessage extends React.Component {
         reasoning: this.props.reasoning,
         error: this.props.error,
         images: this.props.images !== undefined ? this.props.images : this.state.images,
-        cards: this.props.cards || this.state.cards || [],
+        sources: this.props.sources !== undefined ? this.props.sources : this.state.sources,
         waitResp: 0,
         reasoningOpen: false,
         toolHint: null,
@@ -1068,11 +1071,18 @@ class ChatMessage extends React.Component {
     const images = (this.state.images || []).filter((image) => image.key)
     if (images.length === 0) return null
 
+    // 公开对话匿名访问时通过 _csrfToken 访问文件（与上传/分享查看一致）
+    const withChatImageToken = (key) => {
+      if (rb.currentUser || !rb.csrfToken || key.includes('_csrfToken=')) return key
+      return `${key}${key.includes('?') ? '&' : '?'}_csrfToken=${rb.csrfToken}`
+    }
+
     return (
       <div className="msg-images">
         {images.map((image, idx) => {
-          const imageUrl = `${rb.baseUrl}/filex/img/${image.key}`
-          const thumbUrl = `${imageUrl}${image.key.includes('?') ? '&' : '?'}imageView2/2/w/300/interlace/1/q/90`
+          const imageKey = withChatImageToken(image.key)
+          const imageUrl = `${rb.baseUrl}/filex/img/${imageKey}`
+          const thumbUrl = `${imageUrl}${imageUrl.includes('?') ? '&' : '?'}imageView2/2/w/300/interlace/1/q/90`
           return (
             <a
               className="msg-image"
@@ -1084,7 +1094,7 @@ class ChatMessage extends React.Component {
               onClick={(e) => {
                 e.preventDefault()
                 RbPreview.create(
-                  images.map((item) => item.key),
+                  images.map((item) => withChatImageToken(item.key)),
                   idx,
                   null,
                   true, // noShare
@@ -1094,6 +1104,55 @@ class ChatMessage extends React.Component {
             </a>
           )
         })}
+      </div>
+    )
+  }
+
+  renderSources() {
+    const sources = this.state.sources || []
+    if (sources.length === 0) return null
+
+    const lines = []
+    const documents = {}
+    const titles = {}
+    sources.forEach((source) => {
+      if (!source || !source.knowledgeName) return
+      if (source.document) {
+        const key = `${source.knowledgeName}\n${source.document}`
+        let item = documents[key]
+        if (!item) {
+          item = { knowledgeName: source.knowledgeName, document: source.document, pages: [] }
+          documents[key] = item
+          lines.push(item)
+        }
+        const pages = Array.isArray(source.pages) ? source.pages : []
+        pages.forEach((page) => {
+          const no = parseInt(page, 10)
+          if (!isNaN(no) && item.pages.indexOf(no) === -1) item.pages.push(no)
+        })
+      } else {
+        if (!titles[source.knowledgeName]) titles[source.knowledgeName] = []
+        if (source.title && titles[source.knowledgeName].indexOf(source.title) === -1) {
+          titles[source.knowledgeName].push(source.title)
+        }
+      }
+    })
+    Object.keys(titles).forEach((knowledgeName) => {
+      if (titles[knowledgeName].length > 0) lines.push({ knowledgeName, titles: titles[knowledgeName] })
+    })
+    if (lines.length === 0) return null
+
+    return (
+      <div className="msg-sources text-muted">
+        {lines.map((item, idx) => (
+          <div className="msg-source" key={idx}>
+            {$L('来自知识库')}《{item.knowledgeName}》
+            {item.document && `《${item.document}》`}
+            {item.document && item.pages.length > 0
+              ? `${$L('第')}${item.pages.sort((a, b) => a - b).join('、')}${$L('页')}`
+              : item.titles && item.titles.join('、')}
+          </div>
+        ))}
       </div>
     )
   }
@@ -1138,7 +1197,7 @@ class ChatMessage extends React.Component {
         <div className="msg-action">
           {this.props.role === 'user' && this.state.sendTime && (
             <span className="fs-12 text-muted mr-1">
-              <DateShow date={moment(Number(this.state.sendTime)).format('YYYY-MM-DD HH:mm:ss')} showOrigin />
+              <DateShow date={moment(Number(this.state.sendTime)).format('YYYY-MM-DD HH:mm:ss')} />
             </span>
           )}
           {this._feedbackable() && (
@@ -1257,8 +1316,8 @@ class ChatMessage extends React.Component {
             </div>
           )}
           <RichContent content={this.state.content} ready={ready} />
-          {this.renderCards(ready)}
           {this.renderImages()}
+          {this.renderSources()}
           {this.state.error && (
             <div className="msg-text">
               <span className="text-danger">
@@ -1276,107 +1335,10 @@ class ChatMessage extends React.Component {
     return null
   }
 
-  // 工具调用产出的结构化结果卡片
-  renderCards(ready) {
-    const cards = this.state.cards || []
-    if (cards.length === 0) return null
-
-    return (
-      <div className="msg-toolcards">
-        {cards.map((card, idx) => (
-          <ToolCard card={card} key={idx} disabled={!ready} onAction={(text) => this._quickSend(text)} />
-        ))}
-      </div>
-    )
-  }
-
-  _quickSend(text) {
-    const _Chat = this.props._ChatMessages && this.props._ChatMessages.props._Chat
-    _Chat && _Chat.sendText(text)
-  }
-
   renderError() {
     return (
       <div className="msg-error">
         <div className="msg-content">{this.state.error || 'UNKNOW ERROR'}</div>
-      </div>
-    )
-  }
-}
-
-// 工具调用结构化结果卡片
-class ToolCard extends React.Component {
-  render() {
-    const card = this.props.card || {}
-    if (card.type === 'records') return this.renderRecords(card)
-    if (card.type === 'recordAction') return this.renderRecordAction(card)
-    return null
-  }
-
-  renderRecordLink(id, text) {
-    return (
-      <a href={`${rb.baseUrl}/app/redirect?id=${id}&type=newtab`} target="_blank" rel="noopener noreferrer">
-        {text}
-      </a>
-    )
-  }
-
-  renderRecords(card) {
-    const columns = card.columns || []
-    const rows = card.rows || []
-    // 其余列按百分比定宽，名称列占剩余宽度
-    const widths = { approvalState: '16%', owningUser: '20%', modifiedOn: '26%' }
-    return (
-      <div className="msg-card">
-        <div className="msg-card-head">
-          <span className="msg-card-title">
-            <i className="mdi mdi-table" /> {card.entityLabel || card.entity || $L('查询结果')}
-            {card.total > 0 ? ` · ${$L('共 %s 条', card.total)}` : ''}
-          </span>
-        </div>
-        <div className="msg-card-body">
-          <table className="table table-sm mb-0">
-            <thead>
-              <tr>
-                {columns.map((c) => (
-                  <th key={c.key} style={widths[c.key] ? { width: widths[c.key] } : null}>
-                    {c.label}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row, idx) => (
-                <tr key={idx}>
-                  {columns.map((c, cidx) => {
-                    const raw = (row.cells || {})[c.key]
-                    const text = c.key === 'modifiedOn' && raw ? $shortDate(raw) || raw : raw
-                    return (
-                      <td key={c.key} title={text || null}>
-                        {cidx === 0 && row.id ? this.renderRecordLink(row.id, text || row.id) : text}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    )
-  }
-
-  renderRecordAction(card) {
-    const title = card.action === 'updated' ? $L('已更新记录') : $L('已新建记录')
-    return (
-      <div className="msg-card">
-        <div className="msg-card-head">
-          <span className="msg-card-title">
-            <i className="mdi mdi-check-circle-outline" /> {title}
-            {card.name ? ` · ${card.name}` : ''}
-          </span>
-          {card.id && <span className="msg-card-extra">{this.renderRecordLink(card.id, $L('查看记录'))}</span>}
-        </div>
       </div>
     )
   }
@@ -1389,9 +1351,18 @@ class RichContent extends React.Component {
     if (!content) return null
     if (md === false) return <div className="msg-text msg-plaintext">{content}</div>
 
+    let html = _chatMarked.parse(FixMd.fix(content))
+    // 公开对话匿名访问时通过 _csrfToken 访问图片（与分享查看一致）
+    if (!rb.currentUser && rb.csrfToken && html.includes('/filex/img/')) {
+      html = html.replace(/(<img[^>]+src="[^"]*\/filex\/img\/[^"]*)"/g, (s, src) => {
+        if (src.includes('_csrfToken=')) return s
+        return `${src}${src.includes('?') ? '&' : '?'}_csrfToken=${rb.csrfToken}"`
+      })
+    }
+
     return (
       <div className="msg-text" ref={(c) => (this._$el = c)}>
-        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: _chatMarked.parse(window.FixMd.fix(content)) }}></span>
+        <span className="markdown-body" dangerouslySetInnerHTML={{ __html: html }}></span>
       </div>
     )
   }
@@ -1755,8 +1726,8 @@ class ChatSidebar extends React.Component {
 
   componentDidUpdate(props, prevState) {
     if (prevState.current !== this.state.current && this.state.current) {
-      // 管理员查看他人会话时不持久化，避免下次打开加载别人的会话
-      if (!this.props._Chat.state.viewAsAdmin) {
+      // 非本人普通会话（系统会话、管理员查看他人/访客会话）时不持久化，避免下次打开加载别人的会话
+      if (!this.props._Chat.state.viewing) {
         $storage.set('__AiBotLastChatId', this.state.current)
       }
     }
@@ -1786,8 +1757,8 @@ class ChatSidebar extends React.Component {
 
       if (this.state.current) {
         const exists = data.some((g) => g.items.some((x) => x.chatid === this.state.current))
-        // 管理员查看他人会话时不重置（该会话不在自己的列表里）
-        if (!exists && !this.props._Chat.state.viewAsAdmin) {
+        // 非本人普通会话（系统会话、管理员查看他人/访客会话）时不重置（该会话不在自己的列表里）
+        if (!exists && !this.props._Chat.state.viewing) {
           this.props._Chat.initChat()
           this.setState({ current: null })
         }
@@ -2201,4 +2172,10 @@ class RecordSelectorModal2 extends RecordSelectorModal {
       </div>
     )
   }
+}
+
+const FixMd = {
+  fix(md) {
+    return md
+  },
 }

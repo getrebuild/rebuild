@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.vector;
 
+import com.alibaba.fastjson.JSONArray;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.AskRequest;
@@ -32,6 +33,7 @@ import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collections;
 import java.util.Iterator;
@@ -57,6 +59,17 @@ class AibotFileSupport {
     private static final int MAX_IMAGE_BYTES = 4 * 1024 * 1024;
     private static final int MAX_IMAGE_PIXELS = 40_000_000;
     private static final int MAX_IMAGE_EDGE = 2048;
+
+    // 过小、空白/渐变的装饰图没有信息量，不落盘也不送视觉模型
+    private static final int MIN_USEFUL_IMAGE_EDGE = 48;
+    // 区域均值缩略图边长，用于检测细线条细节
+    private static final int DETAIL_GRID_EDGE = 256;
+    private static final int DETAIL_MIN_DIFF = 10;
+    private static final double DETAIL_MIN_RATIO = 0.002d;
+    // 判重指纹：64×64 区域均值图，仅同尺寸且均值与最大块差都很小时才视为重复
+    private static final int FINGERPRINT_SIZE = 64;
+    private static final double DUPLICATE_MEAN_DIFF = 1.5d;
+    private static final int DUPLICATE_MAX_DIFF = 12;
 
     /**
      * 将图片原始名称处理为可安全拼接到文件名中的片段。
@@ -91,6 +104,192 @@ class AibotFileSupport {
             return agent.available() && StringUtils.isNotBlank(agent.visionModel());
         }
         return Config.availableAiBot() && StringUtils.isNotBlank(Config.getVisionModel());
+    }
+
+    /**
+     * 是否为有信息量的图片：尺寸不过小，且存在足够的局部明暗差异（排除空白、纯色与平滑渐变）。
+     *
+     * @param imageFile
+     * @return
+     */
+    static boolean isUsefulImage(File imageFile) {
+        ImageInfo info = analyzeImage(imageFile);
+        return info != null && info.useful;
+    }
+
+    /**
+     * 一次解码同时计算有用性（区域均值网格 + 局部梯度）与判重指纹。
+     *
+     * @param imageFile
+     * @return
+     */
+    static ImageInfo analyzeImage(File imageFile) {
+        if (imageFile == null || !imageFile.isFile()) return null;
+        try {
+            BufferedImage image = ImageIO.read(imageFile);
+            if (image == null) return null;
+            int width = image.getWidth();
+            int height = image.getHeight();
+            if (width <= 0 || height <= 0) return null;
+
+            int cellWidth = Math.max(1, (width + DETAIL_GRID_EDGE - 1) / DETAIL_GRID_EDGE);
+            int cellHeight = Math.max(1, (height + DETAIL_GRID_EDGE - 1) / DETAIL_GRID_EDGE);
+            int cols = (width + cellWidth - 1) / cellWidth;
+            int rows = (height + cellHeight - 1) / cellHeight;
+            int cells = cols * rows;
+
+            int[] sumR = new int[cells];
+            int[] sumG = new int[cells];
+            int[] sumB = new int[cells];
+            int[] counts = new int[cells];
+            int[] xCell = new int[width];
+            for (int x = 0; x < width; x++) xCell[x] = x / cellWidth;
+
+            int[] pixels = image.getRGB(0, 0, width, height, null, 0, width);
+            for (int y = 0; y < height; y++) {
+                int rowBase = (y / cellHeight) * cols;
+                int pixelBase = y * width;
+                for (int x = 0; x < width; x++) {
+                    int rgb = pixels[pixelBase + x];
+                    int idx = rowBase + xCell[x];
+                    sumR[idx] += (rgb >> 16) & 0xFF;
+                    sumG[idx] += (rgb >> 8) & 0xFF;
+                    sumB[idx] += rgb & 0xFF;
+                    counts[idx]++;
+                }
+            }
+
+            int[] gridR = new int[cells];
+            int[] gridG = new int[cells];
+            int[] gridB = new int[cells];
+            int[] gray = new int[cells];
+            for (int i = 0; i < cells; i++) {
+                int count = Math.max(1, counts[i]);
+                int r = sumR[i] / count;
+                int g = sumG[i] / count;
+                int b = sumB[i] / count;
+                gridR[i] = r;
+                gridG[i] = g;
+                gridB[i] = b;
+                gray[i] = (r * 30 + g * 59 + b * 11) / 100;
+            }
+
+            boolean useful = width >= MIN_USEFUL_IMAGE_EDGE && height >= MIN_USEFUL_IMAGE_EDGE
+                    && hasEnoughDetail(gray, cols, rows);
+            int[] fingerprint = buildFingerprint(gridR, gridG, gridB, cols, rows);
+            return new ImageInfo(width, height, useful, fingerprint);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static boolean hasEnoughDetail(int[] gray, int cols, int rows) {
+        // 排除边缘噪声与装饰边框，只看画面内部的实际细节
+        int margin = Math.max(2, Math.min(cols, rows) / 20);
+        int innerCols = cols - margin * 2;
+        int innerRows = rows - margin * 2;
+        if (innerCols < 8 || innerRows < 8) return false;
+
+        int maxCol = cols - margin - 1;
+        int maxRow = rows - margin - 1;
+        int diffCount = 0;
+        int total = 0;
+        for (int r = margin; r <= maxRow; r++) {
+            int base = r * cols;
+            for (int c = margin; c <= maxCol; c++) {
+                int value = gray[base + c];
+                if (c < maxCol) {
+                    total++;
+                    if (Math.abs(value - gray[base + c + 1]) >= DETAIL_MIN_DIFF) diffCount++;
+                }
+                if (r < maxRow) {
+                    total++;
+                    if (Math.abs(value - gray[base + cols + c]) >= DETAIL_MIN_DIFF) diffCount++;
+                }
+            }
+        }
+        return total > 0 && diffCount >= 4 && (double) diffCount / total >= DETAIL_MIN_RATIO;
+    }
+
+    private static int[] buildFingerprint(int[] gridR, int[] gridG, int[] gridB, int cols, int rows) {
+        int[] fingerprint = new int[FINGERPRINT_SIZE * FINGERPRINT_SIZE];
+        for (int fy = 0; fy < FINGERPRINT_SIZE; fy++) {
+            int y0 = fy * rows / FINGERPRINT_SIZE;
+            int y1 = Math.min(rows, Math.max(y0 + 1, (fy + 1) * rows / FINGERPRINT_SIZE));
+            for (int fx = 0; fx < FINGERPRINT_SIZE; fx++) {
+                int x0 = fx * cols / FINGERPRINT_SIZE;
+                int x1 = Math.min(cols, Math.max(x0 + 1, (fx + 1) * cols / FINGERPRINT_SIZE));
+                int r = 0;
+                int g = 0;
+                int b = 0;
+                int count = 0;
+                for (int y = y0; y < y1; y++) {
+                    int base = y * cols;
+                    for (int x = x0; x < x1; x++) {
+                        int idx = base + x;
+                        r += gridR[idx];
+                        g += gridG[idx];
+                        b += gridB[idx];
+                        count++;
+                    }
+                }
+                count = Math.max(1, count);
+                fingerprint[fy * FINGERPRINT_SIZE + fx] = ((r / count) << 16) | ((g / count) << 8) | (b / count);
+            }
+        }
+        return fingerprint;
+    }
+
+    /**
+     * 是否为同内容重复图：要求尺寸完全一致，且区域均值指纹的平均差与最大块差都很小，
+     * 避免版式相同但文字/数值不同的截图被误判。
+     *
+     * @param a
+     * @param b
+     * @return
+     */
+    static boolean isDuplicate(ImageInfo a, ImageInfo b) {
+        if (a == null || b == null || a.fingerprint == null || b.fingerprint == null) return false;
+        if (a.width != b.width || a.height != b.height) return false;
+        if (a.fingerprint.length == 0 || a.fingerprint.length != b.fingerprint.length) return false;
+
+        int sum = 0;
+        int max = 0;
+        for (int i = 0; i < a.fingerprint.length; i++) {
+            int pa = a.fingerprint[i];
+            int pb = b.fingerprint[i];
+            int diff = (Math.abs(((pa >> 16) & 0xFF) - ((pb >> 16) & 0xFF))
+                    + Math.abs(((pa >> 8) & 0xFF) - ((pb >> 8) & 0xFF))
+                    + Math.abs((pa & 0xFF) - (pb & 0xFF))) / 3;
+            sum += diff;
+            if (diff > max) max = diff;
+        }
+        return max <= DUPLICATE_MAX_DIFF && (double) sum / a.fingerprint.length <= DUPLICATE_MEAN_DIFF;
+    }
+
+    static class ImageInfo {
+        final int width;
+        final int height;
+        final boolean useful;
+        final int[] fingerprint;
+
+        ImageInfo(int width, int height, boolean useful, int[] fingerprint) {
+            this.width = width;
+            this.height = height;
+            this.useful = useful;
+            this.fingerprint = fingerprint;
+        }
+    }
+
+    static void writeImagesManifest(File imagesDir, JSONArray entries) {
+        if (imagesDir == null || entries == null) return;
+        try {
+            FileUtils.forceMkdir(imagesDir);
+            File manifest = new File(imagesDir, VectorData.IMAGES_MANIFEST);
+            FileUtils.writeStringToFile(manifest, entries.toJSONString(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            log.warn("Failed to write images manifest : {}", imagesDir, e);
+        }
     }
 
     /**

@@ -44,7 +44,7 @@ import static com.rebuild.core.service.trigger.TriggerHelper.tryParseTargetEntit
  * @author devezhao
  * @since 2026/11/6
  */
-public class ListConfigs implements Tool, AdminGuard {
+public class ListConfigs implements Tool, AdminGuard, OnDemand {
 
     private static final String TYPE_TRIGGER = "trigger";
     private static final String TYPE_APPROVAL = "approval";
@@ -87,6 +87,10 @@ public class ListConfigs implements Tool, AdminGuard {
         if (StringUtils.isBlank(configType)) {
             throw new KnownToolException("configType 不能为空，可用值 " + TYPE_ALL);
         }
+        int expectedEntityCode = configEntityCode(configType);
+        if (expectedEntityCode == -1) {
+            throw new KnownToolException("未知的配置类型 : " + configType + "，可用值 " + TYPE_ALL);
+        }
 
         Entity sourceEntity = null;
         String entityIdent = args.getString("entity");
@@ -97,28 +101,86 @@ public class ListConfigs implements Tool, AdminGuard {
             }
         }
 
+        boolean enabledOnly = args.getBooleanValue("enabledOnly");
+        boolean summary = args.getBooleanValue("summary");
+
+        ID configIdFilter = null;
+        String idIdent = StringUtils.trimToNull(args.getString("id"));
+        if (idIdent != null) {
+            if (!ID.isId(idIdent)) {
+                throw new KnownToolException("无效的配置 ID : " + idIdent);
+            }
+            configIdFilter = ID.valueOf(idIdent);
+            if (configIdFilter.getEntityCode() != expectedEntityCode) {
+                throw new KnownToolException("配置 ID (id) 与配置类型 (configType) 不匹配 : " + idIdent);
+            }
+        }
+        String actionTypeFilter = StringUtils.trimToNull(args.getString("actionType"));
+        if (actionTypeFilter != null) {
+            try {
+                actionTypeFilter = ActionType.valueOf(actionTypeFilter.toUpperCase()).name();
+            } catch (IllegalArgumentException ex) {
+                throw new KnownToolException("未知的动作类型 (actionType) : " + actionTypeFilter
+                        + "，可用值 : " + StringUtils.join(ActionType.values(), "、"));
+            }
+        }
+
+        JSONObject result;
         switch (configType) {
             case TYPE_TRIGGER:
-                return listTriggers(sourceEntity);
+                result = listTriggers(sourceEntity, enabledOnly, summary, configIdFilter, actionTypeFilter);
+                break;
             case TYPE_APPROVAL:
-                return listApprovals(sourceEntity);
+                result = listApprovals(sourceEntity, enabledOnly, summary, configIdFilter);
+                break;
             case TYPE_TRANSFORM:
-                return listTransforms(sourceEntity);
+                result = listTransforms(sourceEntity, enabledOnly, summary, configIdFilter);
+                break;
             case TYPE_REPORT_TEMPLATE:
-                return listReportTemplates(sourceEntity);
+                result = listReportTemplates(sourceEntity, enabledOnly, summary, configIdFilter);
+                break;
             default:
                 throw new KnownToolException("未知的配置类型 : " + configType + "，可用值 " + TYPE_ALL);
+        }
+        if (summary) {
+            String message = StringUtils.defaultString(result.getString("message"));
+            result.put("message", message + "当前为摘要模式（未返回条件与配置内容），需要详情请去掉 summary 参数重新查询");
+        }
+        return result;
+    }
+
+    /**
+     * @param configType
+     * @return 对应配置表的实体码，未知类型返回 -1
+     */
+    private static int configEntityCode(String configType) {
+        switch (configType) {
+            case TYPE_TRIGGER:
+                return EntityHelper.RobotTriggerConfig;
+            case TYPE_APPROVAL:
+                return EntityHelper.RobotApprovalConfig;
+            case TYPE_TRANSFORM:
+                return EntityHelper.TransformConfig;
+            case TYPE_REPORT_TEMPLATE:
+                return EntityHelper.DataReportConfig;
+            default:
+                return -1;
         }
     }
 
     /**
      * @param sourceEntity
+     * @param enabledOnly
+     * @param summary
+     * @param filterConfigId
+     * @param actionType
      * @return
      */
-    private JSONObject listTriggers(Entity sourceEntity) {
+    private JSONObject listTriggers(Entity sourceEntity, boolean enabledOnly, boolean summary,
+                                    ID filterConfigId, String actionType) {
         Object[][] rows = queryConfigs(
                 "select configId,name,belongEntity,when,whenFilter,actionType,actionContent,priority,isDisabled from RobotTriggerConfig",
-                sourceEntity, "priority desc, modifiedOn desc");
+                sourceEntity, enabledOnly, filterConfigId, actionType, "priority desc, modifiedOn desc");
 
         int enabled = 0;
         JSONArray configs = new JSONArray();
@@ -129,17 +191,22 @@ public class ListConfigs implements Tool, AdminGuard {
             boolean isDisabled = ObjectUtils.toBool(row[8]);
             if (!isDisabled) enabled++;
 
-            JSONObject t = buildCommonItem(configId, row[1], belongEntity, isDisabled,
-                    "/admin/robot/trigger/" + configId);
+            String rawActionType = (String) row[5];
+            String configUrl = "AIPROCESS".equals(rawActionType)
+                    ? "/admin/aibot2/aiprocess/" + configId
+                    : "/admin/robot/trigger/" + configId;
+            JSONObject t = buildCommonItem(configId, row[1], belongEntity, isDisabled, configUrl);
             t.put("priority", row[7]);
 
             buildWhen(t, ObjectUtils.toInt(row[3], 0));
-            buildActionType(t, (String) row[5]);
+            buildActionType(t, rawActionType);
 
-            t.put("whenFilter", ToolHelper.parseJsonOrRaw((String) row[4]));
             String rawActionContent = (String) row[6];
-            putContent(t, "actionContent", rawActionContent);
             buildTargetEntity(t, rawActionContent, belongEntity);
+            if (!summary) {
+                t.put("whenFilter", ToolHelper.parseJsonOrRaw((String) row[4]));
+                putContent(t, "actionContent", rawActionContent);
+            }
 
             configs.add(t);
         }
@@ -157,10 +224,10 @@ public class ListConfigs implements Tool, AdminGuard {
      * @param sourceEntity
      * @return
      */
-    private JSONObject listApprovals(Entity sourceEntity) {
+    private JSONObject listApprovals(Entity sourceEntity, boolean enabledOnly, boolean summary, ID filterConfigId) {
         Object[][] rows = queryConfigs(
                 "select configId,name,belongEntity,flowDefinition,isDisabled from RobotApprovalConfig",
-                sourceEntity, "modifiedOn desc");
+                sourceEntity, enabledOnly, filterConfigId, null, "modifiedOn desc");
 
         int enabled = 0;
         JSONArray configs = new JSONArray();
@@ -171,7 +238,7 @@ public class ListConfigs implements Tool, AdminGuard {
             ID configId = (ID) row[0];
             JSONObject t = buildCommonItem(configId, row[1], (String) row[2], isDisabled,
                     "/admin/robot/approval/" + configId);
-            putContent(t, "flowDefinition", (String) row[3]);
+            if (!summary) putContent(t, "flowDefinition", (String) row[3]);
 
             configs.add(t);
         }
@@ -188,10 +255,10 @@ public class ListConfigs implements Tool, AdminGuard {
      * @param sourceEntity
      * @return
      */
-    private JSONObject listTransforms(Entity sourceEntity) {
+    private JSONObject listTransforms(Entity sourceEntity, boolean enabledOnly, boolean summary, ID filterConfigId) {
         Object[][] rows = queryConfigs(
                 "select configId,name,belongEntity,targetEntity,config,isDisabled from TransformConfig",
-                sourceEntity, "modifiedOn desc");
+                sourceEntity, enabledOnly, filterConfigId, null, "modifiedOn desc");
 
         int enabled = 0;
         JSONArray configs = new JSONArray();
@@ -212,7 +279,7 @@ public class ListConfigs implements Tool, AdminGuard {
                 t.put("targetEntityMissing", true);
             }
 
-            putContent(t, "config", (String) row[4]);
+            if (!summary) putContent(t, "config", (String) row[4]);
 
             configs.add(t);
         }
@@ -230,10 +297,10 @@ public class ListConfigs implements Tool, AdminGuard {
      * @param sourceEntity
      * @return
      */
-    private JSONObject listReportTemplates(Entity sourceEntity) {
+    private JSONObject listReportTemplates(Entity sourceEntity, boolean enabledOnly, boolean summary, ID filterConfigId) {
         Object[][] rows = queryConfigs(
                 "select configId,name,belongEntity,templateFile,templateContent,templateType,extraDefinition,isDisabled from DataReportConfig",
-                sourceEntity, "modifiedOn desc");
+                sourceEntity, enabledOnly, filterConfigId, null, "modifiedOn desc");
 
         int enabled = 0;
         JSONArray configs = new JSONArray();
@@ -247,8 +314,10 @@ public class ListConfigs implements Tool, AdminGuard {
 
             buildTemplateType(t, ObjectUtils.toInt(row[5], DataReportManager.TYPE_RECORD));
             t.put("templateFile", row[3]);
-            putContent(t, "templateContent", (String) row[4]);
-            t.put("extraDefinition", ToolHelper.parseJsonOrRaw((String) row[6]));
+            if (!summary) {
+                putContent(t, "templateContent", (String) row[4]);
+                t.put("extraDefinition", ToolHelper.parseJsonOrRaw((String) row[6]));
+            }
 
             configs.add(t);
         }
@@ -262,20 +331,45 @@ public class ListConfigs implements Tool, AdminGuard {
     }
 
     /**
-     * 按实体过滤查询配置，统一上限截断
+     * 按实体/启用状态/配置ID/动作类型过滤查询配置，统一上限截断
      *
      * @param selectFrom
      * @param sourceEntity
+     * @param enabledOnly
+     * @param configId
+     * @param actionType 仅 RobotTriggerConfig 有该字段，其他类型传 null
      * @param orderBy
      * @return
      */
-    private Object[][] queryConfigs(String selectFrom, Entity sourceEntity, String orderBy) {
-        String sql = selectFrom;
-        if (sourceEntity != null) sql += " where belongEntity = ?";
-        sql += " order by " + orderBy;
+    private Object[][] queryConfigs(String selectFrom, Entity sourceEntity, boolean enabledOnly,
+                                    ID configId, String actionType, String orderBy) {
+        StringBuilder sql = new StringBuilder(selectFrom);
+        List<Object> params = new ArrayList<>();
+        boolean hasWhere = false;
+        if (sourceEntity != null) {
+            sql.append(" where belongEntity = ?");
+            params.add(sourceEntity.getName());
+            hasWhere = true;
+        }
+        if (enabledOnly) {
+            sql.append(hasWhere ? " and " : " where ").append("isDisabled = 'F'");
+            hasWhere = true;
+        }
+        if (configId != null) {
+            sql.append(hasWhere ? " and " : " where ").append("configId = ?");
+            params.add(configId);
+            hasWhere = true;
+        }
+        if (StringUtils.isNotBlank(actionType)) {
+            sql.append(hasWhere ? " and " : " where ").append("actionType = ?");
+            params.add(actionType);
+        }
+        sql.append(" order by ").append(orderBy);
 
-        Query query = Application.createQueryNoFilter(sql).setLimit(MAX_CONFIGS);
-        if (sourceEntity != null) query = query.setParameter(1, sourceEntity.getName());
+        Query query = Application.createQueryNoFilter(sql.toString()).setLimit(MAX_CONFIGS);
+        for (int i = 0; i < params.size(); i++) {
+            query = query.setParameter(i + 1, params.get(i));
+        }
         return query.array();
     }
 

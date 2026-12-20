@@ -34,7 +34,7 @@ import java.util.List;
  * @since 2026/8/9
  */
 @Slf4j
-public class ScheduleTask implements Tool, PersonalGuard {
+public class ScheduleTask implements Tool, PersonalGuard, OnDemand {
 
     private static final List<String> SCHEDULE_TYPES =
             Arrays.asList("once", "daily", "weekly", "monthly", "workdays");

@@ -40,8 +40,8 @@ public class Message implements Serializable {
     private JSONArray toolHistory;
     // 知识库检索命中的图片，随回答展示
     private JSONArray images;
-    // 工具调用产出的结构化展示卡片
-    private JSONArray cards;
+    // 本轮回答引用的知识库页面（知识库名称与页面标题），随回答展示
+    private JSONArray sources;
 
     private ID userReqChatid;
     private JSON userReqJson;
@@ -82,15 +82,15 @@ public class Message implements Serializable {
 
     protected Message(String role, String content, String reasoning, String error, ChatRequest chatRequest,
                       JSONArray toolHistory, JSONArray images) {
-        this(role, content, reasoning, error, chatRequest);
-        this.toolHistory = toolHistory;
-        this.images = images;
+        this(role, content, reasoning, error, chatRequest, toolHistory, images, null);
     }
 
     protected Message(String role, String content, String reasoning, String error, ChatRequest chatRequest,
-                      JSONArray toolHistory, JSONArray images, JSONArray cards) {
-        this(role, content, reasoning, error, chatRequest, toolHistory, images);
-        this.cards = cards;
+                      JSONArray toolHistory, JSONArray images, JSONArray sources) {
+        this(role, content, reasoning, error, chatRequest);
+        this.toolHistory = toolHistory;
+        this.images = images;
+        this.sources = sources;
     }
 
     protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson, JSONArray toolHistory) {
@@ -99,15 +99,15 @@ public class Message implements Serializable {
 
     protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson,
                       JSONArray toolHistory, JSONArray images) {
-        this(role, content, reasoning, error, userReqChatid, userReqJson);
-        this.toolHistory = toolHistory;
-        this.images = images;
+        this(role, content, reasoning, error, userReqChatid, userReqJson, toolHistory, images, null);
     }
 
     protected Message(String role, String content, String reasoning, String error, ID userReqChatid, JSON userReqJson,
-                      JSONArray toolHistory, JSONArray images, JSONArray cards) {
-        this(role, content, reasoning, error, userReqChatid, userReqJson, toolHistory, images);
-        this.cards = cards;
+                      JSONArray toolHistory, JSONArray images, JSONArray sources) {
+        this(role, content, reasoning, error, userReqChatid, userReqJson);
+        this.toolHistory = toolHistory;
+        this.images = images;
+        this.sources = sources;
     }
 
     /**
@@ -135,7 +135,7 @@ public class Message implements Serializable {
             if (reasoning != null) d.put("reasoning", reasoning);
             if (toolHistory != null) d.put("toolHistory", toolHistory);
             if (images != null && !images.isEmpty()) d.put("images", images);
-            if (cards != null && !cards.isEmpty()) d.put("cards", cards);
+            if (sources != null && !sources.isEmpty()) d.put("sources", sources);
         }
 
         d.put("_chatid", userReqChatid);

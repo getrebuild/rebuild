@@ -1,6 +1,7 @@
 {
   "type": "function",
-  "userDescription": "把文本内容写成临时文件并生成下载链接",
+  "userDescription": "生成文件。将内容保存为文件并提供下载链接",
+  "aiShortDescription": "将 AI 生成或整理好的文本内容保存为文件并提供下载链接，适合导出 CSV、Markdown、JSON、HTML、代码等纯文本内容；业务数据导出用 ExportReport，二进制文件或记录附件用 UploadFile",
   "function": {
     "name": "WriteFile",
     "description": "把文本内容保存为临时文件并生成下载链接。当用户需要把 AI 生成或整理好的内容交付为文件下载时使用，如导出 CSV、下载 Markdown/JSON/HTML/XML/YAML/SQL/代码、生成说明文档或配置示例等。只适用于完整内容已经生成好的场景；查询或导出业务数据请用 ExportReport，图片、Office 文档等二进制文件或需要成为记录附件的内容请用 UploadFile。\n\nfileName 必须带扩展名，不限制扩展名，任何纯文本格式都可以写，扩展名只用于标识文件类型。content 必须是完整的 UTF-8 文本，一次性传入全文，不要分段多次调用；单文件最大 2MB。CSV 文件会自动添加 UTF-8 BOM 以兼容 Excel，无需自行处理。\n\n返回的 downloadUrl 有效期 2 天，请在回复中以 Markdown 链接原样展示给用户，不要改写链接。文件只用于临时下载，系统会定时清理临时目录，不会保存为业务附件。",

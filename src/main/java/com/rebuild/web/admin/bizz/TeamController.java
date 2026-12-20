@@ -16,6 +16,7 @@ import com.rebuild.core.Application;
 import com.rebuild.core.configuration.general.DataListManager;
 import com.rebuild.core.privileges.TeamService;
 import com.rebuild.core.privileges.UserHelper;
+import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.EntityController;
 import com.rebuild.web.IdParam;
 import lombok.extern.slf4j.Slf4j;
@@ -44,7 +45,7 @@ public class TeamController extends EntityController {
         ModelAndView mv = createModelAndView("/admin/bizuser/team-list", "Team", user);
 
         JSON config = DataListManager.instance.getListFields("Team", user);
-        mv.getModel().put("DataListConfig", JSON.toJSONString(config));
+        mv.getModel().put("DataListConfig", JSONUtils.toSafeJson(config));
         return mv;
     }
 

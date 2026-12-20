@@ -113,7 +113,6 @@ module.exports = {
     $moment: true,
     $expired: true,
     $fromNow: true,
-    $toNow: true,
     $shortDate: true,
     $L: true,
     $isTrue: true,

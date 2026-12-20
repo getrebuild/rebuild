@@ -15,7 +15,7 @@
           <div class="page-head-title">
             [[${bundle.L('触发器')}]]
             <span class="sub-title">[[${name ?: bundle.L('未命名')}]]</span>
-            <span th:if="${isDisabled}" class="badge badge-grey badge-pill up-1 ml-1 J_confDisabled">[[${bundle.L('未启用')}]]</span>
+            <span th:if="${isDisabled}" class="badge badge-grey badge-pill up-1 ml-1 J_confDisabled">[[${bundle.L('已禁用')}]]</span>
           </div>
           <div class="clearfix"></div>
         </div>
@@ -205,14 +205,14 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
-        configId: '[[${configId}]]',
-        actionType: '[[${actionType}]]',
-        sourceEntity: '[[${sourceEntity}]]',
-        sourceEntityIsDetail: '[[${sourceEntityIsDetail}]]',
-        when: ~~'[[${when}]]',
-        whenTimer: '[[${whenTimer}]]',
+        configId: /*[[${configId != null ? configId.toString() : ''}]]*/ '',
+        actionType: /*[[${actionType ?: ''}]]*/ '',
+        sourceEntity: /*[[${sourceEntity ?: ''}]]*/ '',
+        sourceEntityIsDetail: /*[[${sourceEntityIsDetail ?: false}]]*/ false,
+        when: /*[[${when ?: 0}]]*/ 0,
+        whenTimer: /*[[${whenTimer ?: ''}]]*/ '',
         whenFilter: [(${whenFilter ?:'null'})],
         actionContent: [(${actionContent ?:'null'})],
       }

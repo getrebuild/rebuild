@@ -37,31 +37,31 @@ html:not(.theme-dark2) {
   --rb-btn-hover-color: var(--rex-primary-strong);
   --rb-btn-active-color: var(--rex-primary-deep);
   --rb-body-bg: var(--rex-bg);
-  /* Rex Light */
-  --rex-nav-bg-1: #0b1527;
-  --rex-nav-bg-2: #0d1a30;
-  --rex-nav-bg-3: #0a1322;
-  --rex-nav-border: #122036;
-  --rex-nav-text: #aebcd4;
-  --rex-nav-text-strong: #e6edf8;
-  --rex-nav-icon: #8fa3c0;
-  --rex-nav-icon-hover: #cfe0ff;
-  --rex-nav-hover-bg: rgba(255, 255, 255, 0.05);
-  --rex-nav-sub-bg: rgba(0, 0, 0, 0.16);
-  --rex-nav-sub-text: #93a6c4;
-  --rex-nav-sub-hover-bg: rgba(255, 255, 255, 0.06);
-  --rex-nav-divider: #6b7f9e;
-  --rex-nav-active-a: rgba(47, 107, 255, 0.24);
-  --rex-nav-active-b: rgba(47, 107, 255, 0.06);
-  --rex-nav-active-border: rgba(96, 147, 255, 0.2);
+  /* Rex 深蓝导航 */
+  --rex-nav-bg-1: #13284f;
+  --rex-nav-bg-2: #102246;
+  --rex-nav-bg-3: #0d1d3a;
+  --rex-nav-border: #1c3663;
+  --rex-nav-text: #b9c9e8;
+  --rex-nav-text-strong: #fff;
+  --rex-nav-icon: #8fa6d4;
+  --rex-nav-icon-hover: #fff;
+  --rex-nav-hover-bg: rgba(255, 255, 255, 0.07);
+  --rex-nav-sub-bg: rgba(0, 0, 0, 0.18);
+  --rex-nav-sub-text: #a8badf;
+  --rex-nav-sub-hover-bg: rgba(255, 255, 255, 0.07);
+  --rex-nav-divider: #6c84b8;
+  --rex-nav-active-a: rgba(47, 107, 255, 0.42);
+  --rex-nav-active-b: rgba(47, 107, 255, 0.1);
+  --rex-nav-active-border: rgba(96, 147, 255, 0.42);
   --rex-nav-active-text: #fff;
-  --rex-nav-sub-active-bg: rgba(47, 107, 255, 0.18);
+  --rex-nav-sub-active-bg: rgba(47, 107, 255, 0.3);
   --rex-nav-scroll-track: rgba(255, 255, 255, 0.06);
   --rex-nav-scroll-thumb: rgba(255, 255, 255, 0.18);
   --rex-nav-scroll-thumb-hover: rgba(255, 255, 255, 0.28);
-  --rex-nav-collapsed-shadow: rgba(2, 8, 20, 0.35);
-  --rex-nav-user-bg-a: #0b1527;
-  --rex-nav-user-bg-b: #12233f;
+  --rex-nav-collapsed-shadow: rgba(2, 8, 20, 0.4);
+  --rex-nav-user-bg-a: #10244d;
+  --rex-nav-user-bg-b: #1a3a7c;
   --rex-nav-user-name: #fff;
   --rex-nav-user-id: var(--rex-nav-icon);
   --rex-nav-brand-toggle: #c7d2e4;
@@ -387,6 +387,10 @@ html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements li.parent > a::be
   color: var(--rex-nav-divider);
 }
 
+html:not(.theme-dark2) body .rb-left-sidebar.v2 .sidebar-elements li > a[target='_blank']::after {
+  color: var(--rex-nav-divider);
+}
+
 html:not(.theme-dark2) body .rb-left-sidebar .bottom-widget {
   background-color: transparent;
   border-top: 1px solid var(--rex-nav-border);
@@ -548,6 +552,12 @@ html:not(.theme-dark2) body .plan-list-wrapper {
 
 html:not(.theme-dark2) body .plan-list-wrapper table tbody tr:hover {
   background-color: var(--rex-soft);
+}
+
+/* 设置页分节标题：仅替换经典灰底条背景色与圆角 */
+html:not(.theme-dark2) body .syscfg .card-body > h5 {
+  background-color: var(--rex-hover);
+  border-radius: 9px;
 }
 
 /* ===== 6. 按钮 ===== */
@@ -891,6 +901,19 @@ html:not(.theme-dark2) body .select2-container--default .select2-selection--mult
   color: var(--rex-primary-deep);
 }
 
+/* 多选标签移除按钮与 UserSelector 保持一致 */
+html:not(.theme-dark2) body .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+  color: #93a9c9;
+  font-size: 15px;
+  line-height: 1;
+  margin-right: 3px;
+  font-weight: normal;
+}
+
+html:not(.theme-dark2) body .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+  color: var(--rex-primary);
+}
+
 /* UserSelector 下拉：列表白底随菜单圆角裁切，避免盖住底部圆角 */
 html:not(.theme-dark2) body .user-selector .dropdown-menu {
   overflow: hidden;
@@ -900,19 +923,6 @@ html:not(.theme-dark2) body .user-selector .dropdown-menu {
 html:not(.theme-dark2) body .user-selector .select2-selection__choice:not(.abtn) {
   height: 26px;
   padding: 4px 6px;
-}
-
-/* UserSelector 已选标签的移除按钮 */
-html:not(.theme-dark2) body .user-selector .select2-selection__choice__remove {
-  color: #93a9c9;
-  font-size: 15px;
-  line-height: 1;
-  margin-right: 3px;
-  font-weight: normal;
-}
-
-html:not(.theme-dark2) body .user-selector .select2-selection__choice__remove:hover {
-  color: var(--rex-primary);
 }
 
 /* UserSelector 选择按钮的悬停与按下反馈 */
@@ -926,6 +936,12 @@ html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:focus
   background-color: #d7e4ff;
   box-shadow: none;
   color: var(--rex-primary-deep);
+}
+
+/* 触发器 AI 编排：多选标签与 UserSelector 已选标签保持一致 */
+html:not(.theme-dark2) body .ai-process .select2-selection__choice {
+  height: 26px;
+  padding: 4px 6px;
 }
 
 html:not(.theme-dark2) body .select2-dropdown {
@@ -1535,12 +1551,12 @@ html:not(.theme-dark2) body .announcement-wrapper > div {
 /* ===== 14. 其他与主题入口 ===== */
 
 html:not(.theme-dark2) body .rb-scroll-top {
-  background-color: rgba(11, 21, 39, 0.6);
+  background-color: rgba(15, 33, 66, 0.6);
   border-radius: 10px;
 }
 
 html:not(.theme-dark2) body .rb-scroll-top:hover {
-  background-color: rgba(11, 21, 39, 0.78);
+  background-color: rgba(15, 33, 66, 0.78);
 }
 
 html:not(.theme-dark2) body .progress-bar {

@@ -5,13 +5,11 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-// 知识库内容只读查看：左侧目录 + 右侧正文，正文中的 [[页面标题]] 可互相跳转
+// 知识库内容只读查看：左侧正文 + 右侧目录，正文中的 [[页面标题]] 可互相跳转
 
 const _kbTitleToId = {}
 
-const _kbListUrl = (location.pathname.indexOf('/admin/integration/aibot-kb') !== -1
-  ? `${rb.baseUrl}/admin/integration/aibot-kb`
-  : `${rb.baseUrl}/admin/aibot2/kb`)
+const _kbListUrl = location.pathname.indexOf('/admin/integration/aibot-kb') !== -1 ? `${rb.baseUrl}/admin/integration/aibot-kb` : `${rb.baseUrl}/admin/aibot2/kb`
 
 const _kbEscAttr = function (s) {
   return String(s || '')
@@ -73,7 +71,7 @@ _kbMarked.use({
       renderer(token) {
         const pageId = _kbTitleToId[token.title]
         if (!pageId) return $escapeHtml(token.title)
-        return `<a href="?page=${encodeURIComponent(pageId)}" class="kb-page-link">${$escapeHtml(token.title)}</a>`
+        return `<a href="?wp=${encodeURIComponent(pageId)}" class="kb-page-link">${$escapeHtml(token.title)}</a>`
       },
     },
   ],
@@ -93,7 +91,7 @@ class KbContent extends React.Component {
     this._reqSeq = 0
     this._staleRetried = false
     this._onPopState = () => {
-      const pageId = $urlp('page')
+      const pageId = $urlp('wp')
       if (pageId) this._openPage(pageId, false)
       else this._openPage(this._defaultPageId(this.state.pages), false)
     }
@@ -113,18 +111,22 @@ class KbContent extends React.Component {
     const navPages = this.state.pages.filter((p) => p.pageType !== 'INDEX')
     return (
       <div className="row">
-        <div className="col-12 col-lg-3 col-xl-2 mb-3 mb-lg-0 pr-0 kb-content-nav">
+        <div className="col-12 col-lg-9 col-xl-10">
+          <div className="card shadow-none mb-0">
+            <div className="card-body">{this._renderMain()}</div>
+          </div>
+        </div>
+        <div className="col-12 col-lg-3 col-xl-2 mt-3 mt-lg-0 pl-0 kb-content-nav">
           <div className="card shadow-none mb-0">
             <div className="card-header">
               <span>{$L('目录')}</span>
-              <small className="text-muted ml-1">({navPages.length})</small>
             </div>
             <div className="list-group list-group-flush">
               {navPages.map((p) => (
                 <a
                   key={p.id}
-                  href={`?page=${encodeURIComponent(p.id)}`}
-                  className={`list-group-item list-group-item-action text-truncate${p.id === this.state.currentId ? ' active' : ''}`}
+                  href={`?wp=${encodeURIComponent(p.id)}`}
+                  className={`list-group-item text-truncate${p.id === this.state.currentId ? ' active' : ''}`}
                   title={p.title}
                   onClick={(e) => this._onNavClick(e, p.id)}>
                   {p.title}
@@ -135,11 +137,6 @@ class KbContent extends React.Component {
             </div>
           </div>
         </div>
-        <div className="col-12 col-lg-9 col-xl-10">
-          <div className="card shadow-none mb-0">
-            <div className="card-body">{this._renderMain()}</div>
-          </div>
-        </div>
       </div>
     )
   }
@@ -148,8 +145,17 @@ class KbContent extends React.Component {
     const { page, loading, error } = this.state
     if (loading) {
       return (
-        <div className="py-5">
-          <div className="spinner"></div>
+        <div className="ph-item rb">
+          <div className="ph-col-12 p-0">
+            <div className="ph-row">
+              <div className="ph-col-6 big"></div>
+              <div className="ph-col-12"></div>
+              <div className="ph-col-10"></div>
+              <div className="ph-col-12"></div>
+              <div className="ph-col-12"></div>
+              <div className="ph-col-8"></div>
+            </div>
+          </div>
         </div>
       )
     }
@@ -209,7 +215,7 @@ class KbContent extends React.Component {
         return
       }
 
-      const wanted = forceDefault ? null : $urlp('page')
+      const wanted = forceDefault ? null : $urlp('wp')
       const exists = wanted && pages.some((p) => p.id === wanted)
       const targetId = exists || (wanted && truncated) ? wanted : this._defaultPageId(pages)
       if (targetId !== wanted) this._replaceUrl(targetId)
@@ -267,11 +273,11 @@ class KbContent extends React.Component {
   }
 
   _pushUrl(pageId) {
-    history.pushState({ page: pageId }, '', `?page=${encodeURIComponent(pageId)}`)
+    history.pushState({ page: pageId }, '', `?wp=${encodeURIComponent(pageId)}`)
   }
 
   _replaceUrl(pageId) {
-    history.replaceState(history.state, '', `?page=${encodeURIComponent(pageId)}`)
+    history.replaceState(history.state, '', `?wp=${encodeURIComponent(pageId)}`)
   }
 
   _onNavClick(e, pageId) {
@@ -285,7 +291,7 @@ class KbContent extends React.Component {
     if (!link) return
     e.preventDefault()
     try {
-      const pageId = new URL(link.href, window.location.href).searchParams.get('page')
+      const pageId = new URL(link.href, window.location.href).searchParams.get('wp')
       if (pageId) this._openPage(pageId, true)
     } catch (e2) {
       // ignore

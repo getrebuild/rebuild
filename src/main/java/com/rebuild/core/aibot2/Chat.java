@@ -31,12 +31,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-import static com.rebuild.core.aibot2.ChatExecutor.toolCallsText;
+import static com.rebuild.core.aibot2.ChatStreamExecutor.toolCallsText;
 import static com.rebuild.core.aibot2.Message.ROLE_AI;
 import static com.rebuild.core.aibot2.Message.ROLE_USER;
 
 /**
- * 会话（会话状态与消息持久化，模型交互由 {@link ChatExecutor} / {@link ChatStreamExecutor} 执行）
+ * 会话（会话状态与消息持久化，模型交互由 {@link ChatStreamExecutor} 执行）
  *
  * @author Zixin
  * @since 2025/11/1
@@ -87,7 +87,10 @@ public class Chat implements Serializable {
      * @return
      */
     public synchronized ChatLogger chatLogger() {
-        if (chatLogger == null) chatLogger = new ChatLogger(chatid);
+        if (chatLogger == null) {
+            chatLogger = new ChatLogger(chatid);
+            chatLogger.bindChat(this);
+        }
         return chatLogger;
     }
 
@@ -170,7 +173,7 @@ public class Chat implements Serializable {
      */
     public Message post(ChatRequest chatRequest) {
         ChatCompletionCreateParams.Builder builder = requestParams(chatRequest.getUserContent(), chatRequest);
-        return new ChatExecutor(this, chatRequest, builder).run();
+        return new ChatStreamExecutor(this, chatRequest, builder).runHeadless();
     }
 
     /**
@@ -183,24 +186,24 @@ public class Chat implements Serializable {
     }
 
     /**
-     * 直接返回内容
+     * 直接返回消息（含思考、工具调用等完整过程）
      *
      * @param userMessage
      * @return
      */
-    public String ask(String userMessage) {
+    public Message ask(String userMessage) {
         ChatCompletionCreateParams.Builder builder = requestParams(userMessage, null);
-        return new ChatExecutor(this, null, builder).runContent();
+        return new ChatStreamExecutor(this, null, builder).runHeadless();
     }
 
     /**
-     * 直接返回内容（多模态，如图片视觉识别）
+     * 直接返回消息（多模态，如图片视觉识别）
      *
      * @param userMessage
      * @param parts
      * @return
      */
-    public String ask(String userMessage, List<ChatCompletionContentPart> parts) {
+    public Message ask(String userMessage, List<ChatCompletionContentPart> parts) {
         Message message = new Message(ROLE_USER, userMessage, null, null, null);
         messages.add(message);
 
@@ -212,7 +215,8 @@ public class Chat implements Serializable {
         ChatCompletionCreateParams.Builder builder = Config.createBuilder(systemPrompt, agent)
                 .addUserMessageOfArrayOfContentParts(parts);
         if (StringUtils.isNotBlank(model)) builder.model(model);
-        return new ChatExecutor(this, null, builder).runContent();
+        applyTools(builder);
+        return new ChatStreamExecutor(this, null, builder).runHeadless();
     }
 
     /**
@@ -288,10 +292,14 @@ public class Chat implements Serializable {
             } else builder.addAssistantMessage(content);
         }
 
-        builder.tools(agent.tools())
-                .toolChoice(ChatCompletionToolChoiceOption.Auto.AUTO);
+        applyTools(builder);
 
         return builder;
+    }
+
+    private void applyTools(ChatCompletionCreateParams.Builder builder) {
+        builder.tools(agent.tools())
+                .toolChoice(ChatCompletionToolChoiceOption.Auto.AUTO);
     }
 
     /**
@@ -437,20 +445,20 @@ public class Chat implements Serializable {
     }
 
     /**
-     * 完成后存储消息内容（含本轮工具调用、结果、图片与工具卡片）
+     * 完成后存储消息内容（含本轮工具调用、结果、图片与知识库来源）
      *
      * @param aiMessage
      * @param reasoning
      * @param chatRequest
      * @param toolHistory 可为 null
      * @param images 可为 null
-     * @param cards 可为 null
+     * @param sources 可为 null
      * @return
      */
     public Message completionAfter(String aiMessage, String reasoning, ChatRequest chatRequest,
-                                   JSONArray toolHistory, JSONArray images, JSONArray cards) {
+                                   JSONArray toolHistory, JSONArray images, JSONArray sources) {
         Message message = new Message(ROLE_AI, aiMessage, StringUtils.trimToNull(reasoning), null,
-                chatRequest, toolHistory, images, cards);
+                chatRequest, toolHistory, images, sources);
         messages.add(message);
 
         if (StringUtils.isNotBlank(reasoning)) chatLogger().log("REASONING", reasoning);
@@ -561,8 +569,9 @@ public class Chat implements Serializable {
                 String error = msgJson.getString("error");
                 JSONArray toolHistory = msgJson.getJSONArray("toolHistory");
                 JSONArray images = msgJson.getJSONArray("images");
-                JSONArray cards = msgJson.getJSONArray("cards");
-                messages.add(new Message(role, content, reasoning, error, getChatid(), msgJson, toolHistory, images, cards));
+                JSONArray sources = msgJson.getJSONArray("sources");
+                messages.add(new Message(role, content, reasoning, error, getChatid(), msgJson,
+                        toolHistory, images, sources));
             }
         }
     }

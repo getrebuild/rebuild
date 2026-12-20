@@ -457,6 +457,11 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   width: 227px;
 }
 
+.aibot-toolbar > .aibot-chat-sys-opt {
+  margin-right: 0;
+  margin-left: auto;
+}
+
 @media (max-width: 760px) {
   .aibot-toolbar > .form-control {
     width: 100%;
@@ -480,6 +485,13 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   min-width: 0;
 }
 
+.aibot-chats .aibot-chat-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
 .aibot-chats .aibot-chat-link {
   display: block;
   width: 100%;
@@ -489,17 +501,51 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   white-space: nowrap;
 }
 
+.aibot-chats .aibot-chat-title .aibot-chat-link {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+}
+
 .aibot-chats .aibot-chat-link:hover {
   text-decoration: none;
 }
 
-.aibot-chats .aibot-chat-summary {
-  margin-top: 2px;
-  overflow: hidden;
+.aibot-chats .aibot-chat-system-tag {
+  flex: none;
+  padding: 0 5px;
   color: #8f959e;
   font-size: 12px;
+  line-height: 18px;
+  border: 1px solid #dcdfe6;
+  border-radius: 3px;
+}
+
+.aibot-chats .aibot-chat-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 2px 6px;
+  box-sizing: border-box;
+  color: #5b6b8c;
+  font-size: 12px;
+  vertical-align: top;
+  background-color: rgba(47, 107, 255, 0.08);
+  border-radius: 3px;
+}
+
+.aibot-chats .aibot-chat-summary > span {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.aibot-chats .aibot-chat-summary-icon {
+  flex: none;
+  font-size: 14px;
 }
 
 .aibot-chats .aibot-chat-pager {
@@ -626,7 +672,8 @@ html.theme-dark2 .aibot-tools .kb-group-name {
 .aibot-skills .aibot-page-actions,
 .aibot-tools .aibot-page-actions,
 .aibot-agents .aibot-page-actions,
-.aibot-miniapps .aibot-page-actions {
+.aibot-miniapps .aibot-page-actions,
+.aibot-aiprocesses .aibot-page-actions {
   position: relative;
   z-index: 1;
   margin-top: -55px;
@@ -639,8 +686,70 @@ html.theme-dark2 .aibot-tools .kb-group-name {
 .aibot-skills .aibot-page-actions > *,
 .aibot-tools .aibot-page-actions > *,
 .aibot-agents .aibot-page-actions > *,
-.aibot-miniapps .aibot-page-actions > * {
+.aibot-miniapps .aibot-page-actions > *,
+.aibot-aiprocesses .aibot-page-actions > * {
   pointer-events: auto;
+}
+
+/* AI 编排卡片列表 */
+
+.aibot-aiprocesses .card-list.card-grid {
+  grid-auto-rows: 1fr;
+}
+
+.aibot-aiprocesses .card-list.card-grid > div > .card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.aibot-aiprocesses .card-list.card-grid > div > .card > .card-body {
+  flex: 1 1 auto;
+}
+
+/* AI 编排最近执行 */
+
+.agent-editor .J_lastLogs details > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.agent-editor .J_lastLogs details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.agent-editor .J_lastLogs details > summary .J_logArrow {
+  color: #999;
+  font-size: 16px;
+  transition: transform 0.15s;
+}
+
+.agent-editor .J_lastLogs details[open] > summary .J_logArrow {
+  transform: rotate(90deg);
+}
+
+.agent-editor .J_lastLogs .log-details {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: #f5f6f8;
+  color: #555;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.agent-editor .J_lastLogs .log-details .badge {
+  font-size: 12px;
+  font-weight: normal;
+}
+
+html.theme-dark2 .agent-editor .J_lastLogs .log-details {
+  background-color: var(--rb-dark-panel);
+  color: #c9d1da;
 }
 
 /* 技能/工具列表 */
@@ -663,5 +772,14 @@ html.theme-dark2 .aibot-tools .kb-group-name {
 }
 
 .aibot-tools .aibot-tools-table {
-  min-width: 560px;
+  min-width: 690px;
+}
+
+.aibot-tools .aibot-tools-table .kit-name {
+  cursor: pointer;
+  display: inline-block;
+}
+
+.aibot-tools .aibot-tools-table .kit-name:hover {
+  opacity: 0.8;
 }

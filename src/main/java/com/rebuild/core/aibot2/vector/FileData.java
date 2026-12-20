@@ -7,6 +7,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.vector;
 
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.openai.models.chat.completions.ChatCompletionContentPart;
 import com.openai.models.chat.completions.ChatCompletionContentPartImage;
 import com.rebuild.core.Application;
@@ -91,12 +93,23 @@ public class FileData implements VectorData {
             String mimeType = Config.TIKA.detect(file);
 
             if (mimeType != null && mimeType.startsWith("image/")) {
+                String imageDescription;
                 if (fileSupport.visionAvailable()) {
                     content = fileSupport.describeImage(file);
+                    imageDescription = StringUtils.trimToEmpty(content);
                 } else {
                     content = imagesDir == null ? null : "图片文件（未配置视觉模型，未生成图片描述）";
+                    imageDescription = "";
                 }
-                persistStandaloneImage(file, mimeType);
+                String persistedName = persistStandaloneImage(file, mimeType);
+                if (StringUtils.isNotBlank(persistedName)) {
+                    JSONObject entry = new JSONObject();
+                    entry.put("file", persistedName);
+                    entry.put("description", imageDescription);
+                    JSONArray entries = new JSONArray();
+                    entries.add(entry);
+                    AibotFileSupport.writeImagesManifest(imagesDir, entries);
+                }
             } else if (AudioTranscriber.isAudioFile(file, mimeType) && audioTranscriber.available()) {
                 content = audioTranscriber.transcribe(file, filePath);
             } else {
@@ -123,6 +136,18 @@ public class FileData implements VectorData {
     }
 
     /**
+     * 文件键白名单：外部 URL，或 rb/ 开头的系统内文件键（不含路径穿越）
+     *
+     * @param fileKey
+     * @return
+     */
+    public static boolean isSafeFileKey(String fileKey) {
+        if (StringUtils.isBlank(fileKey)) return false;
+        if (CommonsUtils.isExternalUrl(fileKey)) return true;
+        return fileKey.startsWith("rb/") && !fileKey.contains("..") && !fileKey.contains("\\");
+    }
+
+    /**
      * 定位并校验文件（实例内缓存结果）
      *
      * @return
@@ -130,6 +155,21 @@ public class FileData implements VectorData {
     public File resolveFile() {
         if (resolvedFile != null) return resolvedFile;
 
+        resolvedFile = resolveFile0(fileOrPath);
+        return resolvedFile;
+    }
+
+    /**
+     * 定位并校验文件键
+     *
+     * @param fileKey
+     * @return
+     */
+    public static File resolveFile(String fileKey) {
+        return resolveFile0(fileKey);
+    }
+
+    private static File resolveFile0(Object fileOrPath) {
         final String filePath = fileOrPath.toString();
         File file = null;
         if (fileOrPath instanceof File) {
@@ -147,8 +187,8 @@ public class FileData implements VectorData {
             }
 
         } else {
-            // 任意路径读取防护：文件键须为相对键（如 rb/..），不接受绝对路径；未命中存储目录即视为不存在
-            if (filePath.contains(":") || filePath.startsWith("/") || filePath.startsWith("\\")) {
+            // 任意路径读取防护：文件键须为 rb/ 开头的相对键或 http(s) URL；未命中存储目录即视为不存在
+            if (!isSafeFileKey(filePath)) {
                 throw new AiBotException("无法读取文件:" + filePath);
             }
 
@@ -171,7 +211,6 @@ public class FileData implements VectorData {
             throw new AiBotException("文件大小超过限制（50MB）");
         }
 
-        resolvedFile = file;
         return file;
     }
 
@@ -210,8 +249,8 @@ public class FileData implements VectorData {
         }
     }
 
-    private void persistStandaloneImage(File file, String mimeType) {
-        if (imagesDir == null) return;
+    private String persistStandaloneImage(File file, String mimeType) {
+        if (imagesDir == null) return null;
         try {
             String extension = imageExtension(mimeType);
             if (extension == null) {
@@ -219,15 +258,18 @@ public class FileData implements VectorData {
             }
             if (!extension.matches("png|jpg|jpeg|gif|bmp|webp|tiff?")) {
                 log.warn("Skip unsupported image format : {} ({})", file.getName(), mimeType);
-                return;
+                return null;
             }
 
             FileUtils.forceMkdir(imagesDir);
             String name = AibotFileSupport.safeImageName(file.getName());
             String filename = "1" + (StringUtils.isBlank(name) ? "" : "_" + name);
-            FileUtils.copyFile(file, new File(imagesDir, filename + "." + extension));
+            String persistedName = filename + "." + extension;
+            FileUtils.copyFile(file, new File(imagesDir, persistedName));
+            return persistedName;
         } catch (Exception e) {
             log.warn("Failed to persist image : {}", file.getName(), e);
+            return null;
         }
     }
 

@@ -897,7 +897,7 @@ const RbViewPage = {
             $('.J_sharingList').parent().remove()
           }
         } else if (k === 'createdOn' || k === 'modifiedOn') {
-          renderRbcomp(<DateShow date={v} showOrigin />, $el)
+          renderRbcomp(<DateShow date={v} />, $el)
         } else {
           $(`<span>${v}</span>`).appendTo($el.empty())
         }
@@ -1193,20 +1193,6 @@ $(document).ready(() => {
   const ua = navigator.userAgent || ''
   if (ua.includes('wxwork') && ua.includes('MicroMessenger') && $.browser.desktop) {
     $('.J_home').removeClass('hide')
-  }
-  // v4.2
-  if (window.frameElement && parent && parent.RbListPage && parent.RbListPage._RbList && parent.RbListPage._RbList.jumpView) {
-    if ($(window.frameElement).data('subview')) {
-      // SubView
-    } else {
-      // 4.6 去除
-      // $('.J_record-next')
-      //   .removeClass('hide')
-      //   .on('click', () => parent.RbListPage._RbList.jumpView(1))
-      // $('.J_record-prev')
-      //   .removeClass('hide')
-      //   .on('click', () => parent.RbListPage._RbList.jumpView(-1))
-    }
   }
 
   // iframe 点击穿透

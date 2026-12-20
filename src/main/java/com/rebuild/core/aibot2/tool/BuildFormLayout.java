@@ -37,7 +37,7 @@ import java.util.List;
  * @since 2026/8/27
  */
 @Slf4j
-public class BuildFormLayout implements Tool, AdminGuard, ConfirmableTool {
+public class BuildFormLayout implements Tool, AdminGuard, ConfirmableTool, OnDemand {
 
     // 表单特殊元素
     private static final String FORM_DIVIDER = "$DIVIDER$";

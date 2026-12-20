@@ -212,7 +212,7 @@
         <field name="recordId" type="any-reference" nullable="false" updatable="false" cascade="ignore" description="记录 ID"/>
         <field name="shareTo" type="any-reference" ref-entity="User,Department,Role,Team" nullable="false" updatable="false" cascade="ignore" description="共享给谁"/>
         <field name="rights" type="int" default-value="0" nullable="false" description="共享权限 (R=2,U=4,D=8,0=Auto)"/>
-        <index field-list="belongEntity,recordId,shareTo"/>
+        <index field-list="recordId,belongEntity,shareTo"/>
     </entity>
 
     <entity name="SystemConfig" type-code="021" description="通用配置" queryable="false" parent="false">
@@ -248,6 +248,8 @@
         <index field-list="belongEntity,belongField,fileName,isDeleted"/>
         <index field-list="inFolder,createdOn,fileName"/>
         <index field-list="relatedRecord"/>
+        <index field-list="filePath"/>
+        <index field-list="isDeleted,modifiedOn"/>
     </entity>
 
     <entity name="AttachmentFolder" type-code="024" description="附件目录" name-field="name" queryable="false">
@@ -317,6 +319,7 @@
         <field name="ccAccounts" type="string" max-length="701" updatable="false" description="抄送外部人员"/>
         <field name="attrMore" type="text" description="扩展属性 (JSON Map)"/>
         <index field-list="recordId,approvalId,node,isCanceled,isWaiting,isBacked,nodeBatch"/>
+        <index field-list="state,isCanceled,isWaiting,approver,modifiedOn"/>
     </entity>
 
     <entity name="RobotApprovalHub" type-code="049" description="审批中心" parent="false" queryable="false">
@@ -331,10 +334,12 @@
         <field name="approvedOn" type="timestamp" description="审批时间"/>
         <field name="createdBy" type="reference" ref-entity="User" nullable="false" creatable="false" updatable="false" description="创建人"/>
         <field name="createdOn" type="timestamp" nullable="false" creatable="false" updatable="false" description="创建时间"/>
-        <index field-list="state,userSubmit,userApprove,userCc"/>
+        <index field-list="userApprove,state,createdOn"/>
         <index field-list="approvalStepId"/>
         <index field-list="hubBatch"/>
         <index field-list="recordId"/>
+        <index field-list="userSubmit,createdOn"/>
+        <index field-list="userCc,createdOn"/>
     </entity>
 
     <entity name="RobotSopConfig" type-code="070" name-field="name" description="业务进度" queryable="false">
@@ -375,7 +380,8 @@
         <field name="responseBody" type="ntext" nullable="false" updatable="false" description="响应数据"/>
         <field name="requestTime" type="timestamp" nullable="false" updatable="false" description="请求时间"/>
         <field name="responseTime" type="timestamp" nullable="false" updatable="false" description="响应时间"/>
-        <index field-list="appId,remoteIp,requestTime"/>
+        <index field-list="appId,requestTime"/>
+        <index field-list="requestTime"/>
         <index field-list="requestBody" type="fulltext"/>
         <index field-list="responseBody" type="fulltext"/>
     </entity>
@@ -400,8 +406,10 @@
         <field name="deletedBy" type="reference" ref-entity="User" nullable="false" updatable="false" description="删除人" cascade="ignore"/>
         <field name="deletedOn" type="timestamp" nullable="false" updatable="false" description="删除时间"/>
         <field name="channelWith" type="any-reference" updatable="false" cascade="ignore" description="删除渠道 (空为直接删除, 否则为关联删除)"/>
-        <index field-list="belongEntity,recordName,deletedBy,deletedOn"/>
-        <index field-list="recordId,channelWith"/>
+        <index field-list="belongEntity,deletedOn"/>
+        <index field-list="recordId"/>
+        <index field-list="deletedOn"/>
+        <index field-list="channelWith"/>
     </entity>
 
     <entity name="RevisionHistory" type-code="034" name-field="recordId" description="变更历史" queryable="false" parent="false">
@@ -416,8 +424,9 @@
         <field name="fromSource" type="any-reference" updatable="false" cascade="ignore" description="触发源 ID"/>
         <field name="ipAddr" type="string" max-length="100" description="IP 地址"/>
         <field name="autoId" type="long" auto-value="true" description="执行顺序" />
-        <index field-list="belongEntity,revisionType,revisionBy,revisionOn"/>
-        <index field-list="recordId,channelWith"/>
+        <index field-list="belongEntity,revisionOn"/>
+        <index field-list="recordId,autoId"/>
+        <index field-list="revisionOn"/>
     </entity>
 
     <entity name="SmsendLog" type-code="035" name-field="to" description="SM 发送日志" queryable="false" parent="false">
@@ -463,8 +472,8 @@
         <field name="recordId" type="any-reference" nullable="false" updatable="false" cascade="ignore" description="记录 ID"/>
         <field name="referenceId" type="any-reference" nullable="false" updatable="false" cascade="ignore" description="引用 ID"/>
         <field name="seq" type="long" auto-value="true" description="排序 (小到大)"/>
-        <index field-list="belongEntity"/>
-        <index field-list="belongField,recordId,referenceId" type="unique"/>
+        <index field-list="belongEntity,belongField,referenceId"/>
+        <index field-list="recordId,belongField,referenceId" type="unique"/>
     </entity>
 
     <entity name="TagItem" type-code="080" description="TAG" parent="false" queryable="false">
@@ -474,8 +483,8 @@
         <field name="recordId" type="any-reference" nullable="false" updatable="false" cascade="ignore" description="记录 ID"/>
         <field name="tagName" type="string" max-length="100" nullable="false" updatable="false" description="标签名称"/>
         <field name="seq" type="long" auto-value="true" description="排序 (小到大)"/>
-        <index field-list="belongEntity"/>
-        <index field-list="belongField,recordId,tagName" type="unique"/>
+        <index field-list="belongEntity,belongField,tagName"/>
+        <index field-list="recordId,belongField,tagName" type="unique"/>
     </entity>
 
     <entity name="Feeds" type-code="040" description="动态" name-field="content" extra-attrs="{icon:'chart-donut'}">
@@ -658,6 +667,8 @@
         <field name="logTime" type="timestamp" nullable="false"/>
         <field name="status" type="small-int" default-value="1"/>
         <index field-list="type,logTime,source"/>
+        <index field-list="logTime"/>
+        <index field-list="type,source,logTime"/>
     </entity>
 
     <entity name="AibotChat" type-code="096" name-field="subject" description="AI 会话" queryable="false">
@@ -669,6 +680,7 @@
         <field name="source" type="string" max-length="40" description="会话来源"/>
         <field name="summary" type="ntext" description="会话摘要"/>
         <index field-list="createdBy,modifiedOn,createdOn"/>
+        <index field-list="agentId,createdOn"/>
     </entity>
 
     <entity name="AibotChatAttach" type-code="095" description="AI 会话附件" queryable="false" parent="false">
@@ -700,6 +712,7 @@
         <field name="pageType" type="string" max-length="20" description="页面类型 (INDEX/PAGE)"/>
         <field name="pageIndex" type="int" description="排序"/>
         <field name="links" type="string" max-length="1000" description="相关页面标题 (JSON)"/>
+        <field name="sourcePages" type="string" max-length="1000" description="来源文档页码 (JSON)"/>
         <index field-list="knowledgeId,pageType,pageIndex"/>
         <index field-list="knowledgeId,title"/>
     </entity>

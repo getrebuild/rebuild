@@ -20,7 +20,11 @@ import com.rebuild.core.service.project.ProjectPlanConfigService;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
 import com.rebuild.web.IdParam;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.ModelAndView;
 
 import javax.servlet.http.HttpServletRequest;
@@ -60,7 +64,7 @@ public class ProjectAdminController extends BaseController {
         mv.getModelMap().put("scope", p[1]);
         mv.getModelMap().put("principal", p[2]);
         mv.getModelMap().put("members", p[3]);
-        mv.getModelMap().put("extraDefinition", p[4]);
+        mv.getModelMap().put("extraDefinition", JSONUtils.toSafeJson(p[4]));
         mv.getModelMap().put("status", ObjectUtils.toInt(p[5], 1));
         return mv;
     }

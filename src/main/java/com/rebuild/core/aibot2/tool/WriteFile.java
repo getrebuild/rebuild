@@ -31,7 +31,7 @@ import java.nio.charset.StandardCharsets;
  * @since 2026/12/11
  */
 @Slf4j
-public class WriteFile implements Tool {
+public class WriteFile implements Tool, OnDemand {
 
     // 单文件大小限制：2MB
     private static final long MAX_FILE_SIZE = 2 * 1024 * 1024;

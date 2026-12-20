@@ -38,7 +38,7 @@ import java.util.regex.Pattern;
  * @since 2026/8/27
  */
 @Slf4j
-public class BuildNavMenu implements Tool, AdminGuard, ConfirmableTool {
+public class BuildNavMenu implements Tool, AdminGuard, ConfirmableTool, OnDemand {
 
     // 内置菜单可用值
     private static final Set<String> BUILTIN_VALUES = new HashSet<>(Arrays.asList(

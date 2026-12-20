@@ -10,6 +10,7 @@ package com.rebuild.core.aibot2;
 import cn.devezhao.persist4j.engine.ID;
 import org.springframework.core.NamedThreadLocal;
 
+import java.util.Set;
 import java.util.function.Consumer;
 
 /**
@@ -35,6 +36,9 @@ public class AibotContextHolder {
 
     // 工具执行进度推送通道（仅父线程持有，用于协作期间保持 SSE 连接）
     private static final ThreadLocal<Consumer<String>> TOOL_ECHO = new NamedThreadLocal<>("AI tool echo");
+
+    // 工具执行产生的记录收集器（用于触发器日志展示业务结果）
+    private static final ThreadLocal<Set<ID>> TOOL_AFFECTED = new NamedThreadLocal<>("AI tool affected");
 
     /**
      * @param chatid
@@ -188,6 +192,22 @@ public class AibotContextHolder {
         return TOOL_ECHO.get();
     }
 
+    public static void addToolAffected(ID recordId) {
+        Set<ID> affected = TOOL_AFFECTED.get();
+        if (affected != null && recordId != null) affected.add(recordId);
+    }
+
+    /**
+     * @param affected
+     * @return 原收集器
+     */
+    public static Set<ID> swapToolAffected(Set<ID> affected) {
+        Set<ID> old = TOOL_AFFECTED.get();
+        if (affected == null) TOOL_AFFECTED.remove();
+        else TOOL_AFFECTED.set(affected);
+        return old;
+    }
+
     public static void clear() {
         AI_SOURCE.remove();
         AGENT.remove();
@@ -196,5 +216,6 @@ public class AibotContextHolder {
         INTERNAL_ASK.remove();
         DELEGATE_DEPTH.remove();
         TOOL_ECHO.remove();
+        TOOL_AFFECTED.remove();
     }
 }

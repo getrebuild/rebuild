@@ -104,6 +104,8 @@ public class ReasoningExtractor {
 
         // STATE_UNDETERMINED：已见空白/前缀缓冲；STATE_IN_THINK：疑似 </think> 的尾部缓冲
         private final StringBuilder buffer = new StringBuilder();
+        // STATE_UNDETERMINED：首个非空白内容前的空白（正文开头换行需保留，确认为 <think> 后丢弃）
+        private final StringBuilder leadingSpace = new StringBuilder();
 
         /**
          * 输入一个内容 chunk，返回思考/正文拆分结果
@@ -123,7 +125,7 @@ public class ReasoningExtractor {
             for (int i = 0; i < chunk.length(); i++) {
                 char c = chunk.charAt(i);
                 if (Character.isWhitespace(c)) {
-                    // 前导空白不影响激活判断，不缓冲
+                    leadingSpace.append(c);
                     continue;
                 }
 
@@ -133,14 +135,16 @@ public class ReasoningExtractor {
                     if (buffer.length() == THINK_OPEN.length()) {
                         state = STATE_IN_THINK;
                         buffer.setLength(0);
+                        leadingSpace.setLength(0);
                         // 标签后的剩余内容继续按思考内容处理
                         String rest = chunk.substring(i + 1);
                         return rest.isEmpty() ? FeedResult.EMPTY : feedInThink(rest);
                     }
                 } else {
-                    // 首内容非 <think>，永不激活，缓冲与后续内容全部归正文
+                    // 首内容非 <think>，永不激活，前导空白、缓冲与后续内容全部归正文
                     state = STATE_DONE;
-                    String content = pending + chunk.substring(i + 1);
+                    String content = leadingSpace.toString() + pending + chunk.substring(i + 1);
+                    leadingSpace.setLength(0);
                     return new FeedResult(null, content);
                 }
             }

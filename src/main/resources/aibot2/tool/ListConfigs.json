@@ -1,9 +1,10 @@
 {
   "type": "function",
-  "userDescription": "查看现有配置。含触发器、审批流程、记录转换和报表模板",
+  "userDescription": "查看系统配置。含触发器、审批流程、记录转换和报表模板",
+  "aiShortDescription": "查看现有系统配置（触发器、审批流程、记录转换、报表模板）的完整内容、启用状态与配置入口，用于梳理、排查、复用或分析配置影响（只读）",
   "function": {
     "name": "ListConfigs",
-    "description": "查询现有配置的完整内容，支持触发器（自动化规则）、审批流程、记录转换、报表模板四类。返回每条配置的完整定义、启用状态与配置页链接（url），以及针对该类型配置的分析方法（message 字段）。典型场景：用户询问某实体上配置了哪些自动化规则或审批流程、某操作会影响什么业务数据，或要求排查、梳理、优化现有配置。本工具只读，修改现有配置请引导用户到各条配置的 url 对应页面自行操作",
+    "description": "查询现有配置的完整内容，支持触发器（自动化规则）、审批流程、记录转换、报表模板四类。返回每条配置的完整定义、启用状态与配置页链接（url），以及针对该类型配置的分析方法（message 字段）。典型场景：用户询问某实体上配置了哪些自动化规则或审批流程、某操作会影响什么业务数据，或要求排查、梳理、优化现有配置。只需要确认是否存在同类配置时，用 enabledOnly=true 与 summary=true；要查看配置内容（如比较或复用已有配置）时直接用完整模式查询一次，并用 actionType 或 id 缩小范围，不要先 summary 再完整重复查询。本工具只读，修改现有配置请引导用户到各条配置的 url 对应页面自行操作",
     "parameters": {
       "type": "object",
       "properties": {
@@ -20,6 +21,42 @@
         "entity": {
           "type": "string",
           "description": "所属实体名称（可选，ListEntities 返回的 name）。指定后仅返回该实体上的配置，不指定则返回全部。分析级联影响时可能需要按链路上的各实体多次调用"
+        },
+        "id": {
+          "type": "string",
+          "description": "配置 ID（可选，即本工具返回的 id）。只返回该条配置，适合读取或比对某条已知配置的完整内容"
+        },
+        "actionType": {
+          "type": "string",
+          "enum": [
+            "FIELDWRITEBACK",
+            "FIELDAGGREGATION",
+            "GROUPAGGREGATION",
+            "DATAVALIDATE",
+            "SENDNOTIFICATION",
+            "AUTOAPPROVAL",
+            "AUTOREVOKE",
+            "AUTOASSIGN",
+            "AUTOSHARE",
+            "AUTOUNSHARE",
+            "AUTOTRANSFORM",
+            "AUTODELETE",
+            "CREATEFEED",
+            "CREATETASK",
+            "HOOKURL",
+            "PROXYTRIGGERACTION",
+            "AUTOGENREPORT",
+            "AIPROCESS"
+          ],
+          "description": "动作类型（可选，仅 configType=trigger 有效，如 AIPROCESS、FIELDWRITEBACK、SENDNOTIFICATION）。只返回该动作类型的触发器，可大幅减少返回体积"
+        },
+        "enabledOnly": {
+          "type": "boolean",
+          "description": "是否只返回启用的配置（可选，默认 false 返回全部含停用）"
+        },
+        "summary": {
+          "type": "boolean",
+          "description": "摘要模式（可选，默认 false）。为 true 时不返回 whenFilter、actionContent、flowDefinition、config、templateContent 等配置内容，只返回 id、name、url、启用状态、触发时机、动作类型等概要，仅用于快速确认是否存在同类配置；需要查看配置内容时用完整模式"
         }
       },
       "required": ["configType"],

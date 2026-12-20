@@ -58,11 +58,11 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
-        id: '[[${entityMetaId}]]',
-        entityName: '[[${entityName}]]',
-        entityLabel: '[[${entityLabel}]]',
+        id: /*[[${entityMetaId != null ? entityMetaId.toString() : ''}]]*/ '',
+        entityName: /*[[${entityName ?: ''}]]*/ '',
+        entityLabel: /*[[${entityLabel ?: ''}]]*/ '',
         overview: [(${overview})],
       }
     </script>

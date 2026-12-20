@@ -15,13 +15,16 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.MultiSelectManager;
 import com.rebuild.core.configuration.general.PickListManager;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.DisplayType;
+import com.rebuild.core.metadata.easymeta.EasyField;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
+import com.rebuild.core.metadata.easymeta.PatternValue;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.dataimport.RecordCheckout;
 import com.rebuild.core.service.query.AdvFilterParser;
@@ -38,6 +41,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * AI 工具通用帮助类
@@ -137,8 +141,7 @@ public class ToolHelper {
      * @param fileKey
      */
     private static void checkFileKey(String fileKey) {
-        if (StringUtils.isNotBlank(fileKey)
-                && (fileKey.startsWith("rb/") || CommonsUtils.isExternalUrl(fileKey))) return;
+        if (FileData.isSafeFileKey(fileKey)) return;
         throw new KnownToolException("不支持的文件标识（仅支持 rb/ 开头或 http(s) URL）: " + fileKey);
     }
 
@@ -330,6 +333,20 @@ public class ToolHelper {
     // ----------------------------------------------------------------
     //  字段/实体提示
     // ----------------------------------------------------------------
+
+    /**
+     * 字段值格式要求提示（直接取 PatternValue 生效的正则，自定义 advPattern 优先），无格式约束时返回 null
+     *
+     * @param field
+     * @return
+     */
+    static String fieldFormatHint(Field field) {
+        EasyField easyField = EasyMetaFactory.valueOf(field);
+        if (!(easyField instanceof PatternValue)) return null;
+
+        Pattern pattern = ((PatternValue) easyField).getPattern();
+        return pattern == null ? null : "须匹配正则 " + pattern.pattern();
+    }
 
     /**
      * 模糊匹配相似字段名

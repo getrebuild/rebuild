@@ -25,6 +25,9 @@ import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
  * @author devezhao
  * @since 2026/7/10
@@ -45,7 +48,7 @@ public class ListEntities implements Tool {
         String name = args.getString("name");
         if (StringUtils.isNotBlank(name)) return getEntityMeta(name);
 
-        return listEntities(args.getBooleanValue("relations"));
+        return listEntities(args.getBooleanValue("relations"), args.getString("keyword"));
     }
 
     /**
@@ -80,6 +83,7 @@ public class ListEntities implements Tool {
         entityIdent = entityIdent.trim();
 
         Entity entity = ToolHelper.resolveEntity(entityIdent);
+        if (entity == null) entity = matchEntityByKeyword(entityIdent);
         if (entity == null) {
             throw new KnownToolException("未知实体 : " + entityIdent + ToolHelper.suggestEntity(entityIdent));
         }
@@ -90,6 +94,11 @@ public class ListEntities implements Tool {
         }
 
         JSONObject entityJson = EasyMetaFactory.toJSON(entity);
+        // 去掉与 name/label 重复或对模型无用的属性，节省 token
+        entityJson.remove("entityLabel");
+        entityJson.remove("entityCode");
+        entityJson.remove("icon");
+        entityJson.remove("entity");
         entityJson.put("name", entity.getName());
         entityJson.put("label", EasyMetaFactory.getLabel(entity));
 
@@ -106,10 +115,19 @@ public class ListEntities implements Tool {
 
             JSONObject fieldJson = EasyMetaFactory.toJSON(field);
             for (String prop : FIELD_NOISE_PROPS) fieldJson.remove(prop);
+            // 默认值多为 true 的布尔属性只保留非常规值（required/readonly），语义不变但结果更小
+            fieldJson.remove("nullable");
+            fieldJson.remove("updatable");
+            fieldJson.remove("creatable");
             fieldJson.put("name", field.getName());
             fieldJson.put("label", EasyMetaFactory.getLabel(field));
             DisplayType dt = EasyMetaFactory.valueOf(field).getDisplayType();
             fieldJson.put("type", dt.name());
+            if (!field.isNullable()) fieldJson.put("required", true);
+            if (!field.isUpdatable()) fieldJson.put("readonly", true);
+
+            String formatHint = ToolHelper.fieldFormatHint(field);
+            if (formatHint != null) fieldJson.put("format", formatHint);
 
             if (field.getType() == FieldType.REFERENCE || field.getType() == FieldType.REFERENCE_LIST) {
                 Entity refEntity = field.getReferenceEntity();
@@ -144,6 +162,11 @@ public class ListEntities implements Tool {
             JSONArray details = new JSONArray();
             for (Entity de : MetadataSorter.sortDetailEntities(entity)) {
                 JSONObject deJson = EasyMetaFactory.toJSON(de);
+                deJson.remove("entityLabel");
+                deJson.remove("entityCode");
+                deJson.remove("icon");
+                deJson.remove("entity");
+                deJson.remove("mainEntityLabel");
                 deJson.put("name", de.getName());
                 deJson.put("label", EasyMetaFactory.getLabel(de));
                 details.add(deJson);
@@ -155,18 +178,49 @@ public class ListEntities implements Tool {
     }
 
     /**
+     * 精确匹配失败时按关键字模糊匹配，唯一命中直接返回，多个命中要求模型询问用户
+     *
+     * @param keyword
+     * @return
+     */
+    private Entity matchEntityByKeyword(String keyword) {
+        boolean isAdmin = UserHelper.isAdmin(UserContextHolder.getUser());
+        List<Entity> matches = new ArrayList<>();
+        for (Entity e : MetadataHelper.getEntities()) {
+            if (!isEntityVisible(e, isAdmin)) continue;
+            if (e.getMainEntity() != null) continue;
+            if (matchesKeyword(e, keyword)) matches.add(e);
+        }
+        if (matches.size() == 1) return matches.get(0);
+        if (matches.size() > 1) {
+            JSONArray list = new JSONArray();
+            for (Entity e : matches) {
+                list.add(JSONUtils.toJSONObject(
+                        new String[]{"name", "label"},
+                        new Object[]{e.getName(), EasyMetaFactory.getLabel(e)}));
+            }
+            throw new KnownToolException("「" + keyword + "」匹配到多个实体 : " + list.toJSONString()
+                    + "。请将候选列表转述给用户并询问具体是哪一个，由用户选择后再继续，禁止自行决定");
+        }
+        return null;
+    }
+
+    /**
      * 列出所有业务实体（管理员额外返回用户/部门/角色/团队等组织实体）
      *
      * @param relations 是否一并返回实体间的引用关系
+     * @param keyword 按名称/标签/说明筛选实体，为空返回全部
      * @return
      */
-    private JSONObject listEntities(boolean relations) {
+    private JSONObject listEntities(boolean relations, String keyword) {
         boolean isAdmin = UserHelper.isAdmin(UserContextHolder.getUser());
+        String kw = StringUtils.trimToNull(keyword);
 
         JSONArray list = new JSONArray();
         for (Entity e : MetadataHelper.getEntities()) {
             if (!isEntityVisible(e, isAdmin)) continue;
             if (e.getMainEntity() != null) continue;
+            if (kw != null && !matchesKeyword(e, kw)) continue;
 
             JSONObject item = new JSONObject(true);
             item.put("name", e.getName());
@@ -198,6 +252,30 @@ public class ListEntities implements Tool {
         return JSONUtils.toJSONObject(
                 new String[]{"status", "entities"},
                 new Object[]{"ok", list});
+    }
+
+    /**
+     * 实体名称/标签/说明（含明细实体）是否包含关键字
+     *
+     * @param e
+     * @param keyword
+     * @return
+     */
+    private static boolean matchesKeyword(Entity e, String keyword) {
+        if (containsKeyword(e, keyword)) return true;
+
+        if (e.getDetailEntity() != null) {
+            for (Entity de : MetadataSorter.sortDetailEntities(e)) {
+                if (containsKeyword(de, keyword)) return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsKeyword(Entity e, String keyword) {
+        if (StringUtils.containsIgnoreCase(e.getName(), keyword)) return true;
+        if (StringUtils.containsIgnoreCase(EasyMetaFactory.getLabel(e), keyword)) return true;
+        return StringUtils.containsIgnoreCase(EasyMetaFactory.valueOf(e).getComments(), keyword);
     }
 
     /**

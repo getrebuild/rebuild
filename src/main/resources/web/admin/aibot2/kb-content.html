@@ -5,6 +5,26 @@
     <link rel="stylesheet" type="text/css" th:href="@{/assets/css/aibot2.css}" />
     <meta name="page-help" content="https://getrebuild.com/docs/rex-ai/kits#%E7%9F%A5%E8%AF%86%E5%BA%93" />
     <title>[[${knowledgeName}]] · Rex AI [[${bundle.L('知识库')}]]</title>
+    <style>
+      .kb-content-nav .card-header {
+        margin-left: 14px;
+        margin-right: 14px;
+      }
+      .kb-content-nav .card {
+        position: sticky;
+        top: 76px;
+      }
+      .kb-content-nav .list-group-item {
+        padding: 9px 14px;
+        color: #404040;
+      }
+      .kb-content-loading {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 320px;
+      }
+    </style>
   </head>
   <body>
     <div class="rb-wrapper rb-fixed-sidebar rb-collapsible-sidebar rb-collapsible-sidebar-hide-logo rb-color-header" th:classappend="${sideCollapsedClazz}">
@@ -22,8 +42,24 @@
         </div>
         <div class="main-content container-fluid aibot-kbc pt-1">
           <div id="kbContent" th:attr="data-knowledge-id=${knowledgeId},data-knowledge-name=${knowledgeName}">
-            <div class="py-5">
-              <div class="spinner"></div>
+            <div class="row">
+              <div class="col-12 col-lg-9 col-xl-10">
+                <div class="card shadow-none mb-0">
+                  <div class="card-body kb-content-loading">
+                    <div class="spinner"></div>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12 col-lg-3 col-xl-2 mt-3 mt-lg-0 pl-0 kb-content-nav">
+                <div class="card shadow-none mb-0">
+                  <div class="card-header">
+                    <span>[[${bundle.L('目录')}]]</span>
+                  </div>
+                  <div class="card-body">
+                    <span class="text-muted fs-13">[[${bundle.L('加载中')}]]</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>

@@ -234,9 +234,7 @@ class KbList extends React.Component {
     } else if (item.wikiStatus === 'READY') {
       pages =
         item.pageCount > 0 ? (
-          <a
-            href={`${rb.baseUrl}${location.pathname.indexOf('/admin/integration/aibot-kb') !== -1 ? '/admin/integration/aibot-kb' : '/admin/aibot2/kb'}/${item.id}/content`}
-            title={$L('查看内容')}>
+          <a href={`${rb.baseUrl}${location.pathname.indexOf('/admin/integration/aibot-kb') !== -1 ? '/admin/integration/aibot-kb' : '/admin/aibot2/kb'}/${item.id}/content`} title={$L('查看内容')}>
             {item.pageCount}
           </a>
         ) : (
@@ -264,7 +262,14 @@ class KbList extends React.Component {
           </div>
         </td>
         <td className="text-muted">{source}</td>
-        <td>{pages}</td>
+        <td>
+          {pages}
+          {item.indexedOn && (
+            <div className="kit-sub text-muted" title={$L('索引时间')}>
+              <DateShow date={item.indexedOn} />
+            </div>
+          )}
+        </td>
         <td className="actions kit-actions">
           {ShowEnable(item.isDisabled, item.id)}
           <a title={$L('编辑')} className="icon" onClick={() => _editKb(item)}>
@@ -461,6 +466,7 @@ class DlgKbEdit extends RbModalHandler {
       pageCount: needBuild ? 0 : item.pageCount || 0,
     }
     if (category) config.category = category
+    if (!needBuild && item.indexedOn) config.indexedOn = item.indexedOn
     const data = {
       name: name,
       type: 'KNOWLEDGE',
@@ -800,7 +806,7 @@ class DlgSkillEdit extends RbModalHandler {
 // ~~ Tools
 
 // 工具/技能分组与隐藏项（与智能体选择器共用，定义见 tool-meta.js）
-const { TOOL_GROUPS, TOOL_HIDES, toolGroupOf, isAdminSkill } = window
+const { TOOL_GROUPS, TOOL_HIDES, toolGroupOf, toolOrderOf, isAdminSkill } = window
 
 let _toolsData = []
 class ToolList extends React.Component {
@@ -821,7 +827,7 @@ class ToolList extends React.Component {
   }
 
   render() {
-    const data = (this.props.data || []).filter((item) => !TOOL_HIDES.includes(item.name))
+    const data = (this.props.data || []).filter((item) => !TOOL_HIDES.includes(item.name)).sort((a, b) => toolOrderOf(a.name) - toolOrderOf(b.name))
     const grouped = {}
     data.forEach((item) => {
       const key = toolGroupOf(item.name)
@@ -838,7 +844,7 @@ class ToolList extends React.Component {
       const open = !this.state.collapsed[group.key]
       rows.push(
         <tr key={`group-${group.key}`} className="group-title" onClick={() => this._toggleGroup(group.key)}>
-          <td colSpan="2">
+          <td colSpan="3">
             <span className={`kb-group-title${open ? '' : ' collapsed'}`}>
               <i className="zmdi zmdi-chevron-down" />
               <span className="kb-group-name">{$L(group.title)}</span>
@@ -860,9 +866,8 @@ class ToolList extends React.Component {
   }
 
   _renderTool(item) {
-    let desc = item.userDescription || item.description || ''
-    const commercialTool = desc.includes('[商业工具]')
-    desc = desc.replace(/\s*\[商业工具]/, '').trim()
+    const desc = (item.userDescription || item.description || '').trim()
+    const commercialTool = item.commercial === true
 
     const _saveFn = (checked, e) => {
       if (rb.commercial < 1) {
@@ -896,15 +901,21 @@ class ToolList extends React.Component {
           <div className="kit-cell">
             <KitIconTool />
             <div className="kit-text">
-              <div className="kit-name">
+              <div className="kit-name" title={$L('点击复制')} onClick={() => $clipboard(item.name, false)}>
                 {item.name}
-                {commercialTool && <span className="badge badge-info ml-1">商业工具</span>}
               </div>
               <div className="kit-sub text-muted" title={desc || null}>
                 {desc}
               </div>
             </div>
           </div>
+        </td>
+        <td>
+          {item.needConfirm && <span className="badge badge-light">{$L('需批准')}</span>}
+          {item.adminOnly && <span className="badge badge-light">{$L('管理员')}</span>}
+          {!item.adminOnly && item.noAnonymous && <span className="badge badge-light">{$L('不可匿名')}</span>}
+          {commercialTool && <span className="badge badge-info">{$L('商业工具')}</span>}
+          {!item.needConfirm && !commercialTool && !item.adminOnly && !item.noAnonymous && <NoValue />}
         </td>
         <td>{ShowEnable(item.disabled, item.name, _saveFn)}</td>
       </tr>

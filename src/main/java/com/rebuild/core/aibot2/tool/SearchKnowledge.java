@@ -81,7 +81,7 @@ public class SearchKnowledge implements Tool {
         Set<String> seenImageKeys = new HashSet<>();
         for (WikiPageResult page : pages) {
             if (images.size() < MAX_IMAGES) {
-                for (File image : KnowledgeBuilder.findImages(page.getKnowledgeId(), MAX_IMAGES)) {
+                for (File image : KnowledgeBuilder.findImages(page, MAX_IMAGES)) {
                     addImage(images, seenImageKeys, page, image);
                     if (images.size() >= MAX_IMAGES) break;
                 }
@@ -99,6 +99,13 @@ public class SearchKnowledge implements Tool {
 
             if (StringUtils.isNotBlank(page.getSourceLink())) {
                 item.put("url", page.getSourceLink());
+            }
+            if (StringUtils.isNotBlank(page.getSourceFile())) {
+                item.put("sourceFile", page.getSourceFile());
+            }
+            JSONArray sourcePages = WikiPageResult.parsePages(page.getSourcePages());
+            if (!sourcePages.isEmpty()) {
+                item.put("sourcePages", sourcePages);
             }
             results.add(item);
         }

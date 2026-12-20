@@ -35,7 +35,9 @@ import java.util.Set;
  * @since 2026/7/24
  */
 @Slf4j
-public class CreateProjectTask implements Tool {
+public class CreateProjectTask implements Tool, ConfirmableTool, OnDemand {
+
+    private static final String[] PRIORITY_NAMES = new String[]{"较低", "普通", "紧急", "非常紧急"};
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -61,7 +63,8 @@ public class CreateProjectTask implements Tool {
             throw new KnownToolException("你不是项目 [" + projectConfig.getString("projectName") + "] 的成员，无法创建任务");
         }
 
-        ID projectPlanId = resolveProjectPlan(args.getString("projectPlan"), projectId);
+        ConfigBean projectPlanConfig = resolveProjectPlan(args.getString("projectPlan"), projectId);
+        ID projectPlanId = projectPlanConfig.getID("id");
 
         Record record = EntityHelper.forNew(EntityHelper.ProjectTask, user);
         record.setID("projectId", projectId);
@@ -110,6 +113,32 @@ public class CreateProjectTask implements Tool {
         String attachmentsStr = ToolHelper.resolveFileKeys(args.get("attachments"));
         if (attachmentsStr != null) {
             record.setString("attachments", attachmentsStr);
+        }
+
+        if (!args.getBooleanValue("confirmed")) {
+            JSONObject changes = new JSONObject(true);
+            changes.put("操作", "新建任务");
+            changes.put("项目", projectConfig.getString("projectName"));
+            changes.put("任务面板", projectPlanConfig.getString("planName"));
+            changes.put("任务标题", taskName);
+            if (executorName != null) {
+                changes.put("执行人", executorName);
+            }
+            changes.put("优先级", priority == null ? PRIORITY_NAMES[1] + "（默认）" : PRIORITY_NAMES[priority]);
+            if (StringUtils.isNotBlank(deadline)) {
+                changes.put("截止时间", deadline);
+            }
+            if (StringUtils.isNotBlank(description)) {
+                changes.put("任务描述", description);
+            }
+            if (attachmentsStr != null) {
+                changes.put("附件", "已附带");
+            }
+            return JSONUtils.toJSONObject(
+                    new String[]{"status", "needConfirm", "changes", "message"},
+                    new Object[]{"ok", true, changes,
+                            "本次操作尚未执行。请将改动清单转述给用户并征求确认，"
+                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行"});
         }
 
         record = Application.getBean(ProjectTaskService.class).create(record);
@@ -163,13 +192,13 @@ public class CreateProjectTask implements Tool {
     /**
      * 解析任务面板（支持 ID 或名称匹配，不传则使用第一个可新建的面板）
      */
-    private ID resolveProjectPlan(String planIdent, ID projectId) {
+    private ConfigBean resolveProjectPlan(String planIdent, ID projectId) {
         ConfigBean[] plans = ProjectManager.instance.getPlansOfProject(projectId);
 
         if (StringUtils.isBlank(planIdent)) {
             for (ConfigBean plan : plans) {
                 if (plan.getInteger("flowStatus") == ProjectPlanConfigService.FLOW_STATUS_START) {
-                    return plan.getID("id");
+                    return plan;
                 }
             }
             throw new KnownToolException("该项目下没有可新建任务的面板");
@@ -179,7 +208,9 @@ public class CreateProjectTask implements Tool {
             // 不校验归属会把任务挂到其他项目的面板上
             ID planId = ID.valueOf(planIdent);
             for (ConfigBean plan : plans) {
-                if (plan.getID("id").equals(planId)) return planId;
+                if (plan.getID("id").equals(planId)) {
+                    return plan;
+                }
             }
             throw new KnownToolException("任务面板不属于该项目 : " + planIdent);
         }
@@ -187,7 +218,7 @@ public class CreateProjectTask implements Tool {
         for (ConfigBean plan : plans) {
             if (plan.getString("planName").equalsIgnoreCase(planIdent)
                     || plan.getString("planName").contains(planIdent)) {
-                return plan.getID("id");
+                return plan;
             }
         }
 

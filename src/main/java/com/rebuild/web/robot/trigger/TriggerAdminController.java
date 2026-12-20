@@ -21,6 +21,7 @@ import com.rebuild.core.service.trigger.ActionType;
 import com.rebuild.core.service.trigger.TriggerAction;
 import com.rebuild.core.support.CommonsLog;
 import com.rebuild.core.support.License;
+import com.rebuild.core.support.i18n.I18nUtils;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
@@ -38,7 +39,10 @@ import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static com.rebuild.core.service.trigger.TriggerHelper.tryParseTargetEntity;
 
@@ -85,8 +89,8 @@ public class TriggerAdminController extends BaseController {
         mv.getModel().put("actionTypeLabel", Language.L(actionType));
         mv.getModel().put("when", config[2]);
         mv.getModel().put("whenTimer", config[7] == null ? StringUtils.EMPTY : config[7]);
-        mv.getModel().put("whenFilter", config[3]);
-        mv.getModel().put("actionContent", CommonsUtils.sanitizeHtml(config[4]));
+        mv.getModel().put("whenFilter", JSONUtils.toSafeJson(config[3]));
+        mv.getModel().put("actionContent", JSONUtils.toSafeJson(config[4]));
         mv.getModel().put("priority", config[5]);
         mv.getModel().put("name", config[6]);
         mv.getModel().put("isDisabled", config[8] == null ? false : config[8]);
@@ -98,6 +102,7 @@ public class TriggerAdminController extends BaseController {
     public RespBody getAvailableActions() {
         List<String[]> alist = new ArrayList<>();
         for (ActionType t : ActionFactory.getAvailableActions()) {
+            if (t == ActionType.AIPROCESS) continue;
             alist.add(new String[]{t.name(), Language.L(t)});
         }
         return RespBody.ok(alist);
@@ -121,9 +126,15 @@ public class TriggerAdminController extends BaseController {
     public RespBody triggerList(HttpServletRequest request) {
         String belongEntity = getParameter(request, "entity");
         String q = getParameter(request, "q");
+        String action = getParameter(request, "action");
         String sql = "select configId,belongEntity,belongEntity,name,isDisabled,modifiedOn,when,actionType,priority,actionContent,createdOn from RobotTriggerConfig" +
-                " where (1=1) and (2=2)" +
+                " where (1=1) and (2=2) and (3=3)" +
                 " order by modifiedOn desc, name";
+        if (StringUtils.isNotBlank(action)) {
+            sql = sql.replace("(3=3)", "actionType = '" + CommonsUtils.escapeSql(action) + "'");
+        } else {
+            sql = sql.replace("(3=3)", "actionType <> 'AIPROCESS'");
+        }
 
         Object[][] array = ConfigCommons.queryListOfConfig(sql, belongEntity, q);
         for (Object[] o : array) {
@@ -141,7 +152,7 @@ public class TriggerAdminController extends BaseController {
                 "select logTime,logContent from CommonsLog where type = ? and source = ? and logTime > ? order by logTime desc")
                 .setParameter(1, CommonsLog.TYPE_TRIGGER)
                 .setParameter(2, triggerId)
-                .setParameter(3, CalendarUtils.addDay(-7))
+                .setParameter(3, CalendarUtils.addDay(-30))
                 .setLimit(100)
                 .setTimeout(60)
                 .array();
@@ -159,5 +170,23 @@ public class TriggerAdminController extends BaseController {
 
         JSON res = JSONUtils.toJSONObject(new String[]{"logs", "count"}, new Object[]{array, count[0]});
         return RespBody.ok(res);
+    }
+
+    @GetMapping("trigger/last-run-times")
+    public RespBody getLastRunTimes(HttpServletRequest request) {
+        ID[] ids = getIdArrayParameterNotNull(request, "id");
+
+        Map<String, String> times = new HashMap<>();
+        Object[][] array = Application.createQueryNoFilter(
+                "select source,max(logTime) from CommonsLog where type = ? and logTime > ? and source in ('"
+                        + StringUtils.join(ids, "','") + "') group by source")
+                .setParameter(1, CommonsLog.TYPE_TRIGGER)
+                .setParameter(2, CalendarUtils.addDay(-30))
+                .setTimeout(10)
+                .array();
+        for (Object[] o : array) {
+            times.put(o[0].toString(), I18nUtils.formatDate((Date) o[1]));
+        }
+        return RespBody.ok(times);
     }
 }

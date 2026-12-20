@@ -36,10 +36,10 @@
     </div>
     <div th:if="${pageFooter != null}" class="page-footer">[(${pageFooter})]</div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
-        publicUrl: '[[${publicUrl}]]'.replace('&amp;', '&'),
-        shareByName: '[[${shareByName}]]',
+        publicUrl: (/*[[${publicUrl ?: ''}]]*/ '').replace('&amp;', '&'),
+        shareByName: /*[[${shareByName ?: ''}]]*/ '',
       }
     </script>
     <script type="text/babel">

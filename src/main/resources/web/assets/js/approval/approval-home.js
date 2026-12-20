@@ -64,7 +64,7 @@ class ApprovalList extends React.Component {
                 <div className="float-left">
                   <div>{item.createdBy[1]}</div>
                   <div className="extras">
-                    <DateShow date={item.createdOn} showOrigin />
+                    <DateShow date={item.createdOn} />
                   </div>
                 </div>
               </div>
@@ -86,7 +86,7 @@ class ApprovalList extends React.Component {
               <div className="info w-auto">
                 {item.approvedOn && (
                   <span className="mr-2">
-                    <DateShow date={item.approvedOn} showOrigin />
+                    <DateShow date={item.approvedOn} />
                   </span>
                 )}
                 <span className={state[1] ? `badge badge-${state[1]}` : ''}>{state[0]}</span>

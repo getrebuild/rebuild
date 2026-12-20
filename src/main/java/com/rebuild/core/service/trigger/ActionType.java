@@ -42,6 +42,7 @@ public enum ActionType {
     HOOKURL("回调 URL", "com.rebuild.rbv.trigger.HookUrl"),
     PROXYTRIGGERACTION("自定义触发器", "com.rebuild.rbv.trigger.ProxyTriggerAction"),
     AUTOGENREPORT("导出报表", "com.rebuild.rbv.trigger.AutoGenReport"),
+    AIPROCESS("AI 编排", "com.rebuild.rbv.trigger.AiProcess"),
 
     ;
 

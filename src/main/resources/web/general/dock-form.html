@@ -52,12 +52,12 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
-        entity: '[[${entityName}]]',
-        entityLabel: '[[${entityLabel}]]',
-        entityIcon: '[[${entityIcon}]]',
-        id: '[[${id}]]',
+        entity: /*[[${entityName ?: ''}]]*/ '',
+        entityLabel: /*[[${entityLabel ?: ''}]]*/ '',
+        entityIcon: /*[[${entityIcon ?: ''}]]*/ '',
+        id: /*[[${id != null ? id.toString() : ''}]]*/ '',
       }
     </script>
     <th:block th:replace="~{/_include/forms}" />
