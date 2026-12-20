@@ -806,7 +806,7 @@ class DlgSkillEdit extends RbModalHandler {
 // ~~ Tools
 
 // 工具/技能分组与隐藏项（与智能体选择器共用，定义见 tool-meta.js）
-const { TOOL_GROUPS, TOOL_HIDES, toolGroupOf, isAdminSkill } = window
+const { TOOL_GROUPS, TOOL_HIDES, toolGroupOf, toolOrderOf, isAdminSkill } = window
 
 let _toolsData = []
 class ToolList extends React.Component {
@@ -827,7 +827,7 @@ class ToolList extends React.Component {
   }
 
   render() {
-    const data = (this.props.data || []).filter((item) => !TOOL_HIDES.includes(item.name))
+    const data = (this.props.data || []).filter((item) => !TOOL_HIDES.includes(item.name)).sort((a, b) => toolOrderOf(a.name) - toolOrderOf(b.name))
     const grouped = {}
     data.forEach((item) => {
       const key = toolGroupOf(item.name)

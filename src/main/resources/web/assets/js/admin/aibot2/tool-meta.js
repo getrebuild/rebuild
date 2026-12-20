@@ -27,24 +27,27 @@ window.TOOL_SCENARIOS = [
   {
     title: '系统搭建',
     tools: [
-      'ListConfigs',
-      'GetConfigSchema',
       'ListEntities',
+      'ListConfigs',
+      'ListCharts',
+      'GetConfigSchema',
       'BuildApp',
       'BuildEntity',
       'BuildField',
       'BuildFormLayout',
       'BuildListLayout',
       'BuildFilter',
-      'BuildTrigger',
-      'BuildTransform',
       'BuildAviatorFormula',
       'BuildChart',
+      'BuildTrigger',
+      'BuildTransform',
       'BuildReportTemplate',
       'BuildNavMenu',
+      'BuildSkill',
       'BuildMinAppPage',
       'BuildFrontJsCode',
-      'BuildSkill',
+      'BuildDeleteEntity',
+      'BuildDeleteField',
     ],
   },
 ]
@@ -55,6 +58,18 @@ window.toolGroupOf = function (name) {
   if (name === 'SearchKnowledge' || name === 'SearchHelp' || name === 'ReadWikiPage') return 'knowledge'
   if (name === 'FetchUrl' || name === 'SuggestCustom' || name === 'DelegateAgents' || name === 'WriteFile' || name === 'UploadFile' || name === 'ReadFile') return 'external'
   return 'action'
+}
+
+// 组内展示顺序：按场景预设中的先后顺序，未列出的排后
+window.toolOrderOf = function (name) {
+  let i = 0
+  for (const s of window.TOOL_SCENARIOS) {
+    for (const n of s.tools) {
+      if (n === name) return i
+      i++
+    }
+  }
+  return 9999
 }
 
 // 描述中含“管理员”即管理员专用（仅作展示标记，不做权限拦截）
