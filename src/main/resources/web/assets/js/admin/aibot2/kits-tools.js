@@ -306,10 +306,7 @@ class DlgCustomToolEdit extends RbModalHandler {
             </div>
           </div>
           <div className="form-group row">
-            <label className="col-sm-3 col-form-label text-sm-right">
-              {$L('名称')}
-              <span className="text-danger">*</span>
-            </label>
+            <label className="col-sm-3 col-form-label text-sm-right">{$L('名称')}</label>
             <div className="col-sm-7">
               <div className="input-group input-group-sm">
                 {toolType && (
@@ -394,7 +391,7 @@ class DlgCustomToolEdit extends RbModalHandler {
           <div className="col-sm-7">
             <div ref={(c) => (this._$fields[f.name] = c)}>
               {options.map((opt) => (
-                <label key={opt.value} className="custom-control custom-radio custom-control-inline">
+                <label key={opt.value} className="custom-control custom-radio custom-control-sm custom-control-inline mb-1" style={{ marginTop: 8 }}>
                   <input type="radio" className="custom-control-input" name={`custom-${f.name}`} value={opt.value} defaultChecked={value === opt.value} />
                   <span className="custom-control-label">{opt.label}</span>
                 </label>
@@ -534,11 +531,6 @@ class DlgCustomToolEdit extends RbModalHandler {
     }
 
     const suffix = $trim(this.state.suffix || '')
-    if (!suffix) {
-      RbHighbar.create($L('请输入名称'))
-      return
-    }
-
     const config = this._collectConfig()
     if (!config) return
 

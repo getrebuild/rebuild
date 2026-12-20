@@ -224,19 +224,19 @@ public class AibotConfigService extends BaseConfigurationService {
         conf.put("toolType", toolType);
 
         String suffix = StringUtils.trimToNull(conf.getString("suffix"));
-        if (suffix == null) {
-            throw new DataSpecificationException(Language.L("名称不能为空"));
-        }
-        suffix = normalizeCustomToolSuffix(suffix);
-        conf.put("suffix", suffix);
         if (record.getPrimary() != null) {
             Object stored = QueryHelper.queryFieldValue(record.getPrimary(), "config");
             JSONObject storedConf = stored == null ? null : (JSONObject) JSONUtils.parseSafe(stored.toString());
-            String storedSuffix = storedConf == null ? null : storedConf.getString("suffix");
+            String storedSuffix = storedConf == null ? null : StringUtils.trimToNull(storedConf.getString("suffix"));
+            suffix = suffix == null ? storedSuffix : normalizeCustomToolSuffix(suffix);
             if (storedSuffix != null && !storedSuffix.equals(suffix)) {
                 throw new DataSpecificationException(Language.L("名称不可修改"));
             }
+        } else {
+            suffix = suffix == null ? generateCustomToolSuffix() : normalizeCustomToolSuffix(suffix);
         }
+        if (suffix == null) suffix = generateCustomToolSuffix();
+        conf.put("suffix", suffix);
 
         String toolName = CustomToolInstance.toolName(toolType, suffix);
         if (toolName.length() > 64) {
@@ -258,11 +258,15 @@ public class AibotConfigService extends BaseConfigurationService {
 
         String suffix = CommonsUtils.convertToPinyinString(raw, false).replaceAll("[^A-Za-z0-9_]", "");
         if (suffix.isEmpty()) {
-            suffix = "t" + CommonsUtils.randomHex(true).substring(0, 8);
+            suffix = generateCustomToolSuffix();
         } else if (!Character.isLetter(suffix.charAt(0))) {
             suffix = "t" + suffix;
         }
         return suffix.length() > 40 ? suffix.substring(0, 40) : suffix;
+    }
+
+    private static String generateCustomToolSuffix() {
+        return "t" + CommonsUtils.randomHex(true).substring(0, 8);
     }
 
     private void checkCustomToolNameUnique(ID selfId, String toolName) {

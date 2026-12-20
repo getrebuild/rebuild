@@ -78,21 +78,19 @@ public interface CustomTool {
 
             String type = field.getString("type");
             if ("radio".equals(type) || "select".equals(type)) {
-                JSONArray options = field.getJSONArray("options");
-                boolean matched = false;
-                if (options != null) {
-                    for (int j = 0; j < options.size(); j++) {
-                        JSONObject option = options.getJSONObject(j);
-                        if (option != null && value.equals(option.getString("value"))) {
-                            matched = true;
-                            break;
-                        }
-                    }
-                }
-                if (!matched) return label + "取值无效";
+                if (!hasOption(field.getJSONArray("options"), value)) return label + "取值无效";
             }
         }
         return null;
+    }
+
+    static boolean hasOption(JSONArray options, String value) {
+        if (options == null) return false;
+        for (int i = 0; i < options.size(); i++) {
+            JSONObject option = options.getJSONObject(i);
+            if (option != null && value != null && value.equals(option.getString("value"))) return true;
+        }
+        return false;
     }
 
     /**
