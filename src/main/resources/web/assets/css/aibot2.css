@@ -793,29 +793,6 @@ html.theme-dark2 .agent-editor .J_lastLogs .log-details {
   gap: 6px;
 }
 
-.aibot-tools .custom-tool-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-  padding-left: 8px;
-}
-
-.aibot-tools .custom-tool-actions .icon {
-  color: #8f959e;
-  font-size: 16px;
-  cursor: pointer;
-}
-
-.aibot-tools .custom-tool-actions .icon:hover {
-  color: var(--rb-color);
-  text-decoration: none;
-}
-
-.aibot-tools .custom-tool-actions .icon.danger-hover:hover {
-  color: #f44;
-}
-
 .custom-tool-form .input-group-prepend .input-group-text {
   color: #5c6777;
   font-size: 12px;

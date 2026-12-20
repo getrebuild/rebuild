@@ -38,6 +38,10 @@ $(document).ready(() => {
 
   $('.J_addCustomTool').on('click', (e) => {
     $stopEvent(e, true)
+    if (rb.commercial < 1) {
+      RbAlertFree43.create($L('免费版不支持自定义工具 [(查看详情)](https://getrebuild.com/docs/rbv-features)'))
+      return
+    }
     _editCustomTool()
   })
 })
@@ -154,19 +158,11 @@ class ToolList extends React.Component {
           </td>
           <td>
             <div className="custom-tool-attrs">
-              {item.adminOnly && <span className="badge badge-light">{$L('管理员')}</span>}
-              {commercialTool && <span className="badge badge-info">{$L('商业工具')}</span>}
-              <span className="custom-tool-actions">
-                <a title={$L('编辑')} className="icon" onClick={() => _editCustomTool(item)}>
-                  <i className="zmdi zmdi-edit" />
-                </a>
-                <a title={$L('删除')} className="icon danger-hover" onClick={() => _deleteCustomTool(item)}>
-                  <i className="zmdi zmdi-delete" />
-                </a>
-              </span>
+              {item.adminOnly && <span className="badge badge-light text-uppercase">{$L('管理员')}</span>}
+              {commercialTool && <span className="badge badge-info text-uppercase">{$L('商业工具')}</span>}
             </div>
           </td>
-          <td>
+          <td className="actions kit-actions">
             {ShowEnable(item.disabled, item.configId, (checked) => {
               const data = { isDisabled: !checked, metadata: { id: item.configId } }
               $.post('/app/entity/common-save', JSON.stringify(data), (res) => {
@@ -174,6 +170,12 @@ class ToolList extends React.Component {
                 else RbHighbar.error(res.error_msg)
               })
             })}
+            <a title={$L('编辑')} className="icon" onClick={() => _editCustomTool(item)}>
+              <i className="zmdi zmdi-edit" />
+            </a>
+            <a title={$L('删除')} className="icon danger-hover" onClick={() => _deleteCustomTool(item)}>
+              <i className="zmdi zmdi-delete" />
+            </a>
           </td>
         </tr>
       )
@@ -223,13 +225,13 @@ class ToolList extends React.Component {
           </div>
         </td>
         <td>
-          {item.needConfirm && <span className="badge badge-light">{$L('需批准')}</span>}
-          {item.adminOnly && <span className="badge badge-light">{$L('管理员')}</span>}
-          {!item.adminOnly && item.noAnonymous && <span className="badge badge-light">{$L('不可匿名')}</span>}
-          {commercialTool && <span className="badge badge-info">{$L('商业工具')}</span>}
+          {item.needConfirm && <span className="badge badge-light text-uppercase">{$L('需批准')}</span>}
+          {item.adminOnly && <span className="badge badge-light text-uppercase">{$L('管理员')}</span>}
+          {!item.adminOnly && item.noAnonymous && <span className="badge badge-light text-uppercase">{$L('不可匿名')}</span>}
+          {commercialTool && <span className="badge badge-info text-uppercase">{$L('商业工具')}</span>}
           {!item.needConfirm && !commercialTool && !item.adminOnly && !item.noAnonymous && <NoValue />}
         </td>
-        <td>{ShowEnable(item.disabled, item.name, _saveFn)}</td>
+        <td className="actions kit-actions">{ShowEnable(item.disabled, item.name, _saveFn)}</td>
       </tr>
     )
   }
@@ -321,7 +323,8 @@ class DlgCustomToolEdit extends RbModalHandler {
           <div className="form-group row">
             <label className="col-sm-3 col-form-label text-sm-right">{$L('说明')}</label>
             <div className="col-sm-7">
-              <textarea className="form-control form-control-sm" rows="2" maxLength="200" defaultValue={conf.description || ''} ref={(c) => (this._$desc = c)} />
+              <textarea className="form-control form-control-sm" rows="2" maxLength="200" style={{ resize: 'none' }} defaultValue={conf.description || ''} ref={(c) => (this._$desc = c)} />
+              <p className="form-text">{$L('请描述这个工具能做什么')}</p>
             </div>
           </div>
           {typeDef && typeDef.templates && typeDef.templates.length > 0 && (
