@@ -233,7 +233,7 @@ class ToolList extends React.Component {
         </td>
         <td className="actions kit-actions">
           {ShowEnable(item.disabled, item.name, _saveFn)}
-          <a title={$L('编辑')} className="icon" onClick={() => _editToolAttrs(item)}>
+          <a title={$L('编辑')} className="icon bosskey-show" onClick={() => _editToolAttrs(item)}>
             <i className="zmdi zmdi-edit" />
           </a>
         </td>

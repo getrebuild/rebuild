@@ -14,10 +14,47 @@ const ovPad2 = (n) => String(n).padStart(2, '0')
 
 const ovFormatDate = (d) => `${d.getFullYear()}-${ovPad2(d.getMonth() + 1)}-${ovPad2(d.getDate())}`
 
-// 词元数以万为单位展示
-const ovFormatToken = (token) => {
+// 词元数简写：中文用万/百万/亿，英文用 K/M/B
+const ovTokenParts = (token) => {
   const n = Number(token) || 0
-  return (n / 10000).toFixed(2).replace(/\.?0+$/, '') + '万'
+  if (rb.locale === 'zh_CN') {
+    const units = [
+      [1e8, '亿'],
+      [1e6, '百万'],
+      [1e4, '万'],
+    ]
+    for (const [base, unit] of units) {
+      if (Math.abs(n) >= base) return [(n / base).toFixed(2).replace(/\.?0+$/, ''), unit]
+    }
+    return [String(n), '']
+  }
+  const units = [
+    [1e9, 'B'],
+    [1e6, 'M'],
+    [1e3, 'K'],
+  ]
+  for (const [base, unit] of units) {
+    if (Math.abs(n) >= base) return [(n / base).toFixed(1).replace(/\.0$/, ''), unit]
+  }
+  return [String(n), '']
+}
+
+const ovFormatToken = (token) => ovTokenParts(token).join('')
+
+const ovRenderTodayCmp = (sel, today, yesterday) => {
+  const $el = $(sel).closest('.stat').find('.J_today-cmp')
+  $el.attr('title', $L('较上周同期'))
+  if (today === yesterday) {
+    $el.removeClass('ge le').text(` · ${$L('持平')}`)
+    return
+  }
+  const diff = today - yesterday
+  const val = yesterday > 0 ? `${((Math.abs(diff) * 100) / yesterday).toFixed(1)}%` : `${Math.abs(diff)}`
+  const icon = diff > 0 ? 'mdi-arrow-up' : 'mdi-arrow-down'
+  $el
+    .removeClass('ge le')
+    .addClass(diff > 0 ? 'ge' : 'le')
+    .html(` · <i class="mdi ${icon} up-1"></i> ${val}`)
 }
 
 // 与模型列表一致的加载/空状态
@@ -133,18 +170,20 @@ $(document).ready(() => {
   )
   const agentsDfd = hasSmartApps || $('.J_cfg-agents').length ? getList('/admin/integration/aibot/agent-list') : $.Deferred().resolve([])
   const minappsDfd = hasSmartApps || $('.J_cfg-minapps').length ? getList('/admin/integration/aibot/minapp-list') : $.Deferred().resolve([])
-  const modelsDfd = $('.J_cfg-models').length ? getList('/admin/integration/aibot/model-list', { lite: 1 }) : $.Deferred().resolve([])
+  const aiprocessDfd = $('.J_cfg-aiprocess').length ? getList('/admin/robot/trigger/list', { action: 'AIPROCESS' }) : $.Deferred().resolve([])
   const kbsDfd = $('.J_cfg-kb').length ? getList('/admin/integration/aibot/kb-list', { lite: 1 }) : $.Deferred().resolve([])
   const skillsDfd = $('.J_cfg-skills').length ? getList('/admin/integration/aibot/skill-list') : $.Deferred().resolve([])
   const toolsDfd = $('.J_cfg-tools').length ? getList('/admin/integration/aibot/tool-list') : $.Deferred().resolve([])
 
-  $.when(statsDfd, chatsDfd, agentsDfd, minappsDfd, modelsDfd, kbsDfd, skillsDfd, toolsDfd).done((stats, chats, agents, minapps, models, kbs, skills, tools) => {
+  $.when(statsDfd, chatsDfd, agentsDfd, minappsDfd, aiprocessDfd, kbsDfd, skillsDfd, toolsDfd).done((stats, chats, agents, minapps, aiprocesses, kbs, skills, tools) => {
     const now = new Date()
 
-    $('.J_tokens').text(stats.aibotCount || 0)
+    const tokenParts = ovTokenParts((Number(stats.aibotCount) || 0) * 10000)
+    $('.J_tokens').text(tokenParts[0])
+    $('.J_tokens-unit').text(tokenParts[1])
 
     // 配置概览
-    $('.J_cfg-models').text(models.length)
+    $('.J_cfg-aiprocess').text(aiprocesses.length)
     $('.J_cfg-agents').text(agents.length)
     $('.J_cfg-minapps').text(minapps.length)
     $('.J_cfg-kb').text(kbs.length)
@@ -156,8 +195,14 @@ $(document).ready(() => {
     const dailyUsersMap = new Map(stats.aibotDailyUsers || [])
     $('.J_chats').text(stats.chats || 0)
     $('.J_users').text(stats.users || 0)
-    $('.J_today').text(dailyMap.get(ovFormatDate(now)) || 0)
-    $('.J_today-users').text(dailyUsersMap.get(ovFormatDate(now)) || 0)
+    const today = ovFormatDate(now)
+    const lastWeekDay = ovFormatDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7))
+    const todayChats = dailyMap.get(today) || 0
+    const todayUsers = dailyUsersMap.get(today) || 0
+    $('.J_today').text(todayChats)
+    $('.J_today-users').text(todayUsers)
+    ovRenderTodayCmp('.J_today', todayChats, dailyMap.get(lastWeekDay) || 0)
+    ovRenderTodayCmp('.J_today-users', todayUsers, dailyUsersMap.get(lastWeekDay) || 0)
 
     // 最近会话
     const chatRows = (chats && chats.data) || []
