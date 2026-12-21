@@ -263,8 +263,10 @@ public class ToolDefs {
     }
 
     private static boolean isAnonymous(JSONObject attrs, String toolName, Tool tool) {
+        // 仅工具本身可匿名时才可被管理员关闭，管理员/个人工具等不可匿名
+        if (tool == null || !tool.isAnonymous()) return false;
         Boolean attr = toolAttr(attrs, toolName, "anonymous");
-        return attr != null ? attr : tool.isAnonymous();
+        return attr != null ? attr : true;
     }
 
     private static boolean isOnDemandAttr(JSONObject attrs, String toolName, Tool tool) {
@@ -272,14 +274,22 @@ public class ToolDefs {
         return attr != null ? attr : tool.isOnDemand();
     }
 
+    private static boolean isNeedConfirm(JSONObject attrs, String toolName, Tool tool) {
+        // 仅工具本身支持二次确认时才可被管理员关闭
+        if (tool == null || !tool.isNeedConfirm()) return false;
+        Boolean attr = toolAttr(attrs, toolName, "needConfirm");
+        return attr != null ? attr : true;
+    }
+
     /**
-     * 是否需二次确认（由工具实现声明，不支持属性覆盖）
+     * 供自定义工具生成定义时判断是否注入确认参数
      *
+     * @param toolName
      * @param tool
      * @return
      */
-    static boolean isNeedConfirm(Tool tool) {
-        return tool != null && tool.isNeedConfirm();
+    static boolean isNeedConfirm(String toolName, Tool tool) {
+        return isNeedConfirm(getToolsAttrs(), toolName, tool);
     }
 
     /**
@@ -364,21 +374,24 @@ public class ToolDefs {
             boolean disabled = attrDisabled || (custom && ((CustomTool) tool).isDisabled());
             if (disabled && !includeDisabled) continue;
 
-            JSONObject toolJson = getToolJson(toolName, all);
+            JSONObject toolJson = getToolJson(toolName, all, attrs);
             if (toolJson == null) continue;
             JSONObject funcJson = toolJson.getJSONObject("function");
 
             boolean adminOnly = tool instanceof AdminGuard;
-            boolean anonymous = !adminOnly && isAnonymous(attrs, toolName, tool);
+            boolean anonymousCapable = !adminOnly && tool.isAnonymous();
+            boolean anonymous = isAnonymous(attrs, toolName, tool);
 
             JSONObject d = new JSONObject(true);
             d.put("name", funcJson.getString("name"));
             d.put("description", funcJson.getString("description"));
             d.put("userDescription", toolJson.getString("userDescription"));
-            d.put("needConfirm", isNeedConfirm(tool));
+            d.put("needConfirm", isNeedConfirm(attrs, toolName, tool));
+            d.put("confirmable", tool.isNeedConfirm());
             d.put("commercial", tool instanceof RbvTool);
             d.put("adminOnly", adminOnly);
             d.put("anonymous", anonymous);
+            d.put("anonymousCapable", anonymousCapable);
             d.put("onDemand", isOnDemand(attrs, toolName, tool));
             d.put("attrDisabled", attrDisabled);
 
@@ -408,16 +421,16 @@ public class ToolDefs {
      * @return
      */
     static JSONObject getToolJson(String toolName) {
-        return getToolJson(toolName, allTools());
+        return getToolJson(toolName, allTools(), getToolsAttrs());
     }
 
-    private static JSONObject getToolJson(String toolName, Map<String, Tool> tools) {
+    private static JSONObject getToolJson(String toolName, Map<String, Tool> tools, JSONObject attrs) {
         Tool tool = tools.get(toolName);
         if (tool instanceof CustomTool) {
             return ((CustomTool) tool).getToolJson();
         }
 
-        boolean needConfirm = isNeedConfirm(tool);
+        boolean needConfirm = tool != null && isNeedConfirm(attrs, toolName, tool);
         String cacheKey = needConfirm ? toolName + ":confirm" : toolName;
         JSONObject c = TOOL_JSON_CACHE.get(cacheKey);
         if (Application.devMode()) c = null;
@@ -624,10 +637,18 @@ public class ToolDefs {
             try {
                 // 仅聊天工具执行强制确认令牌；MCP 与内部嵌套调用（无 chatLogger）保持直接执行
                 boolean enforceConfirm = chatLogger != null;
-                boolean needConfirm = isNeedConfirm(tool);
-                String execArgs = needConfirm
-                        ? ConfirmSupport.prepareArgs(toolName, user, arguments, enforceConfirm)
-                        : arguments;
+                boolean nativeConfirm = tool.isNeedConfirm();
+                boolean needConfirm = isNeedConfirm(attrs, toolName, tool);
+
+                String execArgs;
+                if (needConfirm) {
+                    execArgs = ConfirmSupport.prepareArgs(toolName, user, arguments, enforceConfirm);
+                } else if (nativeConfirm) {
+                    // 管理员关闭了该工具的二次确认，直接以 confirmed=true 执行
+                    execArgs = ConfirmSupport.forceConfirmed(arguments);
+                } else {
+                    execArgs = arguments;
+                }
 
                 Object res = tool.tool(execArgs);
                 String toolRes = res instanceof String ? (String) res : JSON.toJSONString(res);

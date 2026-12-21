@@ -333,7 +333,7 @@ public class AiBot2AdminController extends BaseController {
         Object existing = attrs.get(toolName);
         JSONObject item = existing instanceof JSONObject ? (JSONObject) existing : new JSONObject(true);
         boolean changed = false;
-        for (String key : new String[]{"disabled", "anonymous"}) {
+        for (String key : new String[]{"disabled", "anonymous", "needConfirm"}) {
             if (data.containsKey(key)) {
                 item.put(key, data.getBooleanValue(key));
                 changed = true;

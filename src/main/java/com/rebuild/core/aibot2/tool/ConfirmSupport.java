@@ -128,6 +128,20 @@ public final class ConfirmSupport {
     }
 
     /**
+     * 管理员关闭二次确认时，强制标记 confirmed 以跳过工具内部的确认分支
+     *
+     * @param arguments
+     * @return
+     */
+    public static String forceConfirmed(String arguments) {
+        JSONObject args = ToolHelper.parseObject(arguments);
+        if (args == null) args = new JSONObject(true);
+        args.put("confirmed", true);
+        args.remove("draftId");
+        return args.toJSONString();
+    }
+
+    /**
      * needConfirm 结果注入 draftId 并缓存参数；成功执行则清除已消费草稿（失败会抛异常，草稿留待重试至 TTL）。
      *
      * @param toolName

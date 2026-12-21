@@ -172,7 +172,7 @@ public abstract class CustomTool extends RbvTool {
         JSONObject function = json.getJSONObject("function");
         if (function == null) throw new ToolException("Tool definition function cannot be null");
         function.put("name", getToolName());
-        if (ToolDefs.isNeedConfirm(this)) ConfirmSupport.decorate(json);
+        if (ToolDefs.isNeedConfirm(getToolName(), this)) ConfirmSupport.decorate(json);
         return json;
     }
 
