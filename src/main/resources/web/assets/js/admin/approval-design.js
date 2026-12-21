@@ -989,6 +989,14 @@ class ApproverNodeConfig extends StartNodeConfig {
       remarkReq: this.state.remarkReq || 0,
     }
 
+    if (d.skipNoApprover && d.freeApproval) {
+      RbHighbar.create($L('无审批人时自动跳过与自由审批不能同时启用'))
+      return
+    }
+    if (d.skipNoApprover && d.users.length === 0) {
+      RbHighbar.create($L('启用无审批人时自动跳过，请选择审批人'))
+      return
+    }
     if (d.users.length === 0 && !d.selfSelecting) {
       RbHighbar.create($L('请选择审批人或允许自选'))
       return
