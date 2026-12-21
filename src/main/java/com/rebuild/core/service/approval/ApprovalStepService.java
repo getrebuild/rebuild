@@ -162,8 +162,16 @@ public class ApprovalStepService extends BaseService {
     }
 
     private void createSkippedSteps(ID recordId, ID approvalId, List<FlowNode> skippedNodes, ID operator, String prevNode) {
-        for (FlowNode skipped : skippedNodes) {
-            String batchNo = getBatchNo(recordId, approvalId, skipped.getNodeId());
+        if (skippedNodes.isEmpty()) return;
+
+        FlowNode first = skippedNodes.get(0);
+        String batchNo = getBatchNo(recordId, approvalId, first.getNodeId());
+        int batchIndex = getBatchIndex(batchNo);
+        for (int i = 0; i < skippedNodes.size(); i++) {
+            FlowNode skipped = skippedNodes.get(i);
+            if (i > 0) {
+                batchNo = String.format("%s-%d", skipped.getNodeId(), ++batchIndex);
+            }
             createSkippedStep(recordId, approvalId, skipped, operator, prevNode, batchNo);
             prevNode = skipped.getNodeId();
         }
@@ -802,15 +810,20 @@ public class ApprovalStepService extends BaseService {
 
         int maxIndex = -1;
         for (Object[] step : steps) {
-            String batch = (String) step[1];
-            if (batch == null) continue;
-            int idx = batch.lastIndexOf('-');
-            if (idx < 0) continue;
-            try {
-                maxIndex = Math.max(maxIndex, Integer.parseInt(batch.substring(idx + 1)));
-            } catch (NumberFormatException ignored) {}
+            maxIndex = Math.max(maxIndex, getBatchIndex((String) step[1]));
         }
         return String.format("%s-%d", node, maxIndex < 0 ? 1 : maxIndex + 1);
+    }
+
+    private int getBatchIndex(String batch) {
+        if (batch == null) return -1;
+        int idx = batch.lastIndexOf('-');
+        if (idx < 0 || idx == batch.length() - 1) return -1;
+        try {
+            return Integer.parseInt(batch.substring(idx + 1));
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
     }
 
     // Clear or set lastXXX

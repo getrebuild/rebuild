@@ -199,7 +199,7 @@ public class ApprovalProcessor extends SetUser {
 
         // 回退至节点
         if (state == ApprovalState.REJECTED && rejectNode != null) {
-            if (isSkippedNode(rejectNode)) {
+            if (getSkippedNodeIds().contains(rejectNode)) {
                 throw new ApprovalException(Language.L("不能退回到自动跳过的节点"));
             }
             nextNode = rejectNode;
@@ -811,10 +811,11 @@ public class ApprovalProcessor extends SetUser {
         if (FlowNode.NODE_ROOT.equals(currentNode)) return JSONUtils.EMPTY_ARRAY;
 
         FlowParser flowParser = getFlowParser();
+        Set<String> skippedNodeIds = getSkippedNodeIds();
         LinkedList<String[]> backedNodes = new LinkedList<>();
         while (currentNode != null) {
             FlowNode node = flowParser.getNode(currentNode);
-            if (FlowNode.TYPE_APPROVER.equals(node.getType()) && !isSkippedNode(node.getNodeId())) {
+            if (FlowNode.TYPE_APPROVER.equals(node.getType()) && !skippedNodeIds.contains(node.getNodeId())) {
                 backedNodes.addFirst(new String[]{node.getNodeId(), node.getNodeName()});
             }
 
@@ -919,16 +920,19 @@ public class ApprovalProcessor extends SetUser {
         }
     }
 
-    private boolean isSkippedNode(String nodeId) {
-        Object[] has = Application.createQueryNoFilter(
-                "select stepId from RobotApprovalStep where recordId = ? and approvalId = ? and node = ? and approver = ? and state = ? and isCanceled = 'F'")
+    private Set<String> getSkippedNodeIds() {
+        Object[][] array = Application.createQueryNoFilter(
+                "select node from RobotApprovalStep where recordId = ? and approvalId = ? and approver = ? and state = ? and isCanceled = 'F'")
                 .setParameter(1, this.recordId)
                 .setParameter(2, this.approvalId)
-                .setParameter(3, nodeId)
-                .setParameter(4, UserService.SYSTEM_USER)
-                .setParameter(5, ApprovalState.APPROVED.getState())
-                .unique();
-        return has != null;
+                .setParameter(3, UserService.SYSTEM_USER)
+                .setParameter(4, ApprovalState.APPROVED.getState())
+                .array();
+        Set<String> nodes = new HashSet<>();
+        for (Object[] o : array) {
+            nodes.add((String) o[0]);
+        }
+        return nodes;
     }
 
     private ApprovalStatus checkApprovalState(ApprovalState mustbe) {
