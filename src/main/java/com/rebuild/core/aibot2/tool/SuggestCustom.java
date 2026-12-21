@@ -21,6 +21,11 @@ import org.apache.commons.lang3.StringUtils;
 public class SuggestCustom implements Tool {
 
     @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
         String requirement = args.getString("requirement");

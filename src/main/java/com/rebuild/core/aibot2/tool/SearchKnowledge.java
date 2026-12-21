@@ -34,6 +34,11 @@ import static com.rebuild.core.aibot2.knowledge.KnowledgeBuilder.IMAGES_ROOT;
  */
 public class SearchKnowledge implements Tool {
 
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
     private static final int DEFAULT_TOP_K = 4;
     private static final int MAX_TOP_K = 20;
     private static final int MAX_IMAGES = 3;

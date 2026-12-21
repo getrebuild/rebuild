@@ -245,14 +245,14 @@ sup {
 }
 
 a {
-  color: #4285f4;
+  color: var(--rb-color, #4285f4);
   text-decoration: none;
   background-color: transparent;
   -webkit-text-decoration-skip: objects;
 }
 
 a:hover {
-  color: #0d5bdd;
+  color: var(--rb-btn-hover-color, #0d5bdd);
   text-decoration: underline;
 }
 

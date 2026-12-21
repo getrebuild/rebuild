@@ -96,6 +96,7 @@ public class I18nGettextParser extends TestSupport {
 
         } else if (fileOrDir.isDirectory()) {
             if (fileName.equalsIgnoreCase("node_modules")
+                    || fileName.equalsIgnoreCase("target")
                     || fileName.equalsIgnoreCase("test")) {
                 return;
             }

@@ -15,44 +15,30 @@ import com.rebuild.utils.CommonsUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * 需二次确认的工具标记，并集中承载确认草稿处理（schema 注入、草稿缓存与恢复）。
+ * 需二次确认（需批准）的工具的确认流程支持：schema 注入、草稿缓存与恢复。
+ * 工具通过 {@link Tool#isNeedConfirm()} 声明需确认。
  * 调用点见 ToolDefs#getToolJson 与 ToolDefs#execute。
  *
  * @author Zixin
  * @since 2026-10-18
  */
-public interface ConfirmableTool {
+public final class ConfirmSupport {
 
     // 草稿缓存时长（秒）
-    int DRAFT_TTL = CommonsCache.TS_DAY * 3;
+    public static final int DRAFT_TTL = CommonsCache.TS_DAY * 3;
 
     // 草稿缓存 key 前缀
-    String DRAFT_KEY_PREFIX = "AIBOT-CONFIRM-DRAFT:";
+    public static final String DRAFT_KEY_PREFIX = "AIBOT-CONFIRM-DRAFT:";
+
+    private ConfirmSupport() {}
 
     /**
-     * 当前实例配置下是否启用确认机制。返回 false 时按普通工具处理（不注入确认参数、不显示需批准、不走草稿流程）；
-     * 返回 true 时仍可在 tool() 内按调用参数决定是否返回 needConfirm（如 ApproveRecord 的 state）。
-     * 自定义工具可按配置动态覆写。
-     *
-     * @param config 工具配置，非自定义工具忽略
-     * @return
-     */
-    default boolean confirmable(JSONObject config) {
-        return true;
-    }
-
-    /**
-     * 注入 confirmed 与 draftId 参数声明，模型与 MCP 两端 schema 共用此出口。非 ConfirmableTool 不处理。
+     * 注入 confirmed 与 draftId 参数声明，模型与 MCP 两端 schema 共用此出口。
      *
      * @param json
-     * @param tool
      */
-    static void decorate(JSONObject json, Tool tool) {
-        if (tool instanceof ConfirmableTool) decorate(json, (ConfirmableTool) tool);
-    }
-
-    static void decorate(JSONObject json, ConfirmableTool tool) {
-        if (json == null || tool == null) return;
+    public static void decorate(JSONObject json) {
+        if (json == null) return;
 
         JSONObject funcJson = json.getJSONObject("function");
         JSONObject paramsJson = funcJson == null ? null : funcJson.getJSONObject("parameters");
@@ -84,7 +70,7 @@ public interface ConfirmableTool {
      * @param enforce
      * @return
      */
-    static String prepareArgs(String toolName, ID user, String arguments, boolean enforce) {
+    public static String prepareArgs(String toolName, ID user, String arguments, boolean enforce) {
         JSONObject args = ToolHelper.parseObject(arguments);
         if (args == null || !args.getBooleanValue("confirmed")) return arguments;
 
@@ -121,7 +107,7 @@ public interface ConfirmableTool {
      * @param toolRes
      * @return
      */
-    static String handleResult(String toolName, ID user, String arguments, String execArgs, String toolRes) {
+    public static String handleResult(String toolName, ID user, String arguments, String execArgs, String toolRes) {
         JSONObject result = ToolHelper.parseObject(toolRes);
         if (result == null) return toolRes;
 
@@ -153,7 +139,7 @@ public interface ConfirmableTool {
      * @param draftId
      * @return
      */
-    static String draftKey(String toolName, ID user, String draftId) {
+    public static String draftKey(String toolName, ID user, String draftId) {
         return DRAFT_KEY_PREFIX + toolName + ":" + user + ":" + draftId;
     }
 }

@@ -139,7 +139,7 @@ public enum ConfigurationItem {
     AibotReplyStyle,
     AibotMemoryRounds,
     AibotWelcome,
-    AibotToolsDisabled,
+    AibotToolsAttrs,
     AibotTemperature,
     AibotTopP,
     AibotReasoningEffort,

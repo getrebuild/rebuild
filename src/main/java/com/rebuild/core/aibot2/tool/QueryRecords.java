@@ -32,6 +32,11 @@ import java.util.Set;
 @Slf4j
 public class QueryRecords implements Tool {
 
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
 

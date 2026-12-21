@@ -188,12 +188,12 @@ class ToolList extends React.Component {
       }
 
       if (checked) {
-        this._saveToolsDisabled(item.name, true)
+        this._saveToolDisabled(item.name, true)
         return
       }
 
       const input = e ? e.target : null
-      const doSave = () => this._saveToolsDisabled(item.name, false)
+      const doSave = () => this._saveToolDisabled(item.name, false)
       let confirmed = false
       RbAlert.create($L('关闭后 Rex AI 将失去此能力。确定关闭吗？'), {
         onConfirm: function () {
@@ -227,22 +227,122 @@ class ToolList extends React.Component {
         <td>
           {item.needConfirm && <span className="badge badge-light text-uppercase">{$L('需批准')}</span>}
           {item.adminOnly && <span className="badge badge-light text-uppercase">{$L('管理员')}</span>}
-          {!item.adminOnly && item.noAnonymous && <span className="badge badge-light text-uppercase">{$L('不可匿名')}</span>}
+          {!item.adminOnly && !item.anonymous && <span className="badge badge-light text-uppercase">{$L('不可匿名')}</span>}
           {commercialTool && <span className="badge badge-info text-uppercase">{$L('商业工具')}</span>}
-          {!item.needConfirm && !commercialTool && !item.adminOnly && !item.noAnonymous && <NoValue />}
+          {!item.needConfirm && !commercialTool && !item.adminOnly && item.anonymous && <NoValue />}
         </td>
-        <td className="actions kit-actions">{ShowEnable(item.disabled, item.name, _saveFn)}</td>
+        <td className="actions kit-actions">
+          {ShowEnable(item.disabled, item.name, _saveFn)}
+          <a title={$L('编辑')} className="icon bosskey-show" onClick={() => _editToolAttrs(item)}>
+            <i className="zmdi zmdi-edit" />
+          </a>
+        </td>
       </tr>
     )
   }
 
-  _saveToolsDisabled(name, checked) {
+  _saveToolDisabled(name, checked) {
     const item = _toolsData.find((x) => x.name === name)
-    if (item) item.disabled = !checked
+    $.post('/admin/integration/aibot/tool-attrs', JSON.stringify({ tool: name, disabled: !checked }), (res) => {
+      if (res.error_code === 0) {
+        if (item) item.disabled = !checked
+      } else {
+        RbHighbar.error(res.error_msg)
+        _renderToolList()
+      }
+    })
+  }
+}
 
-    const disabled = _toolsData.filter((x) => !x.custom && x.disabled).map((x) => x.name)
-    $.post('/admin/integration/aibot', JSON.stringify({ AibotToolsDisabled: disabled.join(',') }), (res) => {
-      if (res.error_code !== 0) RbHighbar.error(res.error_msg)
+const _editToolAttrs = function (item) {
+  renderRbcomp(<DlgToolAttrs item={item} />)
+}
+
+class DlgToolAttrs extends RbModalHandler {
+  constructor(props) {
+    super(props)
+    const item = props.item || {}
+    this.state = {
+      noAnonymous: item.anonymous !== true,
+      needConfirm: item.needConfirm === true,
+    }
+  }
+
+  render() {
+    const item = this.props.item || {}
+    const adminOnly = item.adminOnly === true
+    const { noAnonymous, needConfirm } = this.state
+
+    return (
+      <RbModal ref={(c) => (this._dlg = c)} title={$L('编辑%s', $L('工具属性'))} disposeOnHide>
+        <div className="form tool-attrs-form">
+          <div className="form-group row pb-0">
+            <label className="col-sm-3 col-form-label text-sm-right">{$L('工具类型')}</label>
+            <div className="col-sm-7">
+              <div className="form-control-plaintext text-bold">{item.name}</div>
+            </div>
+          </div>
+          {this._renderCheck('noAnonymous', $L('不可匿名'), noAnonymous, adminOnly, $L('公开访问为匿名会话，勾选后该工具不可用'))}
+          {this._renderCheck('needConfirm', $L('需批准'), needConfirm, null, $L('先生成改动清单，用户确认后才执行'))}
+
+          <div className="form-group row footer">
+            <div className="col-sm-7 offset-sm-3" ref={(c) => (this._$btn = c)}>
+              <button className="btn btn-primary" type="button" onClick={() => this._onSave()}>
+                {$L('确定')}
+              </button>
+              <button className="btn btn-link" type="button" onClick={() => this.hide()}>
+                {$L('取消')}
+              </button>
+            </div>
+          </div>
+        </div>
+      </RbModal>
+    )
+  }
+
+  _renderCheck(name, label, checked, disabled, desc) {
+    return (
+      <div className="form-group row" key={name}>
+        <div className="col-sm-7 offset-sm-3">
+          <label className="custom-control custom-checkbox custom-control-inline mb-0">
+            <input
+              type="checkbox"
+              className="custom-control-input"
+              id={`tool-attr-${name}`}
+              checked={checked}
+              disabled={disabled === true}
+              onChange={(e) => this.setState({ [name]: e.target.checked })}
+            />
+            <span className="custom-control-label">{label}</span>
+          </label>
+          {desc && <p className="form-text mb-0">{desc}</p>}
+        </div>
+      </div>
+    )
+  }
+
+  _onSave() {
+    const item = this.props.item || {}
+    const anonymous = item.adminOnly === true ? false : !this.state.noAnonymous
+    const data = {
+      tool: item.name,
+      anonymous: anonymous,
+      needConfirm: this.state.needConfirm,
+    }
+    const $btn = $(this._$btn).find('.btn-primary').button('loading')
+    $.post('/admin/integration/aibot/tool-attrs', JSON.stringify(data), (res) => {
+      if (res.error_code === 0) {
+        const target = _toolsData.find((x) => x.name === item.name) || item
+        Object.assign(target, {
+          anonymous: anonymous,
+          needConfirm: this.state.needConfirm,
+        })
+        this.hide()
+        _renderToolList()
+      } else {
+        RbHighbar.error(res.error_msg)
+        $btn.button('reset')
+      }
     })
   }
 }

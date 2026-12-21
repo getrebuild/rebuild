@@ -15,7 +15,6 @@ import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
 import com.rebuild.core.aibot2.tool.CustomTool;
-import com.rebuild.core.aibot2.tool.CustomToolInstance;
 import com.rebuild.core.aibot2.tool.CustomToolRegistry;
 import com.rebuild.core.aibot2.tool.ToolDefs;
 import com.rebuild.core.configuration.BaseConfigurationService;
@@ -238,7 +237,7 @@ public class AibotConfigService extends BaseConfigurationService {
         if (suffix == null) suffix = generateCustomToolSuffix();
         conf.put("suffix", suffix);
 
-        String toolName = CustomToolInstance.toolName(toolType, suffix);
+        String toolName = CustomTool.toolName(toolType, suffix);
         if (toolName.length() > 64) {
             throw new DataSpecificationException(Language.L("工具名称过长"));
         }
@@ -278,7 +277,7 @@ public class AibotConfigService extends BaseConfigurationService {
             Object config = cb.getObject("config");
             if (!(config instanceof JSONObject)) continue;
             JSONObject conf = (JSONObject) config;
-            String name = CustomToolInstance.toolName(conf.getString("toolType"), conf.getString("suffix"));
+            String name = CustomTool.toolName(conf.getString("toolType"), conf.getString("suffix"));
             if (toolName.equals(name)) {
                 throw new DataSpecificationException(Language.L("工具名称已存在"));
             }

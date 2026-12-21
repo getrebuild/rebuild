@@ -27,7 +27,12 @@ import java.util.concurrent.ConcurrentMap;
  * @author devezhao
  * @since 2026/8/16
  */
-public class GetConfigSchema implements Tool, NoAnonymous, OnDemand {
+public class GetConfigSchema implements Tool {
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final ConcurrentMap<String, String> CACHE = new ConcurrentHashMap<>();
 

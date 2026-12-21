@@ -24,6 +24,11 @@ import java.nio.charset.StandardCharsets;
 @Slf4j
 public class SearchHelp implements Tool {
 
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
     private static final String SEARCH_API = "https://getrebuild.com/docs/search-api.json?wd=";
     private static final String SEARCH_PAGE = "https://getrebuild.com/docs/search?wd=";
     private static final String DOCS_HOME = "https://getrebuild.com/docs/";

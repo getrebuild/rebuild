@@ -35,6 +35,11 @@ import java.util.List;
 @Slf4j
 public class ListEntities implements Tool {
 
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
     // 对 AI 无用的字段属性，移除以节省 token，其余属性一律保留
     private static final String[] FIELD_NOISE_PROPS = {"queryable", "repeatable", "ref", "stateClass"};
 

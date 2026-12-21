@@ -33,7 +33,7 @@ import static com.rebuild.core.aibot2.service.AibotConfigManager.TYPE_AIBOT_USER
  * @since 2026/8/13
  */
 @Slf4j
-public class UserMemory implements Tool, PersonalGuard {
+public class UserMemory implements Tool {
 
     private static final int MAX_MEMORIES = 30;
     private static final int MAX_CONTENT_LENGTH = 150;

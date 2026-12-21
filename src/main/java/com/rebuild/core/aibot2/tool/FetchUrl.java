@@ -33,7 +33,17 @@ import java.util.Set;
  * @since 2026/7/10
  */
 @Slf4j
-public class FetchUrl implements Tool, OnDemand {
+public class FetchUrl implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final int MAX_LEN = 65535;
     private static final int REQ_TIMEOUT = 15;

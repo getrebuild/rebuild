@@ -32,6 +32,11 @@ import java.util.List;
 @Slf4j
 public class StatisticsData implements Tool {
 
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
 

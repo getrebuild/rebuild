@@ -34,7 +34,12 @@ import java.util.List;
  * @since 2026/8/9
  */
 @Slf4j
-public class ScheduleTask implements Tool, PersonalGuard, OnDemand {
+public class ScheduleTask implements Tool {
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final List<String> SCHEDULE_TYPES =
             Arrays.asList("once", "daily", "weekly", "monthly", "workdays");
