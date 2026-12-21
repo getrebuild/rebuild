@@ -640,9 +640,17 @@ public class ApprovalProcessor extends SetUser {
         }
 
         List<Map.Entry<String, List<Object[]>>> batchEntries = new ArrayList<>(stepBatchMap.entrySet());
-        if (batchEntries.stream().allMatch(e -> getBatchIndex(e.getKey()) >= 0)) {
-            batchEntries.sort((o1, o2) -> Integer.compare(getBatchIndex(o1.getKey()), getBatchIndex(o2.getKey())));
-        }
+        batchEntries.sort((o1, o2) -> {
+            Date t1 = (Date) o1.getValue().get(0)[4];
+            Date t2 = (Date) o2.getValue().get(0)[4];
+            int compare = t1.compareTo(t2);
+            if (compare != 0) return compare;
+
+            // 同秒内按批次号排序；无批次号的（撤回/撤销等）排后
+            int i1 = getBatchIndex(o1.getKey());
+            int i2 = getBatchIndex(o2.getKey());
+            return Integer.compare(i1 < 0 ? Integer.MAX_VALUE : i1, i2 < 0 ? Integer.MAX_VALUE : i2);
+        });
 
         JSONArray steps = new JSONArray();
         JSONObject submitStep = JSONUtils.toJSONObject(

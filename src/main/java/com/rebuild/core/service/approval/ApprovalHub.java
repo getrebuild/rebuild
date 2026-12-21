@@ -79,6 +79,34 @@ public class ApprovalHub {
     }
 
     /**
+     * 提交即通过（无审批人自动跳过）
+     *
+     * @param submitor
+     * @param approvalStepId
+     * @param ccUsers
+     */
+    public void awareAutoApproved(ID submitor, ID approvalStepId, Collection<ID> ccUsers) {
+        ID opUser = UserContextHolder.getUser();
+        ID recordId = (ID) QueryHelper.queryFieldValue(approvalStepId, "recordId");
+        String hubBatch = CommonsUtils.randomHex(true);
+
+        List<Record> records = new ArrayList<>();
+        // 提交人
+        Record r = EntityHelper.forNew(EntityHelper.RobotApprovalHub, opUser);
+        r.setID("approvalStepId", approvalStepId);
+        r.setID("recordId", recordId);
+        r.setID("userSubmit", submitor);
+        r.setString("hubBatch", hubBatch);
+        r.setInt("state", APPROVED.getState());
+        r.setDate("approvedOn", CalendarUtils.now());
+        records.add(r);
+
+        // 抄送
+        records.addAll(buildCcs(approvalStepId, recordId, ccUsers, opUser, hubBatch, APPROVED.getState()));
+        Application.getCommonsService().createOrUpdate(records.toArray(new Record[0]));
+    }
+
+    /**
      * @param approvalStepId
      * @param nextApprovalStepIds
      * @param type 1=转审, 2=加签

@@ -116,7 +116,7 @@ public class ApprovalStepService extends BaseService {
         }
         super.update(recordOfMain);
 
-        createSkippedSteps(recordId, approvalId, skippedNodes, submitter, FlowNode.NODE_ROOT);
+        List<ID> skippedStepIds = createSkippedSteps(recordId, approvalId, skippedNodes, submitter, FlowNode.NODE_ROOT);
 
         final String approveMsg = ApprovalHelper.buildApproveMsg(recordOfMain.getEntity());
 
@@ -138,6 +138,9 @@ public class ApprovalStepService extends BaseService {
             }
 
             ApprovalHub.instance.awareSubmit(submitter, steps, ccUsers);
+        } else if (autoApproved && !skippedStepIds.isEmpty()) {
+            // 提交即通过也需写入审批中心
+            ApprovalHub.instance.awareAutoApproved(submitter, skippedStepIds.get(0), ccUsers);
         }
 
         // 抄送
@@ -161,8 +164,9 @@ public class ApprovalStepService extends BaseService {
         this.execSopSteps38(recordOfMain);
     }
 
-    private void createSkippedSteps(ID recordId, ID approvalId, List<FlowNode> skippedNodes, ID operator, String prevNode) {
-        if (skippedNodes.isEmpty()) return;
+    private List<ID> createSkippedSteps(ID recordId, ID approvalId, List<FlowNode> skippedNodes, ID operator, String prevNode) {
+        List<ID> stepIds = new ArrayList<>();
+        if (skippedNodes.isEmpty()) return stepIds;
 
         FlowNode first = skippedNodes.get(0);
         String batchNo = getBatchNo(recordId, approvalId, first.getNodeId());
@@ -172,9 +176,10 @@ public class ApprovalStepService extends BaseService {
             if (i > 0) {
                 batchNo = String.format("%s-%d", skipped.getNodeId(), ++batchIndex);
             }
-            createSkippedStep(recordId, approvalId, skipped, operator, prevNode, batchNo);
+            stepIds.add(createSkippedStep(recordId, approvalId, skipped, operator, prevNode, batchNo));
             prevNode = skipped.getNodeId();
         }
+        return stepIds;
     }
 
     private ID createSkippedStep(ID recordId, ID approvalId, FlowNode skippedNode, ID operator, String prevNode, String nodeBatch) {
@@ -331,28 +336,40 @@ public class ApprovalStepService extends BaseService {
                     break;
                 }
             }
-
-            // 更新下一步审批人可以开始了（若有）
-            if (goNextNode && nextNode != null) {
-                Object[][] nextNodeApprovers = Application.createQueryNoFilter(
-                        "select stepId,approver from RobotApprovalStep where recordId = ? and approvalId = ? and node = ? and isWaiting = 'T'")
-                        .setParameter(1, recordId)
-                        .setParameter(2, approvalId)
-                        .setParameter(3, nextNode)
-                        .array();
-                for (Object[] o : nextNodeApprovers) {
-                    Record r = EntityHelper.forUpdate((ID) o[0], approver);
-                    r.setBoolean("isWaiting", false);
-                    super.update(r);
-
-                    sendNotification((ID) o[1], approveMsg, recordId);
-                }
-            }
         }
 
         // 无审批人自动跳过
         if (goNextNode) {
             createSkippedSteps(recordId, approvalId, skippedNodes, approver, currentNode);
+        }
+
+        // 下一步批次号（跳过节点后需重新生成，避免复用此前的等待步骤批次）
+        String nextNodeBatch = null;
+        if (nextApprovers != null && nextNode != null) {
+            String nextNodeFree = nextNode + (freeApproval ? KEY_FREE44 : "");
+            nextNodeBatch = goNextNode && !skippedNodes.isEmpty()
+                    ? getNewBatchNo(recordId, approvalId, nextNodeFree)
+                    : getBatchNo(recordId, approvalId, nextNodeFree);
+        }
+
+        // 会签:更新下一步审批人可以开始了（若有）
+        if (!FlowNode.SIGN_OR.equals(signMode) && goNextNode && nextNode != null) {
+            Object[][] nextNodeApprovers = Application.createQueryNoFilter(
+                    "select stepId,approver from RobotApprovalStep where recordId = ? and approvalId = ? and node = ? and isWaiting = 'T' and isCanceled = 'F'")
+                    .setParameter(1, recordId)
+                    .setParameter(2, approvalId)
+                    .setParameter(3, nextNode)
+                    .array();
+            for (Object[] o : nextNodeApprovers) {
+                Record r = EntityHelper.forUpdate((ID) o[0], approver);
+                r.setBoolean("isWaiting", false);
+                if (!skippedNodes.isEmpty() && nextNodeBatch != null) {
+                    r.setString("nodeBatch", nextNodeBatch);
+                }
+                super.update(r);
+
+                sendNotification((ID) o[1], approveMsg, recordId);
+            }
         }
 
         // 最终状态（审批通过）
@@ -384,9 +401,7 @@ public class ApprovalStepService extends BaseService {
 
         // 下一步审批人
         Set<ID> nextSteps = new HashSet<>();
-        if (nextApprovers != null && (goNextNode || skippedNodes.isEmpty())) {
-            String nextNodeFree = nextNode + (freeApproval ? KEY_FREE44 : "");
-            String nextNodeBatch = getBatchNo(recordId, approvalId, nextNodeFree);
+        if (nextApprovers != null) {
             for (ID to : nextApprovers) {
                 ID created = createStepIfNeed(
                         recordId, approvalId, nextNode, to, !goNextNode, currentNode, (Date) stepObject[4], nextNodeBatch);
@@ -789,7 +804,7 @@ public class ApprovalStepService extends BaseService {
                 .array();
 
         Object[] lastNode = steps.length > 0 ? steps[0] : null;
-        if (lastNode != null && lastNode[0].equals(node)) {
+        if (lastNode != null && !Boolean.TRUE.equals(lastNode[2]) && lastNode[0].equals(node)) {
             return (String) lastNode[1];
         }
 
@@ -811,6 +826,20 @@ public class ApprovalStepService extends BaseService {
         int maxIndex = -1;
         for (Object[] step : steps) {
             maxIndex = Math.max(maxIndex, getBatchIndex((String) step[1]));
+        }
+        return String.format("%s-%d", node, maxIndex < 0 ? 1 : maxIndex + 1);
+    }
+
+    private String getNewBatchNo(ID recordId, ID approvalId, String node) {
+        Object[][] steps = Application.getQueryFactory().createQueryNoFilter(
+                "select nodeBatch from RobotApprovalStep where recordId = ? and approvalId = ?")
+                .setParameter(1, recordId)
+                .setParameter(2, approvalId)
+                .array();
+
+        int maxIndex = -1;
+        for (Object[] step : steps) {
+            maxIndex = Math.max(maxIndex, getBatchIndex((String) step[0]));
         }
         return String.format("%s-%d", node, maxIndex < 0 ? 1 : maxIndex + 1);
     }
