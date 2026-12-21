@@ -699,7 +699,7 @@ class ApproverNodeConfig extends StartNodeConfig {
             </label>
           </div>
           <div className="form-group mb-0">
-            <label className="custom-control custom-control-sm custom-checkbox">
+            <label className="custom-control custom-control-sm custom-checkbox mb-2">
               <input className="custom-control-input" type="checkbox" name="skipNoApprover" checked={this.state.skipNoApprover === true} onChange={this.handleChange} />
               <span className="custom-control-label">{$L('无审批人时自动跳过')}</span>
             </label>
