@@ -205,7 +205,7 @@ public class ApprovalProcessor extends SetUser {
         // 回退至节点
         if (state == ApprovalState.REJECTED && rejectNode != null) {
             if (getSkippedNodeIds().contains(rejectNode)) {
-                throw new ApprovalException(Language.L("不能退回到自动跳过的节点"));
+                throw new ApprovalException(Language.L("不能退回到无审批人自动通过的节点"));
             }
             nextNode = rejectNode;
             approvedStep.setInt("state", ApprovalState.BACKED.getState());
@@ -305,7 +305,7 @@ public class ApprovalProcessor extends SetUser {
                 if (!selfIn) break;
 
                 try {
-                    Object[] remarks = new Object[]{Language.L("相同审批人自动通过")};
+                    Object[] remarks = new Object[]{Language.L("同审批人时自动通过")};
                     approve(approver, ApprovalState.APPROVED, remarks,
                             null, null, null, null, false, false);
                     fromNode = pendingNode;

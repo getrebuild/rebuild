@@ -111,7 +111,7 @@ public class ApprovalStepService extends BaseService {
 
         final boolean autoApproved = nextApprovers.isEmpty() && !skippedNodes.isEmpty();
         setApprovalLastX(recordOfMain, autoApproved ? UserService.SYSTEM_USER : null,
-                autoApproved ? Language.L("无审批人时自动跳过") : null);
+                autoApproved ? Language.L("无审批人时自动通过") : null);
         setApprovalStepX37(recordOfMain, nextApprovers.isEmpty() ? null : nextApprovers);
         if (recordOfMain.getEntity().containsField(EntityHelper.ApprovalSubmitUser)) {
             recordOfMain.setID(EntityHelper.ApprovalSubmitUser, submitter);
@@ -195,7 +195,7 @@ public class ApprovalStepService extends BaseService {
         step.setID("approver", UserService.SYSTEM_USER);
         step.setInt("state", ApprovalState.APPROVED.getState());
         step.setDate("approvedTime", CalendarUtils.now());
-        step.setString("remark", Language.L("无审批人时自动跳过"));
+        step.setString("remark", Language.L("无审批人时自动通过"));
         step.setString("prevNode", prevNode);
         step.setString("nodeBatch", nodeBatch);
         return super.create(step).getPrimary();
