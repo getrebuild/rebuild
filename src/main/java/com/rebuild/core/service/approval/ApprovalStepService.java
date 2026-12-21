@@ -101,6 +101,11 @@ public class ApprovalStepService extends BaseService {
         final ID approvalId = recordOfMain.getID(EntityHelper.ApprovalId);
         if (skippedNodes == null) skippedNodes = Collections.emptyList();
 
+        // 无审批节点（如节点全部自动跳过）时忽略审批人，避免写入空的 node
+        if (recordOfMain.getString(EntityHelper.ApprovalStepNode) == null && !nextApprovers.isEmpty()) {
+            nextApprovers = Collections.emptySet();
+        }
+
         // 使用新流程，作废之前的步骤
         cancelAliveSteps(recordId, null, null, null, false);
 
@@ -844,7 +849,7 @@ public class ApprovalStepService extends BaseService {
         return String.format("%s-%d", node, maxIndex < 0 ? 1 : maxIndex + 1);
     }
 
-    private int getBatchIndex(String batch) {
+    static int getBatchIndex(String batch) {
         if (batch == null) return -1;
         int idx = batch.lastIndexOf('-');
         if (idx < 0 || idx == batch.length() - 1) return -1;

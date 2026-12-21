@@ -232,8 +232,9 @@ public class FlowNodeGroup {
      */
     public String getGroupId() {
         StringBuilder sb = new StringBuilder();
+        // 跳过节点需与正常节点区分，避免流程变化校验误判
         for (FlowNode node : skippedNodes) {
-            sb.append(node.getNodeId());
+            sb.append("skip:").append(node.getNodeId()).append(';');
         }
         for (FlowNode node : nodes) {
             sb.append(node.getNodeId());

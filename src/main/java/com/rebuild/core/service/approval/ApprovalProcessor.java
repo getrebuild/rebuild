@@ -106,8 +106,12 @@ public class ApprovalProcessor extends SetUser {
             return false;
         }
 
-        Set<ID> nextApprovers = nextNodes.getApproveUsers(this.getUser(), this.recordId, selectNextUsers);
-        if (nextApprovers.isEmpty() && (nextNodes.getApprovalNode() != null || !nextNodes.hasSkippedNodes())) {
+        FlowNode nextApprovalNode = nextNodes.getApprovalNode();
+        // 无审批节点（如节点全部自动跳过）时忽略自选审批人
+        Set<ID> nextApprovers = nextApprovalNode == null
+                ? Collections.emptySet()
+                : nextNodes.getApproveUsers(this.getUser(), this.recordId, selectNextUsers);
+        if (nextApprovers.isEmpty() && (nextApprovalNode != null || !nextNodes.hasSkippedNodes())) {
             log.warn("No any approvers special");
             return false;
         }
@@ -118,7 +122,6 @@ public class ApprovalProcessor extends SetUser {
         Record recordOfMain = EntityHelper.forUpdate(this.recordId, this.getUser(), false);
         recordOfMain.setID(EntityHelper.ApprovalId, this.approvalId);
         recordOfMain.setInt(EntityHelper.ApprovalState, ApprovalState.PROCESSING.getState());
-        FlowNode nextApprovalNode = nextNodes.getApprovalNode();
         if (nextApprovalNode == null) {
             recordOfMain.setNull(EntityHelper.ApprovalStepNode);
         } else {
@@ -647,8 +650,8 @@ public class ApprovalProcessor extends SetUser {
             if (compare != 0) return compare;
 
             // 同秒内按批次号排序；无批次号的（撤回/撤销等）排后
-            int i1 = getBatchIndex(o1.getKey());
-            int i2 = getBatchIndex(o2.getKey());
+            int i1 = ApprovalStepService.getBatchIndex(o1.getKey());
+            int i2 = ApprovalStepService.getBatchIndex(o2.getKey());
             return Integer.compare(i1 < 0 ? Integer.MAX_VALUE : i1, i2 < 0 ? Integer.MAX_VALUE : i2);
         });
 
@@ -754,17 +757,6 @@ public class ApprovalProcessor extends SetUser {
         }
 
         return steps;
-    }
-
-    private int getBatchIndex(String batch) {
-        if (batch == null) return -1;
-        int idx = batch.lastIndexOf('-');
-        if (idx < 0 || idx == batch.length() - 1) return -1;
-        try {
-            return Integer.parseInt(batch.substring(idx + 1));
-        } catch (NumberFormatException ex) {
-            return -1;
-        }
     }
 
     private JSONObject formatStep(Object[] step, String signMode) {
