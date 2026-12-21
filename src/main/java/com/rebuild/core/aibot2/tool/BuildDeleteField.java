@@ -16,6 +16,11 @@ import com.rebuild.core.privileges.AdminGuard;
 public class BuildDeleteField extends RbvTool implements AdminGuard {
 
     @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
     public boolean isOnDemand() {
         return true;
     }
