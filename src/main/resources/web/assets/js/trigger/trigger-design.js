@@ -438,6 +438,11 @@ function useExecManual() {
           const that = this
           that.disabled(true, true)
           $.post(`/admin/robot/trigger/exec-manual?id=${wpc.configId}`, (res) => {
+            if (res.error_code !== 0) {
+              that.disabled(false)
+              RbHighbar.error(res.error_msg)
+              return
+            }
             let taskid = res.data || ''
             // 执行中了
             if (taskid.startsWith('_EXECUTE:')) {
@@ -482,6 +487,7 @@ function useExecManual() {
               this.disabled(true)
               $.post(`/commons/task/cancel?taskid=${useExecManual__taskid}`, (res) => {
                 if (res.error_code !== 0) {
+                  this.disabled(false)
                   RbHighbar.error(res.error_msg)
                 } else {
                   useExecManual__taskid = null
@@ -499,19 +505,27 @@ function useExecManual() {
 // 检查状态
 function useExecManual_checkState(taskid, mp, _alert) {
   $.get(`/commons/task/state?taskid=${taskid}`, (res) => {
-    const cp = res.data.progress
-    if (res.data.isCompleted) {
+    if (res.error_code !== 0) {
+      useExecManual__taskid = null
+      mp && mp.end()
+      _alert && _alert.hide(true)
+      RbHighbar.error(res.error_msg)
+      return
+    }
+    const d = res.data || {}
+    if (d.isCompleted) {
       useExecManual__taskid = null
       mp && mp.end()
       if (_alert) {
-        $(_alert._$btn).text(res.data.isInterrupted ? $L('已终止') : $L('已完成'))
+        $(_alert._$btn).text(d.hasError ? $L('执行失败') : d.isInterrupted ? $L('已终止') : $L('已完成'))
         setTimeout(() => _alert.hide(true), 3000)
       }
 
-      if (res.data.isInterrupted) RbHighbar.success($L('%d 条记录已执行成功', res.data.succeeded))
+      if (d.hasError) RbHighbar.error(d.hasError)
+      else if (d.isInterrupted) RbHighbar.create($L('执行已终止，成功 %d 条', d.succeeded))
       else RbHighbar.success($L('执行成功'))
     } else {
-      mp && mp.set(cp)
+      mp && mp.set(d.progress)
       setTimeout(() => useExecManual_checkState(taskid, mp, _alert), 1000)
     }
   })
