@@ -322,6 +322,43 @@ public class AiBot2AdminController extends BaseController {
         return RespBody.ok(CustomToolRegistry.types());
     }
 
+    @PostMapping("aibot/tool-attrs")
+    public RespBody toolAttrs(@RequestBody JSONObject data) {
+        String toolName = StringUtils.trimToNull(data.getString("tool"));
+        if (toolName == null || !ToolDefs.isBuiltinToolName(toolName)) {
+            return RespBody.error(Language.L("工具不存在"));
+        }
+
+        JSONObject attrs = parseToolAttrs();
+        Object existing = attrs.get(toolName);
+        JSONObject item = existing instanceof JSONObject ? (JSONObject) existing : new JSONObject(true);
+        boolean changed = false;
+        for (String key : new String[]{"disabled", "anonymous", "needConfirm"}) {
+            if (data.containsKey(key)) {
+                item.put(key, data.getBooleanValue(key));
+                changed = true;
+            }
+        }
+        if (!changed) return RespBody.ok();
+
+        attrs.put(toolName, item);
+        RebuildConfiguration.set(ConfigurationItem.AibotToolsAttrs, attrs.toJSONString());
+        return RespBody.ok();
+    }
+
+    private static JSONObject parseToolAttrs() {
+        String value = RebuildConfiguration.get(ConfigurationItem.AibotToolsAttrs);
+        if (StringUtils.isNotBlank(value)) {
+            try {
+                Object parsed = JSONUtils.parseSafe(value);
+                if (parsed instanceof JSONObject) return (JSONObject) parsed;
+            } catch (Exception ex) {
+                log.warn("Invalid AibotToolsAttrs : {}", value, ex);
+            }
+        }
+        return new JSONObject(true);
+    }
+
     @GetMapping("aibot/skill-list")
     public RespBody skillList() {
         Object[][] array = Application.createQueryNoFilter(

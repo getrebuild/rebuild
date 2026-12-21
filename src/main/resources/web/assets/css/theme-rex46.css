@@ -91,15 +91,6 @@ html:not(.theme-dark2) body ::selection {
   background-color: rgba(var(--rex-primary-rgb), 0.18);
 }
 
-/* 仅着色真链接：无 href 锚点遵循 Bootstrap 的 color: inherit 语义 */
-html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.list-group-item) {
-  color: var(--rex-primary);
-}
-
-html:not(.theme-dark2) body .main-content a:is([href], [tabindex]):not(.btn):not(.nav-link):not(.dropdown-item):not(.page-link):not(.badge):not(.list-group-item):hover {
-  color: var(--rex-primary-strong);
-}
-
 /* 详情/关联列表内的编辑链接：悬停保持主题色 */
 html:not(.theme-dark2) body .related-list .card .header-title .record-meta a.edit:hover,
 html:not(.theme-dark2) body .rbview-form .form-group.editable a.edit:hover {
