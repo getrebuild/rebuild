@@ -534,7 +534,7 @@ class StartNodeConfig extends RbFormHandler {
             </label>
           </div>
           <div className={`form-group ${this.state.users === 'SPEC' ? '' : 'hide'}`}>
-            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} />
+            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} allowFieldInput />
           </div>
 
           <div className="form-group mt-5 mb-0">
@@ -664,7 +664,7 @@ class ApproverNodeConfig extends StartNodeConfig {
             </label>
           </div>
           <div className={`form-group mb-3 ${this.state.users === 'SPEC' ? '' : 'hide'}`}>
-            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} />
+            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} allowFieldInput />
           </div>
           <div className="form-group">
             <label className="custom-control custom-control-sm custom-checkbox">
@@ -1044,7 +1044,7 @@ class CCNodeConfig extends StartNodeConfig {
         <div className="form">
           <div className="form-group mb-3">
             <label className="text-bold">{$L('审批结果抄送给谁')}</label>
-            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} />
+            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} allowFieldInput />
           </div>
           <div className="form-group mb-0">
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
@@ -1061,7 +1061,7 @@ class CCNodeConfig extends StartNodeConfig {
             <label className="text-bold">
               {$L('抄送给外部人员')} <sup className="rbv" />
             </label>
-            <UserSelectorWithField ref={(c) => (this._UserSelector2Acc = c)} userType={2} hideUser hideDepartment hideRole hideTeam />
+            <UserSelectorWithField ref={(c) => (this._UserSelector2Acc = c)} userType={2} hideUser hideDepartment hideRole hideTeam allowFieldInput />
             <p className="form-text">{$L('选择外部人员的电话 (手机) 或邮箱字段')}</p>
           </div>
         </div>
