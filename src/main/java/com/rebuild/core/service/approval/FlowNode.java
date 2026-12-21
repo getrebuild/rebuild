@@ -176,6 +176,16 @@ public class FlowNode {
     }
 
     /**
+     * 无审批人时自动跳过
+     *
+     * @return
+     */
+    public boolean skipNoApprover() {
+        Boolean b = getDataMap().getBoolean("skipNoApprover");
+        return b != null && b;
+    }
+
+    /**
      * 获取相关人员（提交人/审批人/抄送人）
      *
      * @param operator

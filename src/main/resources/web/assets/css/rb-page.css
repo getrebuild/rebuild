@@ -3210,6 +3210,21 @@ form {
   max-height: 222px;
 }
 
+.user-selector .selector-field-input {
+  border-top: 1px solid #f2f2f2;
+}
+
+.user-selector .selector-field-input input {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  outline: none;
+  background-color: transparent;
+  font-size: 1rem;
+  color: inherit;
+}
+
 .user-selector .select2-results__option + .select2-results__option {
   border-top: 1px solid #f2f2f2;
 }
