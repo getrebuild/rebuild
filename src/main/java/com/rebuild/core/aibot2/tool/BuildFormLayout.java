@@ -24,7 +24,6 @@ import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.AdminGuard;
-import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.JSONUtils;
@@ -96,9 +95,7 @@ public class BuildFormLayout implements Tool, AdminGuard {
                     .array();
         }
 
-        String shareArg = StringUtils.defaultIfBlank(args.getString("shareTo"), ShareToManager.SHARE_ALL);
-        boolean shareSelf = !ShareToManager.SHARE_ALL.equalsIgnoreCase(shareArg)
-                || !UserHelper.isAdmin(UserContextHolder.getUser());
+        boolean shareSelf = ToolHelper.isShareSelf(args);
         String shareTo = shareSelf ? ShareToManager.SHARE_SELF : ShareToManager.SHARE_ALL;
         ID editor = shareSelf ? UserContextHolder.getUser() : UserService.AIBOT_USER;
 

@@ -7,17 +7,15 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.knowledge;
 
-import cn.devezhao.commons.CodecUtils;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
 import com.hankcs.hanlp.corpus.synonym.Synonym;
 import com.hankcs.hanlp.dictionary.CoreSynonymDictionary;
 import com.hankcs.hanlp.dictionary.common.CommonSynonymDictionary;
-import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
+import com.rebuild.core.aibot2.tool.ToolHelper;
 import com.rebuild.core.support.CommandArgs;
 import com.rebuild.core.support.integration.QiniuCloud;
-import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -368,12 +366,7 @@ public class WikiRetriever {
     private static String buildSourceLink(String fileKey) {
         if (StringUtils.isBlank(fileKey)) return null;
 
-        String fileUrl = String.format("/filex/download/%s?_csrfToken=%s&attname=%s",
-                CodecUtils.urlEncode(fileKey).replace("%2F", "/"),
-                AuthTokenManager.generateCsrfToken(90),
-                CodecUtils.urlEncode(QiniuCloud.parseFileName(fileKey)));
-        fileUrl = AppUtils.getContextPath(fileUrl);
-        return fileUrl;
+        return ToolHelper.buildDownloadUrl(fileKey, QiniuCloud.parseFileName(fileKey), false, 90);
     }
 
     private static List<WikiPageResult> trimByContentLength(List<WikiPageResult> pages) {

@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.tool;
 
+import cn.devezhao.commons.CodecUtils;
 import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.Field;
 import cn.devezhao.persist4j.dialect.FieldType;
@@ -14,11 +15,14 @@ import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
+import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
+import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.MultiSelectManager;
 import com.rebuild.core.configuration.general.PickListManager;
+import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.DisplayType;
@@ -31,6 +35,7 @@ import com.rebuild.core.service.query.AdvFilterParser;
 import com.rebuild.core.service.trigger.aviator.AviatorUtils;
 import com.rebuild.core.support.general.ContentWithFieldVars;
 import com.rebuild.core.support.general.FieldValueHelper;
+import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -753,6 +758,36 @@ public class ToolHelper {
         List<String> use = errors.size() > 5 ? errors.subList(0, 5) : errors;
         String s = StringUtils.join(use, "；");
         return errors.size() > 5 ? s + "（等共 " + errors.size() + " 条错误）" : s;
+    }
+
+    /**
+     * 共享范围是否仅创建人可见。仅管理员可共享给全部用户；非管理员或非法取值统一按 SELF 处理
+     *
+     * @param args
+     * @return
+     */
+    public static boolean isShareSelf(JSONObject args) {
+        String shareArg = StringUtils.defaultIfBlank(args.getString("shareTo"), ShareToManager.SHARE_ALL);
+        return !ShareToManager.SHARE_ALL.equalsIgnoreCase(shareArg)
+                || !UserHelper.isAdmin(UserContextHolder.getUser());
+    }
+
+    /**
+     * 构建带临时下载令牌的文件下载地址
+     *
+     * @param fileKey
+     * @param attName
+     * @param temp
+     * @param expiresSeconds
+     * @return
+     */
+    public static String buildDownloadUrl(String fileKey, String attName, boolean temp, int expiresSeconds) {
+        String fileUrl = String.format("/filex/download/%s?%s_csrfToken=%s&attname=%s",
+                CodecUtils.urlEncode(fileKey).replace("%2F", "/"),
+                temp ? "temp=yes&" : "",
+                AuthTokenManager.generateCsrfToken(expiresSeconds),
+                CodecUtils.urlEncode(attName));
+        return AppUtils.getContextPath(fileUrl);
     }
 
     /**

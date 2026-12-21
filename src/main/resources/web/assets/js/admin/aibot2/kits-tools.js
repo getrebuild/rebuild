@@ -264,14 +264,13 @@ class DlgToolAttrs extends RbModalHandler {
     const item = props.item || {}
     this.state = {
       noAnonymous: item.anonymous !== true,
-      needConfirm: item.needConfirm === true,
     }
   }
 
   render() {
     const item = this.props.item || {}
     const adminOnly = item.adminOnly === true
-    const { noAnonymous, needConfirm } = this.state
+    const { noAnonymous } = this.state
 
     return (
       <RbModal ref={(c) => (this._dlg = c)} title={$L('编辑%s', $L('工具属性'))} disposeOnHide>
@@ -283,7 +282,6 @@ class DlgToolAttrs extends RbModalHandler {
             </div>
           </div>
           {this._renderCheck('noAnonymous', $L('不可匿名'), noAnonymous, adminOnly, $L('公开访问为匿名会话，勾选后该工具不可用'))}
-          {this._renderCheck('needConfirm', $L('需批准'), needConfirm, null, $L('先生成改动清单，用户确认后才执行'))}
 
           <div className="form-group row footer">
             <div className="col-sm-7 offset-sm-3" ref={(c) => (this._$btn = c)}>
@@ -327,7 +325,6 @@ class DlgToolAttrs extends RbModalHandler {
     const data = {
       tool: item.name,
       anonymous: anonymous,
-      needConfirm: this.state.needConfirm,
     }
     const $btn = $(this._$btn).find('.btn-primary').button('loading')
     $.post('/admin/integration/aibot/tool-attrs', JSON.stringify(data), (res) => {
@@ -335,7 +332,6 @@ class DlgToolAttrs extends RbModalHandler {
         const target = _toolsData.find((x) => x.name === item.name) || item
         Object.assign(target, {
           anonymous: anonymous,
-          needConfirm: this.state.needConfirm,
         })
         this.hide()
         _renderToolList()

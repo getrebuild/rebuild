@@ -57,6 +57,9 @@ public class ToolDefs {
     // 按需下发工具通过 isOnDemand 声明；传 _AiBotDisOnDemand 可关闭按需，全部工具常驻
     private static final boolean DISABLE_ON_DEMAND = CommandArgs.getBoolean(_AiBotDisOnDemand);
 
+    private static final String DISABLED_TOOL_MESSAGE = "该工具已被系统管理员禁用，当前不可用。"
+            + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行";
+
     private static final Map<String, JSONObject> TOOL_JSON_CACHE = new ConcurrentHashMap<>();
     private static final Map<String, Tool> TOOL_MAP = new LinkedHashMap<>();
     private static final Tool LOAD_TOOLS_TOOL = new LoadTools();
@@ -264,25 +267,19 @@ public class ToolDefs {
         return attr != null ? attr : tool.isAnonymous();
     }
 
-    private static boolean isNeedConfirm(JSONObject attrs, String toolName, Tool tool) {
-        Boolean attr = toolAttr(attrs, toolName, "needConfirm");
-        return attr != null ? attr : tool.isNeedConfirm();
-    }
-
     private static boolean isOnDemandAttr(JSONObject attrs, String toolName, Tool tool) {
         Boolean attr = toolAttr(attrs, toolName, "onDemand");
         return attr != null ? attr : tool.isOnDemand();
     }
 
     /**
-     * 供自定义工具生成定义时判断是否注入确认参数
+     * 是否需二次确认（由工具实现声明，不支持属性覆盖）
      *
-     * @param toolName
      * @param tool
      * @return
      */
-    static boolean isNeedConfirm(String toolName, Tool tool) {
-        return isNeedConfirm(getToolsAttrs(), toolName, tool);
+    static boolean isNeedConfirm(Tool tool) {
+        return tool != null && tool.isNeedConfirm();
     }
 
     /**
@@ -367,7 +364,7 @@ public class ToolDefs {
             boolean disabled = attrDisabled || (custom && ((CustomTool) tool).isDisabled());
             if (disabled && !includeDisabled) continue;
 
-            JSONObject toolJson = getToolJson(toolName, all, attrs);
+            JSONObject toolJson = getToolJson(toolName, all);
             if (toolJson == null) continue;
             JSONObject funcJson = toolJson.getJSONObject("function");
 
@@ -378,7 +375,7 @@ public class ToolDefs {
             d.put("name", funcJson.getString("name"));
             d.put("description", funcJson.getString("description"));
             d.put("userDescription", toolJson.getString("userDescription"));
-            d.put("needConfirm", isNeedConfirm(attrs, toolName, tool));
+            d.put("needConfirm", isNeedConfirm(tool));
             d.put("commercial", tool instanceof RbvTool);
             d.put("adminOnly", adminOnly);
             d.put("anonymous", anonymous);
@@ -411,16 +408,16 @@ public class ToolDefs {
      * @return
      */
     static JSONObject getToolJson(String toolName) {
-        return getToolJson(toolName, allTools(), getToolsAttrs());
+        return getToolJson(toolName, allTools());
     }
 
-    private static JSONObject getToolJson(String toolName, Map<String, Tool> tools, JSONObject attrs) {
+    private static JSONObject getToolJson(String toolName, Map<String, Tool> tools) {
         Tool tool = tools.get(toolName);
         if (tool instanceof CustomTool) {
             return ((CustomTool) tool).getToolJson();
         }
 
-        boolean needConfirm = tool != null && isNeedConfirm(attrs, toolName, tool);
+        boolean needConfirm = isNeedConfirm(tool);
         String cacheKey = needConfirm ? toolName + ":confirm" : toolName;
         JSONObject c = TOOL_JSON_CACHE.get(cacheKey);
         if (Application.devMode()) c = null;
@@ -602,14 +599,12 @@ public class ToolDefs {
                 }
                 if (isDisabledAttr(attrs, toolName)) {
                     log.warn("Tool disabled : {}", toolName);
-                    throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
-                            + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
+                    throw new KnownToolException(DISABLED_TOOL_MESSAGE);
                 }
             } else if (!TOOL_LOAD_TOOLS.equals(toolName)
                     && isToolDisabled(attrs, tool, toolName, currentAgentTools())) {
                 log.warn("Tool disabled : {}", toolName);
-                throw new KnownToolException("该工具已被系统管理员禁用，当前不可用。"
-                        + "请告知用户此功能未开放，可联系系统管理员开启，勿再重试或改用其他工具绕行");
+                throw new KnownToolException(DISABLED_TOOL_MESSAGE);
             }
 
             if (!isAccessible(attrs, toolName, tool, AibotContextHolder.isAnonymous(), isCurrentAdmin())) {
@@ -629,7 +624,7 @@ public class ToolDefs {
             try {
                 // 仅聊天工具执行强制确认令牌；MCP 与内部嵌套调用（无 chatLogger）保持直接执行
                 boolean enforceConfirm = chatLogger != null;
-                boolean needConfirm = isNeedConfirm(attrs, toolName, tool);
+                boolean needConfirm = isNeedConfirm(tool);
                 String execArgs = needConfirm
                         ? ConfirmSupport.prepareArgs(toolName, user, arguments, enforceConfirm)
                         : arguments;
@@ -637,9 +632,7 @@ public class ToolDefs {
                 Object res = tool.tool(execArgs);
                 String toolRes = res instanceof String ? (String) res : JSON.toJSONString(res);
 
-                if (needConfirm) {
-                    toolRes = ConfirmSupport.handleResult(toolName, user, arguments, execArgs, toolRes);
-                }
+                toolRes = ConfirmSupport.handleResult(toolName, user, arguments, execArgs, toolRes);
 
                 log.info("TOOL_RESULT {}\n{}", toolName, compactJson(toolRes));
                 if (chatLogger != null) chatLogger.log("TOOL_RESULT " + toolName, toolRes);

@@ -37,10 +37,15 @@ public final class ConfirmSupport {
             + "无需重复传入其他参数（系统已缓存本次内容）。草稿为一次性令牌，执行成功即失效，再次改动需重新生成草稿并重新确认。"
             + "用户明确拒绝或要求调整时不得执行。";
 
+    // 二次确认说明，追加到工具描述末尾（所有需确认工具共用）
+    private static final String CONFIRM_NOTE = "本工具为写操作，需用户二次确认：首次调用返回改动清单（changes）与 draftId，不会执行。"
+            + "将清单展示给用户并获明确同意后，用该 draftId 加 confirmed=true 重新调用执行，无需重复传入其他参数。";
+
     private ConfirmSupport() {}
 
     /**
-     * 注入 confirmed 与 draftId 参数声明，模型与 MCP 两端 schema 共用此出口。
+     * 注入 confirmed 与 draftId 参数声明，并在工具描述末尾追加统一的二次确认说明。
+     * 模型与 MCP 两端 schema 共用此出口。
      *
      * @param json
      */
@@ -51,6 +56,12 @@ public final class ConfirmSupport {
         JSONObject paramsJson = funcJson == null ? null : funcJson.getJSONObject("parameters");
         JSONObject props = paramsJson == null ? null : paramsJson.getJSONObject("properties");
         if (props == null) return;
+
+        String description = funcJson.getString("description");
+        if (!StringUtils.contains(description, CONFIRM_NOTE)) {
+            funcJson.put("description", StringUtils.isBlank(description)
+                    ? CONFIRM_NOTE : description + "\n" + CONFIRM_NOTE);
+        }
 
         JSONObject confirmed = new JSONObject(true);
         confirmed.put("type", "boolean");
