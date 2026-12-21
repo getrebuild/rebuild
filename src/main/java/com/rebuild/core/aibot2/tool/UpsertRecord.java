@@ -87,12 +87,7 @@ public class UpsertRecord implements Tool {
             changes.put("操作", StringUtils.isNotBlank(recordId) && ID.isId(recordId) ? "更新记录" : "新建记录");
             changes.put("目标实体", EasyMetaFactory.getLabel(entity));
             changes.put("记录数据", recordData);
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。保存记录会影响业务数据，请先将记录数据摘要（关键字段值与明细条数）完整转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行保存。"
-                                    + "用户未确认或要求调整时不得执行保存"});
+            return ConfirmSupport.pendingResult(changes);
         }
 
         return saveRecord(recordJson, entity, recordId);

@@ -104,12 +104,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
             if (sameName.length > 0) changes.put("注意", "已存在同名导航菜单，新建后将共存，请确认是否需要");
             changes.put("菜单项数", config.size() + " 项");
             changes.put("菜单数据", config);
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。请先将改动清单完整转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行创建。"
-                                    + "用户未确认或要求调整时不得执行创建"});
+            return ConfirmSupport.pendingResult(changes);
         }
 
         // 落库（导航无所属实体，固定 N）

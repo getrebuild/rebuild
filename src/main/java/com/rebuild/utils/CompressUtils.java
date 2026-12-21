@@ -98,25 +98,12 @@ public class CompressUtils {
         String entryName = (path != null) ? path + file.getName() : file.getName();
 
         if (file.isFile()) {
-            FileInputStream fInputStream;
-            try {
-                fInputStream = new FileInputStream(file);
-            } catch (IOException ex) {
-                log.warn("Skip file in zip (cannot open) : {} - {}", file, ex.toString());
-                return;
-            }
-
-            try (FileInputStream in = fInputStream) {
+            try (FileInputStream in = new FileInputStream(file)) {
                 byte[] head = new byte[8192];
                 int headLen = 0;
-                try {
-                    int n;
-                    while (headLen < head.length && (n = in.read(head, headLen, head.length - headLen)) > 0) {
-                        headLen += n;
-                    }
-                } catch (IOException ex) {
-                    log.warn("Skip file in zip (cannot read) : {} - {}", file, ex.toString());
-                    return;
+                int n;
+                while (headLen < head.length && (n = in.read(head, headLen, head.length - headLen)) > 0) {
+                    headLen += n;
                 }
 
                 zipArchiveOutputStream.putArchiveEntry(new ZipArchiveEntry(file, entryName));

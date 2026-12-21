@@ -12,6 +12,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.cache.CommonsCache;
 import com.rebuild.utils.CommonsUtils;
+import com.rebuild.utils.JSONUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -29,6 +30,12 @@ public final class ConfirmSupport {
 
     // 草稿缓存 key 前缀
     public static final String DRAFT_KEY_PREFIX = "AIBOT-CONFIRM-DRAFT:";
+
+    // 待确认提示模板，{draftId} 由 handleResult 替换
+    private static final String PENDING_MESSAGE = "本次操作尚未执行。请将上述改动清单完整转述给用户并征求确认，"
+            + "用户明确同意后以 {\"draftId\":\"{draftId}\", \"confirmed\":true} 重新调用本工具执行，"
+            + "无需重复传入其他参数（系统已缓存本次内容）。草稿为一次性令牌，执行成功即失效，再次改动需重新生成草稿并重新确认。"
+            + "用户明确拒绝或要求调整时不得执行。";
 
     private ConfirmSupport() {}
 
@@ -98,6 +105,18 @@ public final class ConfirmSupport {
     }
 
     /**
+     * 未确认时的标准返回（改动清单）。message 中的 {draftId} 占位与 draftId 字段由 {@link #handleResult} 统一注入。
+     *
+     * @param changes
+     * @return
+     */
+    public static JSONObject pendingResult(JSONObject changes) {
+        return JSONUtils.toJSONObject(
+                new String[]{"status", "needConfirm", "changes", "message"},
+                new Object[]{"ok", true, changes, PENDING_MESSAGE});
+    }
+
+    /**
      * needConfirm 结果注入 draftId 并缓存参数；成功执行则清除已消费草稿（失败会抛异常，草稿留待重试至 TTL）。
      *
      * @param toolName
@@ -115,10 +134,8 @@ public final class ConfirmSupport {
             String draftId = CommonsUtils.randomHex(true);
             Application.getCommonsCache().put(draftKey(toolName, user, draftId), execArgs, DRAFT_TTL);
             result.put("draftId", draftId);
-            result.put("message", "本次操作尚未执行。请将上述改动清单完整转述给用户并征求确认，"
-                    + "用户明确同意后以 {\"draftId\":\"" + draftId + "\", \"confirmed\":true} 重新调用本工具执行，"
-                    + "无需重复传入其他参数（系统已缓存本次内容）。草稿为一次性令牌，执行成功即失效，再次改动需重新生成草稿并重新确认。"
-                    + "用户明确拒绝或要求调整时不得执行。");
+            String message = StringUtils.defaultIfBlank(result.getString("message"), PENDING_MESSAGE);
+            result.put("message", message.replace("{draftId}", draftId));
             return result.toJSONString();
         }
 

@@ -42,6 +42,11 @@ import java.util.Set;
 public class BuildChart implements Tool {
 
     @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
     public boolean isOnDemand() {
         return true;
     }
@@ -245,6 +250,18 @@ public class BuildChart implements Tool {
             if (!UserHelper.isAdmin(user) && !user.equals(dash[1])) {
                 throw new KnownToolException("无权操作他人仪表盘");
             }
+        }
+
+        // 二次确认
+        if (!args.getBooleanValue("confirmed")) {
+            JSONObject changes = new JSONObject(true);
+            changes.put("操作", "新建图表");
+            changes.put("所属实体", EasyMetaFactory.getLabel(entity));
+            changes.put("图表标题", title);
+            changes.put("图表类型", type);
+            if (dashid != null) changes.put("添加到仪表盘", dashid.toLiteral());
+            changes.put("图表配置", config);
+            return ConfirmSupport.pendingResult(changes);
         }
 
         // 创建图表配置记录

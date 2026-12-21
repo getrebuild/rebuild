@@ -24,6 +24,7 @@ import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.AdminGuard;
+import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.JSONUtils;
@@ -95,7 +96,9 @@ public class BuildFormLayout implements Tool, AdminGuard {
                     .array();
         }
 
-        boolean shareSelf = ShareToManager.SHARE_SELF.equalsIgnoreCase(args.getString("shareTo"));
+        String shareArg = StringUtils.defaultIfBlank(args.getString("shareTo"), ShareToManager.SHARE_ALL);
+        boolean shareSelf = !ShareToManager.SHARE_ALL.equalsIgnoreCase(shareArg)
+                || !UserHelper.isAdmin(UserContextHolder.getUser());
         String shareTo = shareSelf ? ShareToManager.SHARE_SELF : ShareToManager.SHARE_ALL;
         ID editor = shareSelf ? UserContextHolder.getUser() : UserService.AIBOT_USER;
 
@@ -109,12 +112,7 @@ public class BuildFormLayout implements Tool, AdminGuard {
             changes.put("共享范围", shareSelf ? "仅创建人可见" : "全部用户");
             changes.put("布局项数", config.size() + " 项");
             changes.put("布局数据", config);
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。请先将改动清单完整转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行创建。"
-                                    + "用户未确认或要求调整时不得执行创建"});
+            return ConfirmSupport.pendingResult(changes);
         }
 
         // 落库

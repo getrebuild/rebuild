@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.knowledge;
 
+import cn.devezhao.commons.CodecUtils;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
 import com.hankcs.hanlp.corpus.synonym.Synonym;
@@ -367,8 +368,10 @@ public class WikiRetriever {
     private static String buildSourceLink(String fileKey) {
         if (StringUtils.isBlank(fileKey)) return null;
 
-        String fileUrl = String.format("/filex/download/%s?csrfToken=%s&attname=%s",
-                fileKey, QiniuCloud.parseFileName(fileKey), AuthTokenManager.generateCsrfToken(90));
+        String fileUrl = String.format("/filex/download/%s?_csrfToken=%s&attname=%s",
+                CodecUtils.urlEncode(fileKey).replace("%2F", "/"),
+                AuthTokenManager.generateCsrfToken(90),
+                CodecUtils.urlEncode(QiniuCloud.parseFileName(fileKey)));
         fileUrl = AppUtils.getContextPath(fileUrl);
         return fileUrl;
     }
