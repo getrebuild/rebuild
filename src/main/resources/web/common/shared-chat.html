@@ -9,26 +9,56 @@
       body {
         min-height: auto;
         padding-bottom: 60px;
+        background-color: #fff;
       }
       .shared-aibot-chat {
-        max-width: 982px;
+        max-width: 1014px;
         margin-left: auto;
         margin-right: auto;
+        padding: 0 16px;
       }
       .shared-aibot-chat .chat-subject {
-        margin: 20px 0;
-        margin-bottom: 16px;
+        margin: 0;
+        padding: 38px 0 22px;
+        border-bottom: 1px solid rgba(31, 35, 40, 0.09);
+      }
+      html.theme-dark2 .shared-aibot-chat .chat-subject {
+        border-bottom-color: rgba(255, 255, 255, 0.09);
+      }
+      .shared-brand {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 14px;
+        font-size: 13px;
+        line-height: 1.4;
+      }
+      .shared-brand img {
+        width: 32px;
+        height: 32px;
+        border-radius: 8px;
+      }
+      .shared-brand-dot {
+        width: 3px;
+        height: 3px;
+        border-radius: 50%;
+        background-color: currentColor;
+        opacity: 0.7;
+        margin: 0 2px;
+      }
+      .shared-brand .icon {
+        font-size: 14px;
       }
       .shared-aibot-chat .chat-subject h1 {
-        margin: 0;
-        font-size: 1.5rem;
-        line-height: 1.4;
-        margin-bottom: 5px;
+        margin: 0 0 8px;
+        font-size: 26px;
+        line-height: 1.35;
       }
       .shared-aibot-chat .chat-messages {
         height: auto;
-        border-radius: 8px;
-        padding: 25px;
+        border-radius: 0;
+        padding: 25px 0;
+        background-color: transparent;
       }
       .shared-aibot-chat .chat-messages .chat-message {
         margin-bottom: 25px;
@@ -41,8 +71,10 @@
           width: 100%;
         }
         .shared-aibot-chat .chat-subject {
-          margin-left: 16px;
-          margin-right: 16px;
+          padding: 22px 16px 18px;
+        }
+        .shared-aibot-chat .chat-subject h1 {
+          font-size: 21px;
         }
         .shared-aibot-chat .chat-messages {
           padding: 20px 16px;
@@ -52,12 +84,8 @@
           right: 16px;
         }
       }
-
       html.theme-dark2 body {
-        background-color: #151b23;
-      }
-      html.theme-dark2 .chat-messages {
-        background-color: rgba(13, 17, 23, 0.6);
+        background-color: var(--rb-dark-bg);
       }
     </style>
   </head>
@@ -65,12 +93,18 @@
     <img src="https://getrebuild.com/img/logo256.png" alt="Logo for Thumb" style="display: none" />
     <div class="shared-aibot-chat">
       <div class="chat-subject">
-        <h1 class="text-bold">[[${chatName}]]</h1>
-        <div class="text-muted fs-md">
+        <div class="shared-brand text-muted">
+          <img th:src="@{/assets/img/rex-logo-filled-512x512.png}" alt="Rex AI" />
+          <b class="text-dark">Rex AI</b>
+          <span class="shared-brand-dot"></span>
+          <th:block th:if="${shareByName != null}">
+            <span>[[${bundle.L('由 %s 分享', shareByName)}]]</span>
+            <span class="shared-brand-dot"></span>
+          </th:block>
           <i class="icon mdi mdi-information-outline"></i>
-          [[${bundle.L('内容由 Rex AI 生成')}]]
-          <span th:if="${shareByName != null}"><b> · </b>[[${bundle.L('由 %s 分享', shareByName)}]]</span>
+          <span>[[${bundle.L('内容由 AI 生成')}]]</span>
         </div>
+        <h1 class="text-bold">[[${chatName}]]</h1>
       </div>
 
       <div class="must-center spinner-loading">
@@ -82,7 +116,7 @@
     <div th:if="${pageFooter != null}" class="page-footer">
       <a class="ai-color link" href="https://getrebuild.com/market/go/aibot?s=shared-aibot-chat" target="_blank">[(${pageFooter})]</a>
     </div>
-    <div class="rb-scroll-top"></div>
+    <div class="rb-scroll-top" style="bottom: 39px"></div>
     <th:block th:replace="~{/_include/footer}" />
     <script>
       window.__PageConfig = {

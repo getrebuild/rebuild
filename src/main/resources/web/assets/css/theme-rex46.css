@@ -1526,7 +1526,7 @@ html:not(.theme-dark2) body .gritter-item-wrapper {
 
 html:not(.theme-dark2) body .gritter-item {
   background-image: none;
-  background-color: var(--rex-text);
+  background-color: #13284f;
   color: var(--rex-bg);
   font-family: inherit;
 }
