@@ -216,6 +216,7 @@ class SimpleNode extends NodeSpec {
     const descs = data.users && data.users.length > 0 ? [UTs[data.users[0]] || `${$L('指定用户')}(${data.users.length})`] : [NT[2]]
 
     if (data.selfSelecting && data.users.length > 0) descs.push($L('允许自选'))
+    if (data.skipNoApprover) descs.push($L('自动跳过'))
     if (data.ccAutoShare) descs.push($L('自动共享'))
     if (data.accounts && data.accounts.length > 0) descs.push(`${$L('外部人员')}(${data.accounts.length})`)
     if (this.nodeType === 'approver') {
@@ -535,7 +536,7 @@ class StartNodeConfig extends RbFormHandler {
             </label>
           </div>
           <div className={`form-group ${this.state.users === 'SPEC' ? '' : 'hide'}`}>
-            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} />
+            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} allowFieldInput />
           </div>
 
           <div className="form-group mt-5 mb-0">
@@ -665,7 +666,7 @@ class ApproverNodeConfig extends StartNodeConfig {
             </label>
           </div>
           <div className={`form-group mb-3 ${this.state.users === 'SPEC' ? '' : 'hide'}`}>
-            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} />
+            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} allowFieldInput />
           </div>
           <div className="form-group">
             <label className="custom-control custom-control-sm custom-checkbox">
@@ -704,6 +705,13 @@ class ApproverNodeConfig extends StartNodeConfig {
               <span className="custom-control-label">
                 {$L('相同审批人自动通过')} <sup className="rbv" />
               </span>
+            </label>
+          </div>
+
+          <div className="form-group mb-0">
+            <label className="custom-control custom-control-sm custom-checkbox mb-2">
+              <input className="custom-control-input" type="checkbox" name="skipNoApprover" checked={this.state.skipNoApprover === true} onChange={this.handleChange} />
+              <span className="custom-control-label">{$L('无审批人时自动跳过')}</span>
             </label>
           </div>
 
@@ -985,6 +993,7 @@ class ApproverNodeConfig extends StartNodeConfig {
       users: this.state.users === 'SPEC' ? this._UserSelector.getSelected() : [this.state.users],
       signMode: this.state.signMode,
       selfSelecting: this.state.selfSelecting,
+      skipNoApprover: this.state.skipNoApprover === true,
       editableMode: this.state.editableMode,
       editableFields: editableFields,
       allowReferral: this.state.allowReferral,
@@ -996,6 +1005,14 @@ class ApproverNodeConfig extends StartNodeConfig {
       remarkReq: this.state.remarkReq || 0,
     }
 
+    if (d.skipNoApprover && d.freeApproval) {
+      RbHighbar.create($L('无审批人时自动跳过与自由审批不能同时启用'))
+      return
+    }
+    if (d.skipNoApprover && d.users.length === 0) {
+      RbHighbar.create($L('启用无审批人时自动跳过，请选择审批人'))
+      return
+    }
     if (d.users.length === 0 && !d.selfSelecting) {
       RbHighbar.create($L('请选择审批人或允许自选'))
       return
@@ -1063,7 +1080,7 @@ class CCNodeConfig extends StartNodeConfig {
         <div className="form">
           <div className="form-group mb-3">
             <label className="text-bold">{$L('审批结果抄送给谁')}</label>
-            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} />
+            <UserSelectorWithField ref={(c) => (this._UserSelector = c)} allowFieldInput />
           </div>
           <div className="form-group mb-0">
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
@@ -1080,7 +1097,7 @@ class CCNodeConfig extends StartNodeConfig {
             <label className="text-bold">
               {$L('抄送给外部人员')} <sup className="rbv" />
             </label>
-            <UserSelectorWithField ref={(c) => (this._UserSelector2Acc = c)} userType={2} hideUser hideDepartment hideRole hideTeam />
+            <UserSelectorWithField ref={(c) => (this._UserSelector2Acc = c)} userType={2} hideUser hideDepartment hideRole hideTeam allowFieldInput />
             <p className="form-text">{$L('选择外部人员的电话 (手机) 或邮箱字段')}</p>
           </div>
         </div>

@@ -21,6 +21,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.UserHelper;
+import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.general.EntityService;
 import com.rebuild.core.service.general.GeneralEntityServiceContextHolder;
 import com.rebuild.core.service.notification.MessageBuilder;
@@ -107,8 +108,12 @@ public class ApprovalProcessor extends SetUser {
             return false;
         }
 
-        Set<ID> nextApprovers = nextNodes.getApproveUsers(this.getUser(), this.recordId, selectNextUsers);
-        if (nextApprovers.isEmpty()) {
+        FlowNode nextApprovalNode = nextNodes.getApprovalNode();
+        // 无审批节点（如节点全部自动跳过）时忽略自选审批人
+        Set<ID> nextApprovers = nextApprovalNode == null
+                ? Collections.emptySet()
+                : nextNodes.getApproveUsers(this.getUser(), this.recordId, selectNextUsers);
+        if (nextApprovers.isEmpty() && (nextApprovalNode != null || !nextNodes.hasSkippedNodes())) {
             log.warn("No any approvers special");
             return false;
         }
@@ -119,8 +124,13 @@ public class ApprovalProcessor extends SetUser {
         Record recordOfMain = EntityHelper.forUpdate(this.recordId, this.getUser(), false);
         recordOfMain.setID(EntityHelper.ApprovalId, this.approvalId);
         recordOfMain.setInt(EntityHelper.ApprovalState, ApprovalState.PROCESSING.getState());
-        recordOfMain.setString(EntityHelper.ApprovalStepNode, nextNodes.getApprovalNode().getNodeId());
-        Application.getBean(ApprovalStepService.class).txSubmit(recordOfMain, ccUsers, ccAccounts, nextApprovers);
+        if (nextApprovalNode == null) {
+            recordOfMain.setNull(EntityHelper.ApprovalStepNode);
+        } else {
+            recordOfMain.setString(EntityHelper.ApprovalStepNode, nextApprovalNode.getNodeId());
+        }
+        Application.getBean(ApprovalStepService.class)
+                .txSubmit(recordOfMain, ccUsers, ccAccounts, nextApprovers, nextNodes.getSkippedNodes());
 
         // 审批时共享
         Set<ID> ccs4share = nextNodes.getCcUsers4Share(this.getUser(), this.recordId, selectNextUsers);
@@ -189,14 +199,20 @@ public class ApprovalProcessor extends SetUser {
         FlowNodeGroup nextNodes = getNextNodes((String) stepApprover[2]);
         Set<ID> nextApprovers = null;
         String nextNode = null;
+        List<FlowNode> skippedNodes = state == ApprovalState.APPROVED && StringUtils.isBlank(rejectNode)
+                ? nextNodes.getSkippedNodes() : Collections.emptyList();
 
         // 回退至节点
         if (state == ApprovalState.REJECTED && rejectNode != null) {
+            if (getSkippedNodeIds().contains(rejectNode)) {
+                throw new ApprovalException(Language.L("不能退回到自动跳过的节点"));
+            }
             nextNode = rejectNode;
             approvedStep.setInt("state", ApprovalState.BACKED.getState());
         }
         // 自由审批
         else if (state == ApprovalState.APPROVED && currentNode.freeApproval()) {
+            skippedNodes = Collections.emptyList();
             nextApprovers = nextNodes.getApproveUsers(this.getUser(), this.recordId, selectNextUsers);
             nextApprovers.addAll(getSelfSelectedApprovers(currentNode));
 
@@ -217,6 +233,7 @@ public class ApprovalProcessor extends SetUser {
             if (forceFinish && currentNode.allowFinish()) {
                 nextApprovers = null;
                 nextNode = null;
+                skippedNodes = Collections.emptyList();
             } else {
                 if (nextApprovers.isEmpty()) {
                     throw new ApprovalException(Language.L("下一流程无审批人可用，请联系管理员配置"));
@@ -228,7 +245,8 @@ public class ApprovalProcessor extends SetUser {
         Set<String> ccAccounts = nextNodes.getCcAccounts(this.recordId);
 
         Application.getBean(ApprovalStepService.class)
-                .txApprove(approvedStep, currentNode.getSignMode(), ccUsers, ccAccounts, nextApprovers, nextNode, addedData, checkUseGroup);
+                .txApprove(approvedStep, currentNode.getSignMode(), ccUsers, ccAccounts, nextApprovers, nextNode,
+                        addedData, checkUseGroup, skippedNodes);
 
         // 同意时共享
         if (state == ApprovalState.APPROVED) {
@@ -517,8 +535,18 @@ public class ApprovalProcessor extends SetUser {
                 break;
             }
 
+            boolean isApprover = FlowNode.TYPE_APPROVER.equals(next.getType());
+            if (isApprover
+                    && next.skipNoApprover()
+                    && !next.freeApproval()
+                    && next.getSpecUsers(getUser(), this.recordId).isEmpty()) {
+                log.info("Skip approval node with no approvers : {} @ {}", next.getNodeId(), this.recordId);
+                nodes.addSkippedNode(next);
+                continue;
+            }
+
             nodes.addNode(next);
-            if (FlowNode.TYPE_APPROVER.equals(next.getType())) {
+            if (isApprover) {
                 break;
             }
         }
@@ -683,6 +711,19 @@ public class ApprovalProcessor extends SetUser {
             throw new ConfigurationException(Language.L("无效审批记录 (%s)", this.recordId));
         }
 
+        List<Map.Entry<String, List<Object[]>>> batchEntries = new ArrayList<>(stepBatchMap.entrySet());
+        batchEntries.sort((o1, o2) -> {
+            Date t1 = (Date) o1.getValue().get(0)[4];
+            Date t2 = (Date) o2.getValue().get(0)[4];
+            int compare = t1.compareTo(t2);
+            if (compare != 0) return compare;
+
+            // 同秒内按批次号排序；无批次号的（撤回/撤销等）排后
+            int i1 = ApprovalStepService.getBatchIndex(o1.getKey());
+            int i2 = ApprovalStepService.getBatchIndex(o2.getKey());
+            return Integer.compare(i1 < 0 ? Integer.MAX_VALUE : i1, i2 < 0 ? Integer.MAX_VALUE : i2);
+        });
+
         JSONArray steps = new JSONArray();
         JSONObject submitStep = JSONUtils.toJSONObject(
                 new String[]{"submitter", "submitterName", "createdOn", "approvalId", "approvalName", "approvalState"},
@@ -695,7 +736,7 @@ public class ApprovalProcessor extends SetUser {
         int nodeIndex = 0;
         Date prevNodeTime = (Date) firstStep[4];  // 提交时间
         Map<String, String> nodeIndexNames = new HashMap<>();
-        for (Map.Entry<String, List<Object[]>> e : stepBatchMap.entrySet()) {
+        for (Map.Entry<String, List<Object[]>> e : batchEntries) {
             nodeIndex++;
             List<Object[]> batch = e.getValue();
 
@@ -845,10 +886,11 @@ public class ApprovalProcessor extends SetUser {
         if (FlowNode.NODE_ROOT.equals(currentNode)) return JSONUtils.EMPTY_ARRAY;
 
         FlowParser flowParser = getFlowParser();
+        Set<String> skippedNodeIds = getSkippedNodeIds();
         LinkedList<String[]> backedNodes = new LinkedList<>();
         while (currentNode != null) {
             FlowNode node = flowParser.getNode(currentNode);
-            if (FlowNode.TYPE_APPROVER.equals(node.getType())) {
+            if (FlowNode.TYPE_APPROVER.equals(node.getType()) && !skippedNodeIds.contains(node.getNodeId())) {
                 backedNodes.addFirst(new String[]{node.getNodeId(), node.getNodeName()});
             }
 
@@ -951,6 +993,21 @@ public class ApprovalProcessor extends SetUser {
                 }
             }
         }
+    }
+
+    private Set<String> getSkippedNodeIds() {
+        Object[][] array = Application.createQueryNoFilter(
+                "select node from RobotApprovalStep where recordId = ? and approvalId = ? and approver = ? and state = ? and isCanceled = 'F'")
+                .setParameter(1, this.recordId)
+                .setParameter(2, this.approvalId)
+                .setParameter(3, UserService.SYSTEM_USER)
+                .setParameter(4, ApprovalState.APPROVED.getState())
+                .array();
+        Set<String> nodes = new HashSet<>();
+        for (Object[] o : array) {
+            nodes.add((String) o[0]);
+        }
+        return nodes;
     }
 
     private ApprovalStatus checkApprovalState(ApprovalState mustbe) {

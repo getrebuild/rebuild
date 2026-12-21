@@ -8,7 +8,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.core.service.approval;
 
 import cn.devezhao.commons.CalendarUtils;
-import cn.devezhao.commons.ObjectUtils;
 import cn.devezhao.commons.RegexUtils;
 import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.PersistManagerFactory;
@@ -94,17 +93,26 @@ public class ApprovalStepService extends BaseService {
      * @param ccUsers
      * @param ccAccounts
      * @param nextApprovers
+     * @param skippedNodes
      */
-    public void txSubmit(Record recordOfMain, Set<ID> ccUsers, Set<String> ccAccounts, Set<ID> nextApprovers) {
+    public void txSubmit(Record recordOfMain, Set<ID> ccUsers, Set<String> ccAccounts, Set<ID> nextApprovers, List<FlowNode> skippedNodes) {
         final ID submitter = recordOfMain.getEditor();
         final ID recordId = recordOfMain.getPrimary();
         final ID approvalId = recordOfMain.getID(EntityHelper.ApprovalId);
+        if (skippedNodes == null) skippedNodes = Collections.emptyList();
+
+        // 无审批节点（如节点全部自动跳过）时忽略审批人，避免写入空的 node
+        if (recordOfMain.getString(EntityHelper.ApprovalStepNode) == null && !nextApprovers.isEmpty()) {
+            nextApprovers = Collections.emptySet();
+        }
 
         // 使用新流程，作废之前的步骤
         cancelAliveSteps(recordId, null, null, null, false);
 
-        setApprovalLastX(recordOfMain, null, null);
-        setApprovalStepX37(recordOfMain, nextApprovers);
+        final boolean autoApproved = nextApprovers.isEmpty() && !skippedNodes.isEmpty();
+        setApprovalLastX(recordOfMain, autoApproved ? UserService.SYSTEM_USER : null,
+                autoApproved ? Language.L("无审批人时自动跳过") : null);
+        setApprovalStepX37(recordOfMain, nextApprovers.isEmpty() ? null : nextApprovers);
         if (recordOfMain.getEntity().containsField(EntityHelper.ApprovalSubmitUser)) {
             recordOfMain.setID(EntityHelper.ApprovalSubmitUser, submitter);
         }
@@ -113,25 +121,32 @@ public class ApprovalStepService extends BaseService {
         }
         super.update(recordOfMain);
 
+        List<ID> skippedStepIds = createSkippedSteps(recordId, approvalId, skippedNodes, submitter, FlowNode.NODE_ROOT);
+
         final String approveMsg = ApprovalHelper.buildApproveMsg(recordOfMain.getEntity());
 
-        Record step = EntityHelper.forNew(EntityHelper.RobotApprovalStep, submitter);
-        step.setID("recordId", recordId);
-        step.setID("approvalId", approvalId);
-        step.setString("node", recordOfMain.getString(EntityHelper.ApprovalStepNode));
-        step.setString("prevNode", FlowNode.NODE_ROOT);
-        step.setString("nodeBatch", getBatchNo(recordId, approvalId, FlowNode.NODE_ROOT));
         List<ID> steps = new ArrayList<>();
-        for (ID approver : nextApprovers) {
-            Record c = step.clone();
-            c.setID("approver", approver);
-            super.create(c);
-            steps.add(c.getPrimary());
+        if (!nextApprovers.isEmpty()) {
+            Record step = EntityHelper.forNew(EntityHelper.RobotApprovalStep, submitter);
+            step.setID("recordId", recordId);
+            step.setID("approvalId", approvalId);
+            step.setString("node", recordOfMain.getString(EntityHelper.ApprovalStepNode));
+            step.setString("prevNode", FlowNode.NODE_ROOT);
+            step.setString("nodeBatch", getBatchNo(recordId, approvalId, FlowNode.NODE_ROOT));
+            for (ID approver : nextApprovers) {
+                Record c = step.clone();
+                c.setID("approver", approver);
+                super.create(c);
+                steps.add(c.getPrimary());
 
-            sendNotification(approver, approveMsg, recordId);
+                sendNotification(approver, approveMsg, recordId);
+            }
+
+            ApprovalHub.instance.awareSubmit(submitter, steps, ccUsers);
+        } else if (autoApproved && !skippedStepIds.isEmpty()) {
+            // 提交即通过也需写入审批中心
+            ApprovalHub.instance.awareAutoApproved(submitter, skippedStepIds.get(0), ccUsers);
         }
-
-        ApprovalHub.instance.awareSubmit(submitter, steps, ccUsers);
 
         // 抄送
         String ccMsg = Language.L("@%s 提交了一条 %s 审批，请知悉",
@@ -143,7 +158,47 @@ public class ApprovalStepService extends BaseService {
         Application.getCommonsCache().evict(ckey);
 
         execTriggersWhenSR(recordOfMain, TriggerWhen.SUBMIT);
+
+        // 全部节点无审批人，自动通过
+        if (autoApproved) {
+            String approvedMsg = Language.L("你提交的 %s 已审批通过", EasyMetaFactory.getLabel(recordOfMain.getEntity()));
+            sendNotification(submitter, approvedMsg, recordId);
+            Application.getEntityService(recordId.getEntityCode()).approve(recordId, ApprovalState.APPROVED, submitter);
+        }
+
         this.execSopSteps38(recordOfMain);
+    }
+
+    private List<ID> createSkippedSteps(ID recordId, ID approvalId, List<FlowNode> skippedNodes, ID operator, String prevNode) {
+        List<ID> stepIds = new ArrayList<>();
+        if (skippedNodes.isEmpty()) return stepIds;
+
+        FlowNode first = skippedNodes.get(0);
+        String batchNo = getBatchNo(recordId, approvalId, first.getNodeId());
+        int batchIndex = getBatchIndex(batchNo);
+        for (int i = 0; i < skippedNodes.size(); i++) {
+            FlowNode skipped = skippedNodes.get(i);
+            if (i > 0) {
+                batchNo = String.format("%s-%d", skipped.getNodeId(), ++batchIndex);
+            }
+            stepIds.add(createSkippedStep(recordId, approvalId, skipped, operator, prevNode, batchNo));
+            prevNode = skipped.getNodeId();
+        }
+        return stepIds;
+    }
+
+    private ID createSkippedStep(ID recordId, ID approvalId, FlowNode skippedNode, ID operator, String prevNode, String nodeBatch) {
+        Record step = EntityHelper.forNew(EntityHelper.RobotApprovalStep, operator);
+        step.setID("recordId", recordId);
+        step.setID("approvalId", approvalId);
+        step.setString("node", skippedNode.getNodeId());
+        step.setID("approver", UserService.SYSTEM_USER);
+        step.setInt("state", ApprovalState.APPROVED.getState());
+        step.setDate("approvedTime", CalendarUtils.now());
+        step.setString("remark", Language.L("无审批人时自动跳过"));
+        step.setString("prevNode", prevNode);
+        step.setString("nodeBatch", nodeBatch);
+        return super.create(step).getPrimary();
     }
 
     /**
@@ -156,8 +211,11 @@ public class ApprovalStepService extends BaseService {
      * @param nextNode 下一节点或回退节点
      * @param addedData [驳回时无需]
      * @param checkUseGroup [驳回时无需]
+     * @param skippedNodes
      */
-    public void txApprove(Record stepRecord, String signMode, Set<ID> ccUsers, Set<String> ccAccounts, Set<ID> nextApprovers, String nextNode, Record addedData, String checkUseGroup) {
+    public void txApprove(Record stepRecord, String signMode, Set<ID> ccUsers, Set<String> ccAccounts, Set<ID> nextApprovers, String nextNode, Record addedData, String checkUseGroup, List<FlowNode> skippedNodes) {
+        if (skippedNodes == null) skippedNodes = Collections.emptyList();
+
         // 审批时更新主记录。驳回时不会/不要传这个值
         if (addedData != null) {
             GeneralEntityServiceContextHolder.setAllowForceUpdate(addedData.getPrimary());
@@ -283,22 +341,39 @@ public class ApprovalStepService extends BaseService {
                     break;
                 }
             }
+        }
 
-            // 更新下一步审批人可以开始了（若有）
-            if (goNextNode && nextNode != null) {
-                Object[][] nextNodeApprovers = Application.createQueryNoFilter(
-                        "select stepId,approver from RobotApprovalStep where recordId = ? and approvalId = ? and node = ? and isWaiting = 'T'")
-                        .setParameter(1, recordId)
-                        .setParameter(2, approvalId)
-                        .setParameter(3, nextNode)
-                        .array();
-                for (Object[] o : nextNodeApprovers) {
-                    Record r = EntityHelper.forUpdate((ID) o[0], approver);
-                    r.setBoolean("isWaiting", false);
-                    super.update(r);
+        // 无审批人自动跳过
+        if (goNextNode) {
+            createSkippedSteps(recordId, approvalId, skippedNodes, approver, currentNode);
+        }
 
-                    sendNotification((ID) o[1], approveMsg, recordId);
+        // 下一步批次号（跳过节点后需重新生成，避免复用此前的等待步骤批次）
+        String nextNodeBatch = null;
+        if (nextApprovers != null && nextNode != null) {
+            String nextNodeFree = nextNode + (freeApproval ? KEY_FREE44 : "");
+            nextNodeBatch = goNextNode && !skippedNodes.isEmpty()
+                    ? getNewBatchNo(recordId, approvalId, nextNodeFree)
+                    : getBatchNo(recordId, approvalId, nextNodeFree);
+        }
+
+        // 会签:更新下一步审批人可以开始了（若有）
+        if (!FlowNode.SIGN_OR.equals(signMode) && goNextNode && nextNode != null) {
+            Object[][] nextNodeApprovers = Application.createQueryNoFilter(
+                    "select stepId,approver from RobotApprovalStep where recordId = ? and approvalId = ? and node = ? and isWaiting = 'T' and isCanceled = 'F'")
+                    .setParameter(1, recordId)
+                    .setParameter(2, approvalId)
+                    .setParameter(3, nextNode)
+                    .array();
+            for (Object[] o : nextNodeApprovers) {
+                Record r = EntityHelper.forUpdate((ID) o[0], approver);
+                r.setBoolean("isWaiting", false);
+                if (!skippedNodes.isEmpty() && nextNodeBatch != null) {
+                    r.setString("nodeBatch", nextNodeBatch);
                 }
+                super.update(r);
+
+                sendNotification((ID) o[1], approveMsg, recordId);
             }
         }
 
@@ -332,8 +407,6 @@ public class ApprovalStepService extends BaseService {
         // 下一步审批人
         Set<ID> nextSteps = new HashSet<>();
         if (nextApprovers != null) {
-            String nextNodeFree = nextNode + (freeApproval ? KEY_FREE44 : "");
-            String nextNodeBatch = getBatchNo(recordId, approvalId, nextNodeFree);
             for (ID to : nextApprovers) {
                 ID created = createStepIfNeed(
                         recordId, approvalId, nextNode, to, !goNextNode, currentNode, (Date) stepObject[4], nextNodeBatch);
@@ -544,11 +617,14 @@ public class ApprovalStepService extends BaseService {
         }
 
         ApprovalProcessor approvalProcessor = new ApprovalProcessor(recordId, useApproval);
+        approvalProcessor.setUser(useApprover);
         FlowNodeGroup nextNodes = approvalProcessor.getNextNodes();
 
         Set<ID> approverList = nextNodes.getApproveUsers(useApprover, recordId, null);
         if (approverList.isEmpty()) {
-            throw new ConfigurationException(Language.L("选择的审批流程至少配置一个审批人"));
+            if (nextNodes.getApprovalNode() != null || !nextNodes.hasSkippedNodes()) {
+                throw new ConfigurationException(Language.L("选择的审批流程至少配置一个审批人"));
+            }
         }
 
         Set<ID> ccUsers = nextNodes.getCcUsers(useApprover, recordId, null);
@@ -557,8 +633,13 @@ public class ApprovalStepService extends BaseService {
         Record recordOfMain = EntityHelper.forUpdate(recordId, useApprover, false);
         recordOfMain.setID(EntityHelper.ApprovalId, useApproval);
         recordOfMain.setInt(EntityHelper.ApprovalState, ApprovalState.PROCESSING.getState());
-        recordOfMain.setString(EntityHelper.ApprovalStepNode, nextNodes.getApprovalNode().getNodeId());
-        txSubmit(recordOfMain, ccUsers, ccAccounts, approverList);
+        FlowNode nextApprovalNode = nextNodes.getApprovalNode();
+        if (nextApprovalNode == null) {
+            recordOfMain.setNull(EntityHelper.ApprovalStepNode);
+        } else {
+            recordOfMain.setString(EntityHelper.ApprovalStepNode, nextApprovalNode.getNodeId());
+        }
+        txSubmit(recordOfMain, ccUsers, ccAccounts, approverList, nextNodes.getSkippedNodes());
 
         // 共享的
         Set<ID> ccs4share = nextNodes.getCcUsers4Share(useApprover, recordId, null);
@@ -737,32 +818,62 @@ public class ApprovalStepService extends BaseService {
     }
 
     private String getBatchNo(ID recordId, ID approvalId, String node) {
-        Object[] lastNode = Application.getQueryFactory().createQueryNoFilter(
+        Object[][] steps = Application.getQueryFactory().createQueryNoFilter(
                 "select node,nodeBatch,isCanceled,state from RobotApprovalStep where recordId = ? and approvalId = ? order by createdOn desc")
                 .setParameter(1, recordId)
                 .setParameter(2, approvalId)
-                .unique();
-        if (lastNode != null && lastNode[0].equals(node)) {
+                .array();
+
+        Object[] lastNode = steps.length > 0 ? steps[0] : null;
+        if (lastNode != null && !Boolean.TRUE.equals(lastNode[2]) && lastNode[0].equals(node)) {
             return (String) lastNode[1];
         }
 
-        if (lastNode != null && lastNode[1] != null) {
-            // 自由审批
-            if (node.endsWith(KEY_FREE44)) {
-                if ((Boolean) lastNode[2] == false && (Integer) lastNode[3] == ApprovalState.DRAFT.getState()) {
-                    return (String) lastNode[1];
-                }
-            }
-
-            String index = ((String) lastNode[1]).split("-")[1];
-            return String.format("%s-%d", node, ObjectUtils.toInt(index) + 1);
+        if (lastNode == null || lastNode[1] == null) {
+            Object[] o = Application.getQueryFactory().createQueryNoFilter(
+                    "select count(distinct stepId) from RobotApprovalStep where recordId = ?")
+                    .setParameter(1, recordId)
+                    .unique();
+            return String.format("%s-%d", node, (Long) o[0]);
         }
 
-        Object[] o = Application.getQueryFactory().createQueryNoFilter(
-                "select count(distinct stepId) from RobotApprovalStep where recordId = ?")
+        // 自由审批
+        if (node.endsWith(KEY_FREE44)
+                && (Boolean) lastNode[2] == false
+                && (Integer) lastNode[3] == ApprovalState.DRAFT.getState()) {
+            return (String) lastNode[1];
+        }
+
+        int maxIndex = -1;
+        for (Object[] step : steps) {
+            maxIndex = Math.max(maxIndex, getBatchIndex((String) step[1]));
+        }
+        return String.format("%s-%d", node, maxIndex < 0 ? 1 : maxIndex + 1);
+    }
+
+    private String getNewBatchNo(ID recordId, ID approvalId, String node) {
+        Object[][] steps = Application.getQueryFactory().createQueryNoFilter(
+                "select nodeBatch from RobotApprovalStep where recordId = ? and approvalId = ?")
                 .setParameter(1, recordId)
-                .unique();
-        return String.format("%s-%d", node, (Long) o[0]);
+                .setParameter(2, approvalId)
+                .array();
+
+        int maxIndex = -1;
+        for (Object[] step : steps) {
+            maxIndex = Math.max(maxIndex, getBatchIndex((String) step[0]));
+        }
+        return String.format("%s-%d", node, maxIndex < 0 ? 1 : maxIndex + 1);
+    }
+
+    static int getBatchIndex(String batch) {
+        if (batch == null) return -1;
+        int idx = batch.lastIndexOf('-');
+        if (idx < 0 || idx == batch.length() - 1) return -1;
+        try {
+            return Integer.parseInt(batch.substring(idx + 1));
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
     }
 
     // Clear or set lastXXX

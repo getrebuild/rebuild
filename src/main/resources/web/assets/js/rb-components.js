@@ -794,6 +794,32 @@ class UserSelector extends React.Component {
             <div className="tab-pane active">
               <div className="rb-scroller" ref={(c) => (this._$scroller = c)}>
                 <ul className="select2-results__options">{inResult}</ul>
+                {this.props.allowFieldInput && this.state.tabType === 'FIELDS' && (
+                  <div className="selector-field-input">
+                    <input
+                      type="text"
+                      placeholder={$L('输入字段')}
+                      onKeyDown={(e) => {
+                        if (e.keyCode !== 13) return
+                        e.preventDefault()
+
+                        const paths = e.target.value
+                          .split(/[,，;；]/)
+                          .map((s) => s.trim())
+                          .filter((s) => s)
+                        e.target.value = ''
+                        if (paths.length === 0) return
+
+                        let selected = [...this.state.selected]
+                        paths.forEach((p) => {
+                          if (!selected.find((x) => x.id === p)) selected.push({ id: p, text: p })
+                        })
+                        if (this.props.multiple === false) selected = [selected[selected.length - 1]]
+                        this.setState({ selected })
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -821,7 +847,7 @@ class UserSelector extends React.Component {
                 )}
                 {this.state.selected.map((item) => {
                   return (
-                    <span key={item.id} className="select2-selection__choice">
+                    <span key={item.id} className="select2-selection__choice" title={item.text}>
                       <span className="select2-selection__choice__remove" data-id={item.id} onClick={(e) => this.removeItem(e)}>
                         &times;
                       </span>
@@ -879,6 +905,12 @@ class UserSelector extends React.Component {
         this.setState({ selected: res.data })
       }
     })
+  }
+
+  componentDidUpdate(prevProps, prevState) {
+    if (this._$scroller && (prevState.tabType !== this.state.tabType || prevState.items !== this.state.items)) {
+      $(this._$scroller).perfectScrollbar('update')
+    }
   }
 
   componentWillUnmount() {
