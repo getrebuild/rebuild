@@ -12,7 +12,9 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.privileges.UserHelper;
 import org.springframework.util.Assert;
 
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -26,6 +28,8 @@ public class FlowNodeGroup {
 
     private Set<FlowNode> nodes = new HashSet<>();
 
+    private final List<FlowNode> skippedNodes = new ArrayList<>();
+
     protected FlowNodeGroup() {
         super();
     }
@@ -36,6 +40,27 @@ public class FlowNodeGroup {
     protected void addNode(FlowNode node) {
         Assert.isNull(getApprovalNode(), "Cannot add multiple approved nodes");
         nodes.add(node);
+    }
+
+    /**
+     * @param node
+     */
+    protected void addSkippedNode(FlowNode node) {
+        skippedNodes.add(node);
+    }
+
+    /**
+     * @return
+     */
+    public List<FlowNode> getSkippedNodes() {
+        return skippedNodes;
+    }
+
+    /**
+     * @return
+     */
+    public boolean hasSkippedNodes() {
+        return !skippedNodes.isEmpty();
     }
 
     /**
@@ -175,7 +200,7 @@ public class FlowNodeGroup {
      * @return
      */
     public boolean isValid() {
-        return !nodes.isEmpty();
+        return !nodes.isEmpty() || !skippedNodes.isEmpty();
     }
 
     /**
@@ -207,6 +232,9 @@ public class FlowNodeGroup {
      */
     public String getGroupId() {
         StringBuilder sb = new StringBuilder();
+        for (FlowNode node : skippedNodes) {
+            sb.append(node.getNodeId());
+        }
         for (FlowNode node : nodes) {
             sb.append(node.getNodeId());
         }

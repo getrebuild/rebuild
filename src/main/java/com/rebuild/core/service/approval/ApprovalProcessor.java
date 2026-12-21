@@ -21,6 +21,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.UserHelper;
+import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.general.EntityService;
 import com.rebuild.core.service.general.GeneralEntityServiceContextHolder;
 import com.rebuild.core.service.notification.MessageBuilder;
@@ -106,7 +107,7 @@ public class ApprovalProcessor extends SetUser {
         }
 
         Set<ID> nextApprovers = nextNodes.getApproveUsers(this.getUser(), this.recordId, selectNextUsers);
-        if (nextApprovers.isEmpty()) {
+        if (nextApprovers.isEmpty() && (nextNodes.getApprovalNode() != null || !nextNodes.hasSkippedNodes())) {
             log.warn("No any approvers special");
             return false;
         }
@@ -117,8 +118,14 @@ public class ApprovalProcessor extends SetUser {
         Record recordOfMain = EntityHelper.forUpdate(this.recordId, this.getUser(), false);
         recordOfMain.setID(EntityHelper.ApprovalId, this.approvalId);
         recordOfMain.setInt(EntityHelper.ApprovalState, ApprovalState.PROCESSING.getState());
-        recordOfMain.setString(EntityHelper.ApprovalStepNode, nextNodes.getApprovalNode().getNodeId());
-        Application.getBean(ApprovalStepService.class).txSubmit(recordOfMain, ccUsers, ccAccounts, nextApprovers);
+        FlowNode nextApprovalNode = nextNodes.getApprovalNode();
+        if (nextApprovalNode == null) {
+            recordOfMain.setNull(EntityHelper.ApprovalStepNode);
+        } else {
+            recordOfMain.setString(EntityHelper.ApprovalStepNode, nextApprovalNode.getNodeId());
+        }
+        Application.getBean(ApprovalStepService.class)
+                .txSubmit(recordOfMain, ccUsers, ccAccounts, nextApprovers, nextNodes.getSkippedNodes());
 
         // 审批时共享
         Set<ID> ccs4share = nextNodes.getCcUsers4Share(this.getUser(), this.recordId, selectNextUsers);
@@ -187,14 +194,20 @@ public class ApprovalProcessor extends SetUser {
         FlowNodeGroup nextNodes = getNextNodes((String) stepApprover[2]);
         Set<ID> nextApprovers = null;
         String nextNode = null;
+        List<FlowNode> skippedNodes = state == ApprovalState.APPROVED && StringUtils.isBlank(rejectNode)
+                ? nextNodes.getSkippedNodes() : Collections.emptyList();
 
         // 回退至节点
         if (state == ApprovalState.REJECTED && rejectNode != null) {
+            if (isSkippedNode(rejectNode)) {
+                throw new ApprovalException(Language.L("不能退回到自动跳过的节点"));
+            }
             nextNode = rejectNode;
             approvedStep.setInt("state", ApprovalState.BACKED.getState());
         }
         // 自由审批
         else if (state == ApprovalState.APPROVED && currentNode.freeApproval()) {
+            skippedNodes = Collections.emptyList();
             nextApprovers = nextNodes.getApproveUsers(this.getUser(), this.recordId, selectNextUsers);
             nextApprovers.addAll(getSelfSelectedApprovers(currentNode));
 
@@ -215,6 +228,7 @@ public class ApprovalProcessor extends SetUser {
             if (forceFinish && currentNode.allowFinish()) {
                 nextApprovers = null;
                 nextNode = null;
+                skippedNodes = Collections.emptyList();
             } else {
                 if (nextApprovers.isEmpty()) {
                     throw new ApprovalException(Language.L("下一流程无审批人可用，请联系管理员配置"));
@@ -226,7 +240,8 @@ public class ApprovalProcessor extends SetUser {
         Set<String> ccAccounts = nextNodes.getCcAccounts(this.recordId);
 
         Application.getBean(ApprovalStepService.class)
-                .txApprove(approvedStep, currentNode.getSignMode(), ccUsers, ccAccounts, nextApprovers, nextNode, addedData, checkUseGroup);
+                .txApprove(approvedStep, currentNode.getSignMode(), ccUsers, ccAccounts, nextApprovers, nextNode,
+                        addedData, checkUseGroup, skippedNodes);
 
         // 同意时共享
         if (state == ApprovalState.APPROVED) {
@@ -448,8 +463,18 @@ public class ApprovalProcessor extends SetUser {
                 break;
             }
 
+            boolean isApprover = FlowNode.TYPE_APPROVER.equals(next.getType());
+            if (isApprover
+                    && next.skipNoApprover()
+                    && !next.freeApproval()
+                    && next.getSpecUsers(getUser(), this.recordId).isEmpty()) {
+                log.info("Skip approval node with no approvers : {} @ {}", next.getNodeId(), this.recordId);
+                nodes.addSkippedNode(next);
+                continue;
+            }
+
             nodes.addNode(next);
-            if (FlowNode.TYPE_APPROVER.equals(next.getType())) {
+            if (isApprover) {
                 break;
             }
         }
@@ -614,6 +639,11 @@ public class ApprovalProcessor extends SetUser {
             throw new ConfigurationException(Language.L("无效审批记录 (%s)", this.recordId));
         }
 
+        List<Map.Entry<String, List<Object[]>>> batchEntries = new ArrayList<>(stepBatchMap.entrySet());
+        if (batchEntries.stream().allMatch(e -> getBatchIndex(e.getKey()) >= 0)) {
+            batchEntries.sort((o1, o2) -> Integer.compare(getBatchIndex(o1.getKey()), getBatchIndex(o2.getKey())));
+        }
+
         JSONArray steps = new JSONArray();
         JSONObject submitStep = JSONUtils.toJSONObject(
                 new String[]{"submitter", "submitterName", "createdOn", "approvalId", "approvalName", "approvalState"},
@@ -626,7 +656,7 @@ public class ApprovalProcessor extends SetUser {
         int nodeIndex = 0;
         Date prevNodeTime = (Date) firstStep[4];  // 提交时间
         Map<String, String> nodeIndexNames = new HashMap<>();
-        for (Map.Entry<String, List<Object[]>> e : stepBatchMap.entrySet()) {
+        for (Map.Entry<String, List<Object[]>> e : batchEntries) {
             nodeIndex++;
             List<Object[]> batch = e.getValue();
 
@@ -718,6 +748,17 @@ public class ApprovalProcessor extends SetUser {
         return steps;
     }
 
+    private int getBatchIndex(String batch) {
+        if (batch == null) return -1;
+        int idx = batch.lastIndexOf('-');
+        if (idx < 0 || idx == batch.length() - 1) return -1;
+        try {
+            return Integer.parseInt(batch.substring(idx + 1));
+        } catch (NumberFormatException ex) {
+            return -1;
+        }
+    }
+
     private JSONObject formatStep(Object[] step, String signMode) {
         ID approver = (ID) step[0];
         JSONObject s = JSONUtils.toJSONObject(
@@ -773,7 +814,7 @@ public class ApprovalProcessor extends SetUser {
         LinkedList<String[]> backedNodes = new LinkedList<>();
         while (currentNode != null) {
             FlowNode node = flowParser.getNode(currentNode);
-            if (FlowNode.TYPE_APPROVER.equals(node.getType())) {
+            if (FlowNode.TYPE_APPROVER.equals(node.getType()) && !isSkippedNode(node.getNodeId())) {
                 backedNodes.addFirst(new String[]{node.getNodeId(), node.getNodeName()});
             }
 
@@ -876,6 +917,18 @@ public class ApprovalProcessor extends SetUser {
                 }
             }
         }
+    }
+
+    private boolean isSkippedNode(String nodeId) {
+        Object[] has = Application.createQueryNoFilter(
+                "select stepId from RobotApprovalStep where recordId = ? and approvalId = ? and node = ? and approver = ? and state = ? and isCanceled = 'F'")
+                .setParameter(1, this.recordId)
+                .setParameter(2, this.approvalId)
+                .setParameter(3, nodeId)
+                .setParameter(4, UserService.SYSTEM_USER)
+                .setParameter(5, ApprovalState.APPROVED.getState())
+                .unique();
+        return has != null;
     }
 
     private ApprovalStatus checkApprovalState(ApprovalState mustbe) {

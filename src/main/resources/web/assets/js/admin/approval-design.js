@@ -216,6 +216,7 @@ class SimpleNode extends NodeSpec {
     const descs = data.users && data.users.length > 0 ? [UTs[data.users[0]] || `${$L('指定用户')}(${data.users.length})`] : [NT[2]]
 
     if (data.selfSelecting && data.users.length > 0) descs.push($L('允许自选'))
+    if (data.skipNoApprover) descs.push($L('自动跳过'))
     if (data.ccAutoShare) descs.push($L('自动共享'))
     if (data.accounts && data.accounts.length > 0) descs.push(`${$L('外部人员')}(${data.accounts.length})`)
     if (this.nodeType === 'approver') {
@@ -698,6 +699,12 @@ class ApproverNodeConfig extends StartNodeConfig {
             </label>
           </div>
           <div className="form-group mb-0">
+            <label className="custom-control custom-control-sm custom-checkbox">
+              <input className="custom-control-input" type="checkbox" name="skipNoApprover" checked={this.state.skipNoApprover === true} onChange={this.handleChange} />
+              <span className="custom-control-label">{$L('无审批人时自动跳过')}</span>
+            </label>
+          </div>
+          <div className="form-group mb-0">
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
               <input className="custom-control-input" type="checkbox" name="freeApproval" checked={this.state.freeApproval === true} onChange={this.handleChange} />
               <span className="custom-control-label">
@@ -971,6 +978,7 @@ class ApproverNodeConfig extends StartNodeConfig {
       users: this.state.users === 'SPEC' ? this._UserSelector.getSelected() : [this.state.users],
       signMode: this.state.signMode,
       selfSelecting: this.state.selfSelecting,
+      skipNoApprover: this.state.skipNoApprover === true,
       editableMode: this.state.editableMode,
       editableFields: editableFields,
       allowReferral: this.state.allowReferral,
