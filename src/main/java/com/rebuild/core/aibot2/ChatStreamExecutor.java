@@ -59,7 +59,8 @@ public class ChatStreamExecutor {
     static final int MAX_TOOL_HISTORY_CHARS = 65535;
     static final int MAX_TOOL_IMAGES = 3;
     static final String ROUNDS_LIMIT_NOTICE = "\n\n（本次对话的工具调用轮次已达上限，任务可能未完成。请发送\"继续\"以完成剩余步骤。）";
-    static final String TRUNCATED_NOTICE = "\n\n（本次回答因达到长度上限被截断，内容可能不完整。请发送\"继续\"以接着输出。）";
+    static final String TRUNCATED_NOTICE = "\n\n（本次回答因达到长度上限被截断，内容可能不完整。请发送\"继续\"以继续输出。）";
+    static final String CANCELED_NOTICE = "\n\n（本次回答已被用户停止）";
 
     private static final String[] NORMAL_FINISH_REASONS = {"stop", "tool_calls", "function_call"};
 
@@ -271,10 +272,12 @@ public class ChatStreamExecutor {
 
         String content = headless ? fullContent.toString() : fullContentAll.toString();
 
-        if (!interrupted && maxRounds <= 0 && !toolCallAccumulator.isEmpty()) {
+        if (interrupted) {
+            content = StringUtils.isBlank(content) ? CANCELED_NOTICE.trim() : content + CANCELED_NOTICE;
+        } else if (maxRounds <= 0 && !toolCallAccumulator.isEmpty()) {
             echoText(ROUNDS_LIMIT_NOTICE);
             content += ROUNDS_LIMIT_NOTICE;
-        } else if (!interrupted && toolCallAccumulator.isEmpty() && isLengthTruncated(finishReason)) {
+        } else if (toolCallAccumulator.isEmpty() && isLengthTruncated(finishReason)) {
             echoText(TRUNCATED_NOTICE);
             content += TRUNCATED_NOTICE;
         }
