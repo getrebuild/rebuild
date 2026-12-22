@@ -57,6 +57,7 @@ public class Chat implements Serializable {
     // 会话绑定的智能体（即使智能体已被禁用/删除也保留原 ID）
     private ID boundAgentId;
     private boolean boundAgentIdLoaded;
+    private Boolean publicChat;
 
     private transient ChatLogger chatLogger;
     private transient volatile boolean running;
@@ -113,6 +114,19 @@ public class Chat implements Serializable {
             boundAgentIdLoaded = true;
         }
         return boundAgentId;
+    }
+
+    /**
+     * 是否公开会话（仅公开访问渠道）
+     *
+     * @return
+     */
+    public boolean isPublicChat() {
+        if (publicChat == null) {
+            Object source = QueryHelper.queryFieldValue(getChatid(), "source");
+            publicChat = ChatManager.SOURCE_PUB.equals(source);
+        }
+        return publicChat;
     }
 
     /**
