@@ -30,8 +30,6 @@
         align-items: center;
         gap: 8px;
         margin-bottom: 14px;
-        font-size: 13px;
-        line-height: 1.4;
       }
       .shared-brand img {
         width: 32px;
@@ -39,7 +37,7 @@
         border-radius: 8px;
       }
       .shared-aibot-chat .chat-subject h1 {
-        margin: 0 0 8px;
+        margin: 0;
         font-size: 26px;
         line-height: 1.35;
       }
@@ -80,7 +78,7 @@
             <span>[[${bundle.L('由 %s 分享', shareByName)}]]</span>
           </th:block>
         </div>
-        <h1 class="text-bold mb-0">[[${chatName}]]</h1>
+        <h1 class="text-bold">[[${chatName}]]</h1>
       </div>
 
       <div class="must-center spinner-loading">
