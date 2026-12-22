@@ -771,7 +771,17 @@ public class ApprovalProcessor extends SetUser {
                 }
             }
             for (Object[] o : batch) {
-                JSONObject s = formatStep(o, flowNode == null ? FlowNode.SIGN_OR : flowNode.getSignMode());
+                JSONObject attrMore = null;
+                if (o.length > 11 && o[11] != null) {
+                    String attrMoreJson = o[11].toString();
+                    if (JSONUtils.wellFormat(attrMoreJson)) attrMore = JSON.parseObject(attrMoreJson);
+                }
+
+                String signMode = attrMore == null ? null : attrMore.getString("signMode");
+                if (StringUtils.isBlank(signMode)) {
+                    signMode = flowNode == null ? FlowNode.SIGN_OR : flowNode.getSignMode();
+                }
+                JSONObject s = formatStep(o, signMode);
 
                 if (FlowNode.NODE_AUTOAPPROVAL.equals(nodeNo)) {
                     // No name
@@ -782,7 +792,10 @@ public class ApprovalProcessor extends SetUser {
                     String nodeName = Language.L("撤回");
                     s.put("nodeName", nodeName);
                 } else {
-                    String nodeName = flowNode == null ? null : flowNode.getNodeName();
+                    String nodeName = attrMore == null ? null : attrMore.getString("nodeName");
+                    if (StringUtils.isBlank(nodeName)) {
+                        nodeName = flowNode == null ? null : flowNode.getNodeName();
+                    }
                     if (StringUtils.isBlank(nodeName)) {
                         nodeName = nodeIndexNames.get(nodeNo);
                         if (StringUtils.isBlank(nodeName)) {
