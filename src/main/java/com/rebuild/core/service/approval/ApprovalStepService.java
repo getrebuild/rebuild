@@ -111,7 +111,7 @@ public class ApprovalStepService extends BaseService {
 
         final boolean autoApproved = nextApprovers.isEmpty() && !skippedNodes.isEmpty();
         setApprovalLastX(recordOfMain, autoApproved ? UserService.SYSTEM_USER : null,
-                autoApproved ? Language.L("无审批人时自动跳过") : null);
+                autoApproved ? Language.L("无审批人时自动通过") : null);
         setApprovalStepX37(recordOfMain, nextApprovers.isEmpty() ? null : nextApprovers);
         if (recordOfMain.getEntity().containsField(EntityHelper.ApprovalSubmitUser)) {
             recordOfMain.setID(EntityHelper.ApprovalSubmitUser, submitter);
@@ -127,12 +127,14 @@ public class ApprovalStepService extends BaseService {
 
         List<ID> steps = new ArrayList<>();
         if (!nextApprovers.isEmpty()) {
+            FlowNode nextNodeMeta = ApprovalHelper.getFlowNode(approvalId, recordOfMain.getString(EntityHelper.ApprovalStepNode));
             Record step = EntityHelper.forNew(EntityHelper.RobotApprovalStep, submitter);
             step.setID("recordId", recordId);
             step.setID("approvalId", approvalId);
             step.setString("node", recordOfMain.getString(EntityHelper.ApprovalStepNode));
             step.setString("prevNode", FlowNode.NODE_ROOT);
             step.setString("nodeBatch", getBatchNo(recordId, approvalId, FlowNode.NODE_ROOT));
+            putNodeSnapshot(step, nextNodeMeta);
             for (ID approver : nextApprovers) {
                 Record c = step.clone();
                 c.setID("approver", approver);
@@ -195,10 +197,26 @@ public class ApprovalStepService extends BaseService {
         step.setID("approver", UserService.SYSTEM_USER);
         step.setInt("state", ApprovalState.APPROVED.getState());
         step.setDate("approvedTime", CalendarUtils.now());
-        step.setString("remark", Language.L("无审批人时自动跳过"));
+        step.setString("remark", Language.L("无审批人时自动通过"));
         step.setString("prevNode", prevNode);
         step.setString("nodeBatch", nodeBatch);
+        putNodeSnapshot(step, skippedNode);
         return super.create(step).getPrimary();
+    }
+
+    private static void putNodeSnapshot(Record step, FlowNode node) {
+        if (node == null) return;
+        JSONObject snapshot = new JSONObject();
+        putNodeSnapshot(snapshot, node);
+        step.setString("attrMore", snapshot.toJSONString());
+    }
+
+    private static void putNodeSnapshot(JSONObject attrMore, FlowNode node) {
+        if (node == null) return;
+        attrMore.put("signMode", node.getSignMode());
+        if (StringUtils.isNotBlank(node.getNodeName())) {
+            attrMore.put("nodeName", node.getNodeName());
+        }
     }
 
     /**
@@ -407,9 +425,10 @@ public class ApprovalStepService extends BaseService {
         // 下一步审批人
         Set<ID> nextSteps = new HashSet<>();
         if (nextApprovers != null) {
+            FlowNode nextNodeMeta = nextNode == null ? null : ApprovalHelper.getFlowNode(approvalId, nextNode);
             for (ID to : nextApprovers) {
                 ID created = createStepIfNeed(
-                        recordId, approvalId, nextNode, to, !goNextNode, currentNode, (Date) stepObject[4], nextNodeBatch);
+                        recordId, approvalId, nextNode, to, !goNextNode, currentNode, (Date) stepObject[4], nextNodeBatch, nextNodeMeta);
                 if (created != null) nextSteps.add(created);
 
                 // 非会签通知审批
@@ -475,7 +494,7 @@ public class ApprovalStepService extends BaseService {
     }
 
     // 创建审批步骤
-    private ID createStepIfNeed(ID recordId, ID approvalId, String node, ID approver, boolean isWaiting, String prevNode, Date afterCreate, String nodeBatch) {
+    private ID createStepIfNeed(ID recordId, ID approvalId, String node, ID approver, boolean isWaiting, String prevNode, Date afterCreate, String nodeBatch, FlowNode nodeMeta) {
         Object[] hasApprover = Application.createQueryNoFilter(
                 "select stepId from RobotApprovalStep where recordId = ? and approvalId = ? and node = ? and approver = ? and isCanceled = 'F' and state = 1 and createdOn >= ?")
                 .setParameter(1, recordId)
@@ -494,6 +513,7 @@ public class ApprovalStepService extends BaseService {
         if (isWaiting) step.setBoolean("isWaiting", true);
         if (prevNode != null) step.setString("prevNode", prevNode);
         if (nodeBatch != null) step.setString("nodeBatch", nodeBatch);
+        putNodeSnapshot(step, nodeMeta);
 
         step = super.create(step);
         return step.getPrimary();
@@ -580,7 +600,7 @@ public class ApprovalStepService extends BaseService {
 
         String batchNo = getBatchNo(recordId, useApproval, FlowNode.NODE_ROOT);
         ID stepId = createStepIfNeed(recordId, useApproval, FlowNode.NODE_AUTOAPPROVAL, useApprover,
-                false, FlowNode.NODE_ROOT, CalendarUtils.now(), batchNo);
+                false, FlowNode.NODE_ROOT, CalendarUtils.now(), batchNo, null);
 
         Record step = EntityHelper.forUpdate(stepId, useApprover, false);
         step.setInt("state", ApprovalState.APPROVED.getState());
@@ -651,9 +671,13 @@ public class ApprovalStepService extends BaseService {
      *
      * @param sourceStepId
      * @param approver
+     * @param remarks
      * @return
      */
-    public boolean txReferral(ID sourceStepId, ID approver) {
+    public boolean txReferral(ID sourceStepId, ID approver, Object[] remarks) {
+        String remark = remarks != null ? (String) remarks[0] : null;
+        String remarkAttachments = remarks != null && remarks.length > 1 ? (String) remarks[1] : null;
+
         final Record sourceStep = QueryHelper.recordNoFilter(sourceStepId);
         final ID recordId = sourceStep.getID("recordId");
         final ID oldApprover = sourceStep.getID("approver");
@@ -661,7 +685,12 @@ public class ApprovalStepService extends BaseService {
         // 标记转审
         String attrMore = sourceStep.getString("attrMore");
         JSONObject attrMoreJson = JSONUtils.wellFormat(attrMore) ? JSON.parseObject(attrMore) : new JSONObject();
-        attrMoreJson.put("referralFrom", oldApprover);
+        attrMoreJson.put("referralFrom", oldApprover.toLiteral());
+        attrMoreJson.remove("referralRemark");
+        attrMoreJson.remove("referralAttachments");
+        if (StringUtils.isNotBlank(remark)) attrMoreJson.put("referralRemark", remark);
+        JSONArray referralAttachments = parseRemarkAttachments(remarkAttachments);
+        if (referralAttachments != null) attrMoreJson.put("referralAttachments", referralAttachments);
 
         Record sourceStepUpdate = EntityHelper.forUpdate(sourceStepId, approver);
         sourceStepUpdate.setString("attrMore", attrMoreJson.toJSONString());
@@ -684,6 +713,7 @@ public class ApprovalStepService extends BaseService {
 
         String approveMsg = ApprovalHelper.buildApproveMsg(recordId);
         approveMsg += "\n > " + Language.L("由 %s 转审给你", UserHelper.getName(oldApprover));
+        if (StringUtils.isNotBlank(remark)) approveMsg += "\n > " + remark;
         sendNotification(approver, approveMsg, recordId);
 
         ApprovalHub.instance.awareApprove(sourceStepId, Collections.singleton(sourceStepId), TYPE_REFERRAL);
@@ -695,9 +725,13 @@ public class ApprovalStepService extends BaseService {
      *
      * @param sourceStepId
      * @param approvers
+     * @param remarks
      * @return
      */
-    public int txCountersign(ID sourceStepId, ID[] approvers) {
+    public int txCountersign(ID sourceStepId, ID[] approvers, Object[] remarks) {
+        String remark = remarks != null ? (String) remarks[0] : null;
+        String remarkAttachments = remarks != null && remarks.length > 1 ? (String) remarks[1] : null;
+
         final Record sourceStep = QueryHelper.recordNoFilter(sourceStepId);
         final ID approver = sourceStep.getID("approver");
         final ID recordId = sourceStep.getID("recordId");
@@ -706,21 +740,29 @@ public class ApprovalStepService extends BaseService {
         final String prevNode = sourceStep.getString("prevNode");
         final String nodeBatch = sourceStep.getString("nodeBatch");
 
+        final JSONObject nodeSnapshot = new JSONObject();
+        putNodeSnapshot(nodeSnapshot, ApprovalHelper.getFlowNode(approvalId, node));
+
         String approveMsg = ApprovalHelper.buildApproveMsg(recordId);
         approveMsg += "\n > " + Language.L("由 %s 加签给你", UserHelper.getName(approver));
+        if (StringUtils.isNotBlank(remark)) approveMsg += "\n > " + remark;
 
         final Date fakeDate = CalendarUtils.parse("2019-01-31");
 
         List<ID> c = new ArrayList<>();
         for (ID to : approvers) {
             if (to.equals(approver)) continue;
-            ID created = createStepIfNeed(recordId, approvalId, node, to, Boolean.FALSE, prevNode, fakeDate, nodeBatch);
+            ID created = createStepIfNeed(recordId, approvalId, node, to, Boolean.FALSE, prevNode, fakeDate, nodeBatch, null);
 
             if (created != null) {
                 // 标记加签
                 Record newStepUpdate = EntityHelper.forUpdate(created, UserService.SYSTEM_USER);
-                String attrMore = String.format("{countersignFrom:'%s'}", approver);
-                newStepUpdate.setString("attrMore", attrMore);
+                JSONObject attrMoreJson = JSONUtils.toJSONObject("countersignFrom", approver.toLiteral());
+                attrMoreJson.putAll(nodeSnapshot);
+                if (StringUtils.isNotBlank(remark)) attrMoreJson.put("countersignRemark", remark);
+                JSONArray countersignAttachments = parseRemarkAttachments(remarkAttachments);
+                if (countersignAttachments != null) attrMoreJson.put("countersignAttachments", countersignAttachments);
+                newStepUpdate.setString("attrMore", attrMoreJson.toJSONString());
                 super.update(newStepUpdate);
 
                 sendNotification(to, approveMsg, recordId);
@@ -766,6 +808,7 @@ public class ApprovalStepService extends BaseService {
 
         String entityLabel = EasyMetaFactory.getLabel(MetadataHelper.getEntity(recordId.getEntityCode()));
         String nodeBatch = getBatchNo(recordId, approvalId, rejectNode);
+        FlowNode rejectNodeMeta = ApprovalHelper.getFlowNode(approvalId, rejectNode);
 
         Set<ID> uniqueApprovers = new HashSet<>();
         List<ID> stepIds = new ArrayList<>();
@@ -783,6 +826,7 @@ public class ApprovalStepService extends BaseService {
             step.setID("approvalId", approvalId);
             step.setID("approver", (ID) o[0]);
             step.setString("nodeBatch", nodeBatch);
+            putNodeSnapshot(step, rejectNodeMeta);
             super.create(step);
             stepIds.add(step.getPrimary());
 
@@ -1052,5 +1096,22 @@ public class ApprovalStepService extends BaseService {
 
     private void execSopSteps38(Record approvalRecord) {
         RbvFunction.call().onApproveManual(approvalRecord);
+    }
+
+    /**
+     * 备注附件为可选的 JSON 数组串，非法时忽略而不中断转审/加签
+     *
+     * @param attachments
+     * @return
+     */
+    private static JSONArray parseRemarkAttachments(String attachments) {
+        if (attachments == null || attachments.length() <= 2) return null;
+
+        try {
+            return JSON.parseArray(attachments);
+        } catch (Exception ex) {
+            log.warn("Invalid remark attachments : {}", attachments);
+            return null;
+        }
     }
 }

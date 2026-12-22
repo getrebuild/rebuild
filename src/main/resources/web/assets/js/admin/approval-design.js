@@ -216,13 +216,14 @@ class SimpleNode extends NodeSpec {
     const descs = data.users && data.users.length > 0 ? [UTs[data.users[0]] || `${$L('指定用户')}(${data.users.length})`] : [NT[2]]
 
     if (data.selfSelecting && data.users.length > 0) descs.push($L('允许自选'))
-    if (data.skipNoApprover) descs.push($L('自动跳过'))
     if (data.ccAutoShare) descs.push($L('自动共享'))
     if (data.accounts && data.accounts.length > 0) descs.push(`${$L('外部人员')}(${data.accounts.length})`)
     if (this.nodeType === 'approver') {
       if (data.allowReferral) descs.push($L('允许转审'))
       if (data.allowCountersign) descs.push($L('允许加签'))
       if (data.allowFinish) descs.push($L('允许提前结束'))
+      if (data.skipSameApprover) descs.push($L('同审批人时自动通过'))
+      if (data.skipNoApprover) descs.push($L('无审批人时自动通过'))
       if (data.freeApproval) descs.push($L('自由审批'))
       descs.push(data.signMode === 'AND' ? $L('会签') : data.signMode === 'ALL' ? $L('依次审批') : $L('或签'))
       if (data.expiresAuto && ~~data.expiresAuto.expiresAuto > 0) descs.push($L('限时审批'))
@@ -677,38 +678,43 @@ class ApproverNodeConfig extends StartNodeConfig {
           <div className="form-group mb-0">
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
               <input className="custom-control-input" type="checkbox" name="allowReferral" checked={this.state.allowReferral === true} onChange={this.handleChange} />
-              <span className="custom-control-label">
-                {$L('允许转审')} <sup className="rbv" />
-              </span>
+              <span className="custom-control-label">{$L('允许转审')}</span>
             </label>
           </div>
           <div className="form-group mb-0">
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
               <input className="custom-control-input" type="checkbox" name="allowCountersign" checked={this.state.allowCountersign === true} onChange={this.handleChange} />
-              <span className="custom-control-label">
-                {$L('允许加签')} <sup className="rbv" />
-              </span>
+              <span className="custom-control-label">{$L('允许加签')}</span>
             </label>
           </div>
           <div className="form-group mb-0">
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
               <input className="custom-control-input" type="checkbox" name="allowFinish" checked={this.state.allowFinish === true} onChange={this.handleChange} />
-              <span className="custom-control-label">
-                {$L('允许提前结束整个流程')} <sup className="rbv" />
-              </span>
+              <span className="custom-control-label">{$L('允许提前结束整个流程')}</span>
+            </label>
+          </div>
+          <div className="form-group mb-0">
+            <label className="custom-control custom-control-sm custom-checkbox mb-2">
+              <input className="custom-control-input" type="checkbox" name="skipSameApprover" checked={this.state.skipSameApprover === true} onChange={this.handleChange} />
+              <span className="custom-control-label">{$L('同审批人时自动通过')}</span>
             </label>
           </div>
           <div className="form-group mb-0">
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
               <input className="custom-control-input" type="checkbox" name="skipNoApprover" checked={this.state.skipNoApprover === true} onChange={this.handleChange} />
-              <span className="custom-control-label">{$L('无审批人时自动跳过')}</span>
+              <span className="custom-control-label">{$L('无审批人时自动通过')}</span>
             </label>
           </div>
-          <div className="form-group mb-0">
+
+          <div className="form-group mt-5">
+            <label className="text-bold">{$L('自由审批')}</label>
             <label className="custom-control custom-control-sm custom-checkbox mb-2">
               <input className="custom-control-input" type="checkbox" name="freeApproval" checked={this.state.freeApproval === true} onChange={this.handleChange} />
               <span className="custom-control-label">
-                {$L('自由审批')} (LAB) <sup className="rbv" />
+                {$L('启用')} (LAB)
+                <a href="https://getrebuild.com/docs/admin/approval#%E5%AE%A1%E6%89%B9%E4%BA%BA" title={$L('查看帮助')} target="_blank">
+                  <i className="zmdi zmdi-help zicon down-1 cursor-pointer" />
+                </a>
               </span>
             </label>
           </div>
@@ -985,30 +991,31 @@ class ApproverNodeConfig extends StartNodeConfig {
       allowCountersign: this.state.allowCountersign,
       allowFinish: this.state.allowFinish,
       freeApproval: this.state.freeApproval,
+      skipSameApprover: this.state.skipSameApprover,
       expiresAuto: expiresAuto,
       remarkReq: this.state.remarkReq || 0,
     }
 
-    if (d.skipNoApprover && d.freeApproval) {
-      RbHighbar.create($L('无审批人时自动跳过与自由审批不能同时启用'))
-      return
-    }
-    if (d.skipNoApprover && d.users.length === 0) {
-      RbHighbar.create($L('启用无审批人时自动跳过，请选择审批人'))
-      return
-    }
     if (d.users.length === 0 && !d.selfSelecting) {
       RbHighbar.create($L('请选择审批人或允许自选'))
       return
     }
+    if (d.skipNoApprover && d.freeApproval) {
+      RbHighbar.create($L('无审批人时自动通过与自由审批不能同时启用'))
+      return
+    }
+    if (d.skipNoApprover && d.users.length === 0) {
+      RbHighbar.create($L('启用无审批人时自动通过，需选择审批人'))
+      return
+    }
 
     if (rb.commercial < 1) {
-      if (d.allowReferral || d.allowCountersign || d.allowFinish || d.freeApproval) {
-        RbAlertFree43.create($L('免费版不支持转审/加签/提前结束/自由审批功能 [(查看详情)](https://getrebuild.com/docs/rbv-features)'))
-        return
-      }
       if (~~expiresAuto.expiresAuto > 0) {
         RbAlertFree43.create($L('免费版不支持限时审批功能 [(查看详情)](https://getrebuild.com/docs/rbv-features)'))
+        return
+      }
+      if (~~d.remarkReq > 0) {
+        RbAlertFree43.create($L('免费版不支持审批批注功能 [(查看详情)](https://getrebuild.com/docs/rbv-features)'))
         return
       }
     }
@@ -1074,9 +1081,7 @@ class CCNodeConfig extends StartNodeConfig {
           </div>
 
           <div className="form-group mt-5">
-            <label className="text-bold">
-              {$L('抄送给外部人员')} <sup className="rbv" />
-            </label>
+            <label className="text-bold">{$L('抄送给外部人员')}</label>
             <UserSelectorWithField ref={(c) => (this._UserSelector2Acc = c)} userType={2} hideUser hideDepartment hideRole hideTeam allowFieldInput />
             <p className="form-text">{$L('选择外部人员的电话 (手机) 或邮箱字段')}</p>
           </div>
@@ -1106,11 +1111,6 @@ class CCNodeConfig extends StartNodeConfig {
       selfSelecting: this.state.selfSelecting,
       ccAutoShare: this.state.ccAutoShare,
       accounts: this._UserSelector2Acc.getSelected(),
-    }
-
-    if (d.accounts.length > 1 && rb.commercial < 1) {
-      RbAlertFree43.create($L('免费版不支持抄送给外部人员功能 [(查看详情)](https://getrebuild.com/docs/rbv-features)'))
-      return
     }
 
     if (d.users.length === 0 && !d.selfSelecting) {

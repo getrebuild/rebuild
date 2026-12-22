@@ -15,6 +15,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.cache.CacheTemplate;
 import com.rebuild.core.configuration.ConfigurationException;
 import com.rebuild.core.metadata.EntityHelper;
@@ -70,6 +71,8 @@ public class ApprovalProcessor extends SetUser {
     private ID approvalId;
     // 流程定义
     private FlowParser flowParser;
+    // 相同审批人自动通过进行中（防止钩子重复触发）
+    private boolean inAutoApprove46;
 
     /**
      * @param recordId
@@ -203,7 +206,7 @@ public class ApprovalProcessor extends SetUser {
         // 回退至节点
         if (state == ApprovalState.REJECTED && rejectNode != null) {
             if (getSkippedNodeIds().contains(rejectNode)) {
-                throw new ApprovalException(Language.L("不能退回到自动跳过的节点"));
+                throw new ApprovalException(Language.L("不能退回到无审批人自动通过的节点"));
             }
             nextNode = rejectNode;
             approvedStep.setInt("state", ApprovalState.BACKED.getState());
@@ -250,7 +253,147 @@ public class ApprovalProcessor extends SetUser {
         if (state == ApprovalState.APPROVED) {
             Set<ID> ccs4share = nextNodes.getCcUsers4Share(this.getUser(), this.recordId, selectNextUsers);
             share2CcIfNeed(this.recordId, ccs4share);
+
+            // 相同审批人自动通过
+            autoApproveNextIfSame(approver, currentNode.getNodeId());
         }
+    }
+
+    /**
+     * 相同审批人自动通过
+     *
+     * @param approver
+     * @param fromNode 刚完成审批的节点
+     * @see FlowNode#skipSameApprover()
+     */
+    private void autoApproveNextIfSame(ID approver, String fromNode) {
+        if (this.inAutoApprove46) return;
+
+        this.inAutoApprove46 = true;
+        final ID keepUser = UserContextHolder.getUser(true);
+        try {
+            ApprovalStatus status = ApprovalHelper.getApprovalStatus(this.recordId);
+            if (status.getCurrentState() != ApprovalState.PROCESSING) return;
+
+            Set<ID> prevApprovers = getApprovedApprovers(status.getApprovalId(), fromNode);
+            prevApprovers.add(approver);
+
+            for (int i = 0; i < 10; i++) {
+                if (status.getCurrentState() != ApprovalState.PROCESSING) break;
+
+                String pendingNode = status.getCurrentStepNode();
+                if (StringUtils.isBlank(pendingNode) || pendingNode.equals(fromNode)) break;
+
+                // 注意：approve 只作用于记录上的单一当前节点，因此并行分支下其余分支不会被自动通过
+                FlowNode flowNode = getFlowNode(pendingNode);
+                if (flowNode == null) {
+                    log.warn("Cannot auto-approve same-approver for [{}]: node [{}] not found in flow [{}]",
+                            this.recordId, pendingNode, status.getApprovalId());
+                    break;
+                }
+                if (!flowNode.skipSameApprover()) break;
+
+                Object[][] pendingApprovers = Application.createQueryNoFilter(
+                        "select approver from RobotApprovalStep" +
+                                " where recordId = ? and approvalId = ? and node = ? and state = 1" +
+                                " and isCanceled = 'F' and isBacked = 'F' and isWaiting = 'F'")
+                        .setParameter(1, this.recordId)
+                        .setParameter(2, status.getApprovalId())
+                        .setParameter(3, pendingNode)
+                        .array();
+
+                Set<ID> sameApprovers = new HashSet<>();
+                for (Object[] o : pendingApprovers) {
+                    ID pendingUser = (ID) o[0];
+                    if (prevApprovers.contains(pendingUser)) {
+                        sameApprovers.add(pendingUser);
+                    }
+                }
+                if (sameApprovers.isEmpty()) break;
+
+                boolean nodeFinished = false;
+                boolean failed = false;
+                for (ID sameUser : sameApprovers) {
+                    try {
+                        ID keepSameUser = UserContextHolder.setUser(sameUser);
+                        try {
+                            Object[] remarks = new Object[]{Language.L("同审批人时自动通过")};
+                            approve(sameUser, ApprovalState.APPROVED, remarks,
+                                    null, null, null, null, false, false);
+                        } finally {
+                            UserContextHolder.clearUser(keepSameUser);
+                        }
+                    } catch (Exception ex) {
+                        log.warn("Cannot auto-approve same-approver for [{}] on node {}",
+                                this.recordId, pendingNode, ex);
+                        failed = true;
+                        break;
+                    }
+
+                    ApprovalStatus after = ApprovalHelper.getApprovalStatus(this.recordId);
+                    if (after.getCurrentState() != ApprovalState.PROCESSING
+                            || !pendingNode.equals(after.getCurrentStepNode())) {
+                        nodeFinished = true;
+                        break;
+                    }
+                }
+
+                if (failed || !nodeFinished) break;
+
+                status = ApprovalHelper.getApprovalStatus(this.recordId);
+                if (status.getCurrentState() != ApprovalState.PROCESSING) break;
+                fromNode = pendingNode;
+                prevApprovers = getApprovedApprovers(status.getApprovalId(), pendingNode);
+            }
+
+        } finally {
+            UserContextHolder.clearUser(keepUser);
+            this.inAutoApprove46 = false;
+        }
+    }
+
+    /**
+     * @param approvalId
+     * @param node
+     * @return
+     */
+    private Set<ID> getApprovedApprovers(ID approvalId, String node) {
+        Object[] lastNode = Application.createQueryNoFilter(
+                "select nodeBatch from RobotApprovalStep" +
+                        " where recordId = ? and approvalId = ? and node = ?" +
+                        " and isCanceled = 'F' and isBacked = 'F' and isWaiting = 'F' order by createdOn desc")
+                .setParameter(1, this.recordId)
+                .setParameter(2, approvalId)
+                .setParameter(3, node)
+                .unique();
+        String nodeBatch = lastNode == null || lastNode[0] == null ? null : (String) lastNode[0];
+
+        String sql = "select approver from RobotApprovalStep" +
+                " where recordId = ? and approvalId = ? and node = ? and state = ?" +
+                " and isCanceled = 'F' and isBacked = 'F' and isWaiting = 'F'";
+        Object[][] rows;
+        if (StringUtils.isNotBlank(nodeBatch)) {
+            rows = Application.createQueryNoFilter(sql + " and nodeBatch = ?")
+                    .setParameter(1, this.recordId)
+                    .setParameter(2, approvalId)
+                    .setParameter(3, node)
+                    .setParameter(4, ApprovalState.APPROVED.getState())
+                    .setParameter(5, nodeBatch)
+                    .array();
+        } else {
+            rows = Application.createQueryNoFilter(sql)
+                    .setParameter(1, this.recordId)
+                    .setParameter(2, approvalId)
+                    .setParameter(3, node)
+                    .setParameter(4, ApprovalState.APPROVED.getState())
+                    .array();
+        }
+
+        Set<ID> approvers = new HashSet<>();
+        for (Object[] o : rows) {
+            approvers.add((ID) o[0]);
+        }
+        return approvers;
     }
 
     /**
@@ -341,8 +484,9 @@ public class ApprovalProcessor extends SetUser {
      *
      * @param approver
      * @param toUser
+     * @param remarks
      */
-    public void referral(ID approver, ID toUser) {
+    public void referral(ID approver, ID toUser, Object[] remarks) {
         final Object[] stepApprover = findProcessingStepApprover(approver);
         if (toUser.equals(stepApprover[2])) {
             throw new ApprovalException(Language.L("不能转审给自己"));
@@ -358,8 +502,8 @@ public class ApprovalProcessor extends SetUser {
         if (instepApprover != null) {
             throw new ApprovalException(Language.L("审批人已在当前审批步骤中"));
         }
-        
-        Application.getBean(ApprovalStepService.class).txReferral((ID) stepApprover[0], toUser);
+
+        Application.getBean(ApprovalStepService.class).txReferral((ID) stepApprover[0], toUser, remarks);
     }
 
     /**
@@ -367,10 +511,11 @@ public class ApprovalProcessor extends SetUser {
      *
      * @param approver
      * @param toUsers
+     * @param remarks
      */
-    public void countersign(ID approver, ID[] toUsers) {
+    public void countersign(ID approver, ID[] toUsers, Object[] remarks) {
         final Object[] stepApprover = findProcessingStepApprover(approver);
-        Application.getBean(ApprovalStepService.class).txCountersign((ID) stepApprover[0], toUsers);
+        Application.getBean(ApprovalStepService.class).txCountersign((ID) stepApprover[0], toUsers, remarks);
     }
 
     /**
@@ -580,7 +725,7 @@ public class ApprovalProcessor extends SetUser {
         this.approvalId = status.getApprovalId();
 
         String sql = "select approver,state,remark,approvedTime,createdOn,createdBy,node,prevNode,nodeBatch,ccUsers,ccAccounts,attrMore,approvalId,isBacked,remarkAttachments,stepId from RobotApprovalStep" +
-                " where recordId = ? and isWaiting = 'F' and isCanceled = 'F' order by createdOn, state";
+                " where recordId = ? and isWaiting = 'F' and isCanceled = 'F' order by createdOn, stepId";
         if (allHis) sql = sql.replace("and isCanceled = 'F' ", "");
         Object[][] array = Application.createQueryNoFilter(sql)
                 .setParameter(1, this.recordId)
@@ -702,7 +847,17 @@ public class ApprovalProcessor extends SetUser {
                 }
             }
             for (Object[] o : batch) {
-                JSONObject s = formatStep(o, flowNode == null ? FlowNode.SIGN_OR : flowNode.getSignMode());
+                JSONObject attrMore = null;
+                if (o.length > 11 && o[11] != null) {
+                    String attrMoreJson = o[11].toString();
+                    if (JSONUtils.wellFormat(attrMoreJson)) attrMore = JSON.parseObject(attrMoreJson);
+                }
+
+                String signMode = attrMore == null ? null : attrMore.getString("signMode");
+                if (StringUtils.isBlank(signMode)) {
+                    signMode = flowNode == null ? FlowNode.SIGN_OR : flowNode.getSignMode();
+                }
+                JSONObject s = formatStep(o, signMode);
 
                 if (FlowNode.NODE_AUTOAPPROVAL.equals(nodeNo)) {
                     // No name
@@ -713,7 +868,10 @@ public class ApprovalProcessor extends SetUser {
                     String nodeName = Language.L("撤回");
                     s.put("nodeName", nodeName);
                 } else {
-                    String nodeName = flowNode == null ? null : flowNode.getNodeName();
+                    String nodeName = attrMore == null ? null : attrMore.getString("nodeName");
+                    if (StringUtils.isBlank(nodeName)) {
+                        nodeName = flowNode == null ? null : flowNode.getNodeName();
+                    }
                     if (StringUtils.isBlank(nodeName)) {
                         nodeName = nodeIndexNames.get(nodeNo);
                         if (StringUtils.isBlank(nodeName)) {
@@ -784,9 +942,15 @@ public class ApprovalProcessor extends SetUser {
             // 转审
             String referralFrom = attrMored.getString("referralFrom");
             s.put("referralFrom", ID.isId(referralFrom) ? UserHelper.getName(ID.valueOf(referralFrom)) : null);
+            s.put("referralRemark", attrMored.getString("referralRemark"));
+            JSONArray referralAttachments = attrMored.getJSONArray("referralAttachments");
+            if (CollectionUtils.isNotEmpty(referralAttachments)) s.put("referralAttachments", referralAttachments);
             // 加签
             String countersignFrom = attrMored.getString("countersignFrom");
             s.put("countersignFrom", ID.isId(countersignFrom) ? UserHelper.getName(ID.valueOf(countersignFrom)) : null);
+            s.put("countersignRemark", attrMored.getString("countersignRemark"));
+            JSONArray countersignAttachments = attrMored.getJSONArray("countersignAttachments");
+            if (CollectionUtils.isNotEmpty(countersignAttachments)) s.put("countersignAttachments", countersignAttachments);
             // 批量
             String batchMode = attrMored.getString("batchMode");
             s.put("batchMode", batchMode != null);
