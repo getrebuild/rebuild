@@ -22,7 +22,6 @@ import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.EasyActionManager;
 import com.rebuild.core.metadata.EntityHelper;
-import com.rebuild.core.metadata.EntityOverview;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.MetadataSorter;
 import com.rebuild.core.metadata.easymeta.EasyEntity;
@@ -133,17 +132,6 @@ public class MetaEntityController extends EntityController {
 
         boolean isBizz = MetadataHelper.isBizzEntity(easyEntity.getRawMeta());
         mv.getModel().put("isBizz", isBizz);
-        return mv;
-    }
-
-    @GetMapping("entity/{entity}/overview")
-    public ModelAndView pageOverview(@PathVariable String entity) {
-        ModelAndView mv = createModelAndView("/admin/metadata/entity-overview");
-        EasyEntity easyEntity = setEntityBase(mv, entity);
-
-        EntityOverview o = new EntityOverview(easyEntity.getRawMeta());
-        mv.getModel().put("overview", JSONUtils.toSafeJson(JSON.toJSON(o.overview())));
-
         return mv;
     }
 
