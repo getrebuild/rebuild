@@ -135,7 +135,7 @@ public enum ConfigurationItem {
     AibotDSSecret,
     AibotBaseDefModel,
     AibotSuggestQuestions,
-    AibotBasePrompt,
+    AibotBasePrompt("你是 REBUILD 系统的使用顾问，解答功能用法和操作方式问题，说明入口与操作步骤。涉及具体数据或当前配置状态时先查询确认再回答。"),
     AibotReplyStyle,
     AibotMemoryRounds,
     AibotWelcome,

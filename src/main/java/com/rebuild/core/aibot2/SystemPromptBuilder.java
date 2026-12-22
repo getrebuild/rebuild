@@ -55,13 +55,6 @@ public class SystemPromptBuilder {
     public static String build(String basePrompt, String agentPrompt, String replyStyle, String skillName, Set<String> agentTools, List<AibotAgent.SubAgentDef> subAgents) {
         StringBuilder systemPrompt = new StringBuilder();
 
-        // 助手身份（Agent 会话有专属人设，不注入）
-        if (StringUtils.isBlank(agentPrompt)) {
-            systemPrompt.append("<assistant_identity>\n")
-                    .append(Prompts.render("identity", "name", RebuildConfiguration.get(ConfigurationItem.AibotName)))
-                    .append("\n</assistant_identity>");
-        }
-
         // 基础要求 / Agent 提示词（二选一：指定 Agent 时用其提示词替代基础要求，未指定则使用基础要求）
         if (StringUtils.isNotBlank(agentPrompt)) {
             systemPrompt.append("<agent_prompt>\n").append(agentPrompt.trim()).append("\n</agent_prompt>");
