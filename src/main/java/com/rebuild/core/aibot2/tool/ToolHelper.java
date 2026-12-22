@@ -30,6 +30,7 @@ import com.rebuild.core.metadata.easymeta.EasyField;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.metadata.easymeta.PatternValue;
 import com.rebuild.core.privileges.UserHelper;
+import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.dataimport.RecordCheckout;
 import com.rebuild.core.service.query.AdvFilterParser;
 import com.rebuild.core.service.trigger.aviator.AviatorUtils;
@@ -785,7 +786,7 @@ public class ToolHelper {
         String fileUrl = String.format("/filex/download/%s?%s_csrfToken=%s&attname=%s",
                 CodecUtils.urlEncode(fileKey).replace("%2F", "/"),
                 temp ? "temp=yes&" : "",
-                AuthTokenManager.generateCsrfToken(expiresSeconds),
+                AuthTokenManager.generateCsrfToken(expiresSeconds, UserService.AIBOT_USER),
                 CodecUtils.urlEncode(attName));
         return AppUtils.getContextPath(fileUrl);
     }

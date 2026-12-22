@@ -47,7 +47,9 @@ $(document).ready(() => {
     $('.J_content').removeClass('hide')
     $enableScrollTop()
 
-    if ($darkPref()) {
+    const dark = $darkPref()
+    document.documentElement.classList.toggle('theme-dark2', dark)
+    if (dark) {
       $('.J_content .markdown-body').attr('data-theme', 'dark')
     }
   })
