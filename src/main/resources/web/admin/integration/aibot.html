@@ -30,9 +30,7 @@
                       </tr>
                       <tr>
                         <td>[[${bundle.L('服务地址')}]]</td>
-                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}" th:data-form-text="${bundle.L('填写到版本路径（如 `/v1`）为止，不要包含 `/chat/completions`')}">
-                          [[${AibotDSUrl ?:bundle.L('未配置')}]]
-                        </td>
+                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}" th:data-form-text="${bundle.L('例如 `https://api.deepseek.com/v1`')}">[[${AibotDSUrl ?:bundle.L('未配置')}]]</td>
                       </tr>
                       <tr>
                         <td>[[${bundle.L('秘钥')}]]</td>
@@ -46,7 +44,7 @@
                         <td>[[${bundle.L('视觉模型')}]]</td>
                         <td data-id="AibotVisionModel" th:data-value="${AibotVisionModel ?:''}" data-optional="true">[[${AibotVisionModel ?:bundle.L('未启用')}]]</td>
                       </tr>
-                      <tr class="bosskey-show" th:title="${bundle.L('需平台支持，留空不启用')}">
+                      <tr class="bosskey-show" th:title="${bundle.L('用于识别语音内容，留空不启用')}">
                         <td>[[${bundle.L('语音模型')}]]</td>
                         <td data-id="AibotAsrModel" th:data-value="${AibotAsrModel ?:''}" data-optional="true">[[${AibotAsrModel ?:bundle.L('未启用')}]]</td>
                       </tr>
@@ -58,7 +56,7 @@
                         <td>[[${bundle.L('核采样')}]]</td>
                         <td data-id="AibotTopP" th:data-value="${AibotTopP ?:''}" data-optional="true" data-input-type="number">[[${AibotTopP ?:bundle.L('默认')}]]</td>
                       </tr>
-                      <tr th:title="${bundle.L('越高思考越充分，但响应会变慢（仅部分模型支持）')}">
+                      <tr th:title="${bundle.L('越高思考越充分，但响应会变慢')}">
                         <td>[[${bundle.L('思考强度')}]]</td>
                         <td data-id="AibotReasoningEffort" th:data-value="${AibotReasoningEffort ?:''}" data-optional="true">
                           <th:block th:if="${AibotReasoningEffort == 'low'}">[[${bundle.L('低')}]]</th:block>
@@ -67,7 +65,7 @@
                           <th:block th:if="${AibotReasoningEffort == null or AibotReasoningEffort == ''}">[[${bundle.L('默认')}]]</th:block>
                         </td>
                       </tr>
-                      <tr class="bosskey-show" th:title="${bundle.L('回答时可记住多少轮对话（适当调小可节约词元成本）')}">
+                      <tr class="bosskey-show" th:title="${bundle.L('回答时可记住多少轮对话，适当调小可节约词元成本')}">
                         <td>[[${bundle.L('记忆轮数')}]]</td>
                         <td data-id="AibotMemoryRounds" th:data-value="${AibotMemoryRounds ?:''}" data-optional="true" data-input-type="number">[[${AibotMemoryRounds ?:bundle.L('默认')}]]</td>
                       </tr>
