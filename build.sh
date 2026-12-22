@@ -75,6 +75,18 @@ while [ $# -gt 0 ]; do
   esac
 done
 
+H5APP_DIR="$SCRIPT_DIR/src/main/resources/public/h5app"
+H5APP_BAK="$SCRIPT_DIR/.deploy/h5app.bak"
+H5APP_BACKED_UP=false
+
+restore_h5app() {
+  if [ "$H5APP_BACKED_UP" = "true" ] && [ -d "$H5APP_BAK" ]; then
+    rm -rf "$H5APP_DIR"
+    mv "$H5APP_BAK" "$H5APP_DIR"
+  fi
+}
+trap restore_h5app EXIT
+
 if [ "$MOB" = "true" ]; then
   if [ -f "$MOB_DIR/package.json" ]; then
     (
@@ -82,10 +94,14 @@ if [ "$MOB" = "true" ]; then
       yarn install
       yarn build
     )
-    DEST="$SCRIPT_DIR/src/main/resources/public/h5app"
-    rm -rf "$DEST"
-    mkdir -p "$DEST"
-    cp -r "$MOB_DIR/build/." "$DEST"/
+    rm -rf "$H5APP_BAK"
+    mkdir -p "$SCRIPT_DIR/.deploy"
+    if [ -d "$H5APP_DIR" ]; then
+      mv "$H5APP_DIR" "$H5APP_BAK"
+      H5APP_BACKED_UP=true
+    fi
+    mkdir -p "$H5APP_DIR"
+    cp -r "$MOB_DIR/build/." "$H5APP_DIR"/
   else
     echo "rebuild-mob not found at '$MOB_DIR', skip building h5app. Use -mobdir to specify the path."
   fi
