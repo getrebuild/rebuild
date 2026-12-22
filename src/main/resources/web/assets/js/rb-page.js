@@ -34,6 +34,14 @@ function _GA() {
 }
 _GA()
 
+// 是否暗色模式（?theme=dark|light 或 Cookie，未指定时跟随系统）
+var $darkPref = function () {
+  var t = $urlp('theme')
+  if (t === 'dark' || t === 'light') return t === 'dark'
+  var c = (document.cookie.match(/(?:^|;\s*)rb\.ThemeDark2=(dark|light)/) || [])[1]
+  return c ? c === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 // PAGE INITIAL
 $(function () {
   // 多层 modal 处理

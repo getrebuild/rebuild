@@ -686,6 +686,8 @@ public class ApprovalStepService extends BaseService {
         String attrMore = sourceStep.getString("attrMore");
         JSONObject attrMoreJson = JSONUtils.wellFormat(attrMore) ? JSON.parseObject(attrMore) : new JSONObject();
         attrMoreJson.put("referralFrom", oldApprover.toLiteral());
+        attrMoreJson.remove("referralRemark");
+        attrMoreJson.remove("referralAttachments");
         if (StringUtils.isNotBlank(remark)) attrMoreJson.put("referralRemark", remark);
         JSONArray referralAttachments = parseRemarkAttachments(remarkAttachments);
         if (referralAttachments != null) attrMoreJson.put("referralAttachments", referralAttachments);
