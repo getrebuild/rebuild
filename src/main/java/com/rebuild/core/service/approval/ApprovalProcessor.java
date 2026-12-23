@@ -15,6 +15,7 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.cache.CacheTemplate;
 import com.rebuild.core.configuration.ConfigurationException;
 import com.rebuild.core.metadata.EntityHelper;
@@ -269,9 +270,15 @@ public class ApprovalProcessor extends SetUser {
         if (this.inAutoApprove46) return;
 
         this.inAutoApprove46 = true;
+        final ID keepUser = UserContextHolder.getUser(true);
         try {
+            ApprovalStatus status = ApprovalHelper.getApprovalStatus(this.recordId);
+            if (status.getCurrentState() != ApprovalState.PROCESSING) return;
+
+            Set<ID> prevApprovers = getApprovedApprovers(status.getApprovalId(), fromNode);
+            prevApprovers.add(approver);
+
             for (int i = 0; i < 10; i++) {
-                ApprovalStatus status = ApprovalHelper.getApprovalStatus(this.recordId);
                 if (status.getCurrentState() != ApprovalState.PROCESSING) break;
 
                 String pendingNode = status.getCurrentStepNode();
@@ -295,29 +302,98 @@ public class ApprovalProcessor extends SetUser {
                         .setParameter(3, pendingNode)
                         .array();
 
-                boolean selfIn = false;
+                Set<ID> sameApprovers = new HashSet<>();
                 for (Object[] o : pendingApprovers) {
-                    if (approver.equals(o[0])) {
-                        selfIn = true;
+                    ID pendingUser = (ID) o[0];
+                    if (prevApprovers.contains(pendingUser)) {
+                        sameApprovers.add(pendingUser);
+                    }
+                }
+                if (sameApprovers.isEmpty()) break;
+
+                boolean nodeFinished = false;
+                boolean failed = false;
+                for (ID sameUser : sameApprovers) {
+                    try {
+                        ID keepSameUser = UserContextHolder.setUser(sameUser);
+                        try {
+                            Object[] remarks = new Object[]{Language.L("同审批人时自动通过")};
+                            approve(sameUser, ApprovalState.APPROVED, remarks,
+                                    null, null, null, null, false, false);
+                        } finally {
+                            UserContextHolder.clearUser(keepSameUser);
+                        }
+                    } catch (Exception ex) {
+                        log.warn("Cannot auto-approve same-approver for [{}] on node {}",
+                                this.recordId, pendingNode, ex);
+                        failed = true;
+                        break;
+                    }
+
+                    ApprovalStatus after = ApprovalHelper.getApprovalStatus(this.recordId);
+                    if (after.getCurrentState() != ApprovalState.PROCESSING
+                            || !pendingNode.equals(after.getCurrentStepNode())) {
+                        nodeFinished = true;
                         break;
                     }
                 }
-                if (!selfIn) break;
 
-                try {
-                    Object[] remarks = new Object[]{Language.L("同审批人时自动通过")};
-                    approve(approver, ApprovalState.APPROVED, remarks,
-                            null, null, null, null, false, false);
-                    fromNode = pendingNode;
-                } catch (Exception ex) {
-                    log.warn("Cannot auto-approve same-approver for [{}] on node {}", this.recordId, pendingNode, ex);
-                    break;
-                }
+                if (failed || !nodeFinished) break;
+
+                status = ApprovalHelper.getApprovalStatus(this.recordId);
+                if (status.getCurrentState() != ApprovalState.PROCESSING) break;
+                fromNode = pendingNode;
+                prevApprovers = getApprovedApprovers(status.getApprovalId(), pendingNode);
             }
 
         } finally {
+            UserContextHolder.clearUser(keepUser);
             this.inAutoApprove46 = false;
         }
+    }
+
+    /**
+     * @param approvalId
+     * @param node
+     * @return
+     */
+    private Set<ID> getApprovedApprovers(ID approvalId, String node) {
+        Object[] lastNode = Application.createQueryNoFilter(
+                "select nodeBatch from RobotApprovalStep" +
+                        " where recordId = ? and approvalId = ? and node = ?" +
+                        " and isCanceled = 'F' and isBacked = 'F' and isWaiting = 'F' order by createdOn desc")
+                .setParameter(1, this.recordId)
+                .setParameter(2, approvalId)
+                .setParameter(3, node)
+                .unique();
+        String nodeBatch = lastNode == null || lastNode[0] == null ? null : (String) lastNode[0];
+
+        String sql = "select approver from RobotApprovalStep" +
+                " where recordId = ? and approvalId = ? and node = ? and state = ?" +
+                " and isCanceled = 'F' and isBacked = 'F' and isWaiting = 'F'";
+        Object[][] rows;
+        if (StringUtils.isNotBlank(nodeBatch)) {
+            rows = Application.createQueryNoFilter(sql + " and nodeBatch = ?")
+                    .setParameter(1, this.recordId)
+                    .setParameter(2, approvalId)
+                    .setParameter(3, node)
+                    .setParameter(4, ApprovalState.APPROVED.getState())
+                    .setParameter(5, nodeBatch)
+                    .array();
+        } else {
+            rows = Application.createQueryNoFilter(sql)
+                    .setParameter(1, this.recordId)
+                    .setParameter(2, approvalId)
+                    .setParameter(3, node)
+                    .setParameter(4, ApprovalState.APPROVED.getState())
+                    .array();
+        }
+
+        Set<ID> approvers = new HashSet<>();
+        for (Object[] o : rows) {
+            approvers.add((ID) o[0]);
+        }
+        return approvers;
     }
 
     /**
@@ -771,7 +847,17 @@ public class ApprovalProcessor extends SetUser {
                 }
             }
             for (Object[] o : batch) {
-                JSONObject s = formatStep(o, flowNode == null ? FlowNode.SIGN_OR : flowNode.getSignMode());
+                JSONObject attrMore = null;
+                if (o.length > 11 && o[11] != null) {
+                    String attrMoreJson = o[11].toString();
+                    if (JSONUtils.wellFormat(attrMoreJson)) attrMore = JSON.parseObject(attrMoreJson);
+                }
+
+                String signMode = attrMore == null ? null : attrMore.getString("signMode");
+                if (StringUtils.isBlank(signMode)) {
+                    signMode = flowNode == null ? FlowNode.SIGN_OR : flowNode.getSignMode();
+                }
+                JSONObject s = formatStep(o, signMode);
 
                 if (FlowNode.NODE_AUTOAPPROVAL.equals(nodeNo)) {
                     // No name
@@ -782,7 +868,10 @@ public class ApprovalProcessor extends SetUser {
                     String nodeName = Language.L("撤回");
                     s.put("nodeName", nodeName);
                 } else {
-                    String nodeName = flowNode == null ? null : flowNode.getNodeName();
+                    String nodeName = attrMore == null ? null : attrMore.getString("nodeName");
+                    if (StringUtils.isBlank(nodeName)) {
+                        nodeName = flowNode == null ? null : flowNode.getNodeName();
+                    }
                     if (StringUtils.isBlank(nodeName)) {
                         nodeName = nodeIndexNames.get(nodeNo);
                         if (StringUtils.isBlank(nodeName)) {

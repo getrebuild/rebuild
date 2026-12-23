@@ -8,7 +8,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.core.aibot2.tool;
 
 import cn.devezhao.commons.CalendarUtils;
-import cn.devezhao.commons.CodecUtils;
 import cn.devezhao.commons.ObjectUtils;
 import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.Field;
@@ -17,7 +16,6 @@ import cn.hutool.core.io.FileUtil;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
-import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.metadata.easymeta.EasyField;
@@ -35,7 +33,6 @@ import com.rebuild.core.support.KVStorage;
 import com.rebuild.core.support.RbvFunction;
 import com.rebuild.core.support.general.BatchOperatorQuery;
 import com.rebuild.core.support.general.FieldValueHelper;
-import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -427,11 +424,7 @@ public class ExportReport implements Tool {
             }
         }
 
-        String fileUrl = String.format("/filex/download/%s?temp=yes&_csrfToken=%s&attname=%s",
-                CodecUtils.urlEncode(output.getName()),
-                AuthTokenManager.generateCsrfToken(DOWNLOAD_TOKEN_EXPIRES),
-                CodecUtils.urlEncode(fileName));
-        fileUrl = AppUtils.getContextPath(fileUrl);
+        String fileUrl = ToolHelper.buildDownloadUrl(output.getName(), fileName, true, DOWNLOAD_TOKEN_EXPIRES);
 
         JSONObject result = new JSONObject();
         result.put("status", "ok");

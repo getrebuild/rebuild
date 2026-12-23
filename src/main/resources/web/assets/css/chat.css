@@ -953,3 +953,19 @@ html.theme-dark2 .chat-message .msg-images .msg-image:hover {
   border-color: #555;
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
 }
+
+@media (max-width: 900px) {
+  .chat-message .msg-text,
+  .chat-message .msg-content,
+  .chat-message .msg-text .markdown-body,
+  .chat-message .msg-text .markdown-body p,
+  .chat-message .msg-text .markdown-body blockquote,
+  .chat-message .msg-text .markdown-body ul,
+  .chat-message .msg-text .markdown-body ol,
+  .chat-message .msg-text .markdown-body dl,
+  .chat-message .msg-text .markdown-body table,
+  .chat-message .msg-text .markdown-body details,
+  .chat-input .chat-input-input .chat-input-editable {
+    font-size: 14px;
+  }
+}

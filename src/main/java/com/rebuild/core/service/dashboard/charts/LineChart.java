@@ -42,6 +42,7 @@ public class LineChart extends ChartData {
     public JSON build() {
         JSONObject renderOption = config.getJSONObject("option");
         if (renderOption == null) renderOption = new JSONObject();
+        final boolean showMarkLine = renderOption.getBooleanValue("showMarkLine");
 
         Dimension[] dims = getDimensions();
         Numerical[] nums = getNumericals();
@@ -60,6 +61,7 @@ public class LineChart extends ChartData {
         JSONArray yyyAxis = new JSONArray();
         List<String> dataFlags = new ArrayList<>();
         List<String> dataColors = new ArrayList<>();
+        JSONArray avgValues = new JSONArray();
 
         // 模式1: 2-DIM + 1-NUM
         // FIXME 多余AXIS会舍弃
@@ -123,6 +125,13 @@ public class LineChart extends ChartData {
                 dataFlags.add(num1Flag);
                 dataColors.add(num1.getColor());
             }
+
+            if (showMarkLine) {
+                Double detailAvg = getDetailAvg(num1);
+                for (int i = 0; i < yyyAxis.size(); i++) {
+                    avgValues.add(detailAvg);
+                }
+            }
         }
         // 模式2: 1-DIM + N-NUM
         else {
@@ -180,11 +189,13 @@ public class LineChart extends ChartData {
                 yyyAxis.add(map);
                 dataFlags.add(getNumericalFlag(axis));
                 dataColors.add(axis.getColor());
+                if (showMarkLine) avgValues.add(getDetailAvg(axis));
             }
         }
 
         renderOption.put("dataFlags", dataFlags);
         renderOption.put("dataColors", dataColors);
+        renderOption.put("avgValues", avgValues);
 
         return JSONUtils.toJSONObject(
                 new String[]{"xAxis", "yyyAxis", "_renderOption"},

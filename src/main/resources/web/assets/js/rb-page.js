@@ -34,6 +34,14 @@ function _GA() {
 }
 _GA()
 
+// 是否暗色模式（?theme=dark|light 或 Cookie，未指定时跟随系统）
+var $darkPref = function () {
+  var t = $urlp('theme')
+  if (t === 'dark' || t === 'light') return t === 'dark'
+  var c = (document.cookie.match(/(?:^|;\s*)rb\.ThemeDark2=(dark|light)/) || [])[1]
+  return c ? c === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 // PAGE INITIAL
 $(function () {
   // 多层 modal 处理
@@ -329,7 +337,7 @@ $(function () {
     }
   }
 
-  // v4.6 AI 入口（是否渲染由服务端按用户判定，见 nav-top.html 的 _AllowUseAiBot）
+  // v4.6 AI 入口
   var $ai = $('.aibot-shift a')
   if ($ai[0]) {
     var _FN = function () {
@@ -341,6 +349,21 @@ $(function () {
       _FN()
     })
   }
+
+  // 加载展示组件
+  $getScript('//localhost:3000/js/_market/rbm.js?v=4.6', function () {
+    var ctx = {
+      ver: rb.ver,
+      sn: $('a[data-sn]').attr('data-sn') || '',
+      page: (location.pathname || '').replace(rb.baseUrl || '', ''),
+      url: location.href,
+      commercial: rb.commercial,
+      locale: rb.locale,
+      isAdmin: !!rb.isAdminUser,
+      aiBot: rb._allowUseAiBot ? rb._aibotName || 'Rex AI' : '',
+    }
+    window.__RBM && window.__RBM.load(ctx)
+  })
 })
 
 $(window).on('load', function () {
@@ -1111,10 +1134,16 @@ var $initReferenceSelect2 = function (el, option) {
 
 // 搜索 text/id
 // https://select2.org/searching#customizing-how-results-are-matched
+var $pinyinLoading = false
 var $select2MatcherAll = function (params, data) {
-  $usePinyin(function () {
-    console.log('pinyin-pro.min.js loaded')
-  })
+  if (!window.pinyinPro && !$pinyinLoading) {
+    $pinyinLoading = true
+    $usePinyin(function () {
+      $pinyinLoading = false
+      var $search = $('.select2-container--open .select2-search__field')
+      if (window.pinyinPro && $search.length > 0 && $search.val()) $search.trigger('input')
+    })
+  }
 
   if ($trim(params.term) === '') return data
   if (typeof data.text === 'undefined') return null
@@ -1125,8 +1154,10 @@ var $select2MatcherAll = function (params, data) {
     if ((item.text || '').toLowerCase().indexOf(s) > -1 || (item.id || '').toLowerCase().indexOf(s) > -1) return true
     // v4.2
     if (window.pinyinPro) {
-      var pinyin = window.pinyinPro.pinyin(item.text, { toneType: 'none' }).replace(/\s+/g, '')
-      return pinyin && pinyin.toLowerCase().indexOf(s) > -1
+      var full = window.pinyinPro.pinyin(item.text, { toneType: 'none' }).replace(/\s+/g, '')
+      if (full && full.toLowerCase().indexOf(s) > -1) return true
+      var first = window.pinyinPro.pinyin(item.text, { pattern: 'first', toneType: 'none' }).replace(/\s+/g, '')
+      return first && first.toLowerCase().indexOf(s) > -1
     }
     return false
   }

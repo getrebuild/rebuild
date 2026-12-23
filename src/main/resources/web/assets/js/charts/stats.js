@@ -9,7 +9,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 // 管理页用量统计迷你趋势图
 // eslint-disable-next-line no-unused-vars
-function $renderStats(data, $el) {
+function $renderStats(data, $el, valueFormatter) {
   const xAxis = []
   const series = []
   data.forEach((item) => {
@@ -22,7 +22,9 @@ function $renderStats(data, $el) {
     animation: true,
     tooltip: {
       trigger: 'axis',
-      formatter: '{b} : <b>{c}</b>',
+      formatter: valueFormatter
+        ? (params) => `${params[0].axisValue} : <b>${valueFormatter(params[0].value)}</b>`
+        : '{b} : <b>{c}</b>',
       textStyle: {
         fontSize: 12,
         lineHeight: 1.3,

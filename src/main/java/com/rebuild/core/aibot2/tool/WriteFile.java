@@ -7,12 +7,9 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.tool;
 
-import cn.devezhao.commons.CodecUtils;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.support.RebuildConfiguration;
-import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -86,11 +83,7 @@ public class WriteFile implements Tool {
             throw new ToolException("文件写入失败 : " + ex.getMessage(), ex);
         }
 
-        String fileUrl = String.format("/filex/download/%s?temp=yes&_csrfToken=%s&attname=%s",
-                CodecUtils.urlEncode(file.getName()),
-                AuthTokenManager.generateCsrfToken(DOWNLOAD_TOKEN_EXPIRES),
-                CodecUtils.urlEncode(safeName));
-        fileUrl = AppUtils.getContextPath(fileUrl);
+        String fileUrl = ToolHelper.buildDownloadUrl(file.getName(), safeName, true, DOWNLOAD_TOKEN_EXPIRES);
 
         log.info("File generated via AI : {} ({} bytes)", tempName, bytes.length);
 

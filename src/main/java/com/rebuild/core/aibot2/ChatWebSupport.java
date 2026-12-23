@@ -134,7 +134,7 @@ public final class ChatWebSupport {
             Message respMessage = chat.post(chatRequest);
             JSONObject respJson = respMessage.toJSON();
             respJson.remove("toolHistory");
-            if (chat.getAgent() != null && chat.getAgent().isHideReasoning()) respJson.remove("reasoning");
+            if (chat.isPublicChat() && chat.getAgent() != null && chat.getAgent().isHideReasoning()) respJson.remove("reasoning");
             ServletUtils.writeJson(resp, respJson.toJSONString());
         } catch (Throwable ex) {
             log.error("chat-post", ex);

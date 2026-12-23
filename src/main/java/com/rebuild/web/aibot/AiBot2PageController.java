@@ -7,7 +7,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.web.aibot;
 
-import cn.devezhao.commons.ObjectUtils;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
@@ -191,8 +190,8 @@ public class AiBot2PageController extends BaseController {
         mv.getModelMap().put("agentShareTo", StringUtils.defaultIfBlank((String) agent[3], ShareToManager.SHARE_ALL));
 
         long[] usage = AgentQuota.usage(agentId2);
-        mv.getModelMap().put("usageToday", ObjectUtils.round(usage[0] / 10000d, 2));
-        mv.getModelMap().put("usageMonth", ObjectUtils.round(usage[1] / 10000d, 2));
+        mv.getModelMap().put("usageToday", usage[0]);
+        mv.getModelMap().put("usageMonth", usage[1]);
         return mv;
     }
 

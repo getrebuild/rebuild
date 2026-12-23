@@ -54,10 +54,78 @@ public class CreateProjectTask implements Tool {
 
     private static final String[] PRIORITY_NAMES = new String[]{"较低", "普通", "紧急", "非常紧急"};
 
+    private static class Prepared {
+        Record record;
+        ConfigBean projectConfig;
+        ConfigBean projectPlanConfig;
+        String executorName;
+    }
+
     @Override
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
+        Prepared p = prepare(args);
 
+        if (!args.getBooleanValue("confirmed")) {
+            JSONObject changes = new JSONObject(true);
+            changes.put("操作", "新建任务");
+            changes.put("项目", p.projectConfig.getString("projectName"));
+            changes.put("任务面板", p.projectPlanConfig.getString("planName"));
+            changes.put("任务标题", p.record.getString("taskName"));
+            if (p.executorName != null) {
+                changes.put("执行人", p.executorName);
+            }
+            Integer priority = p.record.getInt("priority");
+            changes.put("优先级", priority == null ? PRIORITY_NAMES[1] + "（默认）" : PRIORITY_NAMES[priority]);
+            if (StringUtils.isNotBlank(args.getString("deadline"))) {
+                changes.put("截止时间", args.getString("deadline"));
+            }
+            String description = p.record.getString("description");
+            if (StringUtils.isNotBlank(description)) {
+                changes.put("任务描述", description);
+            }
+            if (p.record.hasValue("attachments", false)) {
+                changes.put("附件", "已附带");
+            }
+            return ConfirmSupport.pendingResult(changes);
+        }
+
+        return create(p);
+    }
+
+    /**
+     * 创建项目任务并返回结果，供开放接口直接调用（不走二次确认）
+     *
+     * @param args
+     * @return
+     */
+    public static JSONObject create(JSONObject args) {
+        return create(prepare(args));
+    }
+
+    private static JSONObject create(Prepared p) {
+        Record record = Application.getBean(ProjectTaskService.class).create(p.record);
+
+        Object[] taskNumber = Application.getQueryFactory().uniqueNoFilter(record.getPrimary(), "taskNumber");
+        String projectCode = p.projectConfig.getString("projectCode");
+        String taskNo = String.format("%s-%s", projectCode, taskNumber != null ? taskNumber[0] : "?");
+
+        String url = AppUtils.getContextPath("/app/redirect?id=" + record.getPrimary());
+        return JSONUtils.toJSONObject(
+                new String[]{"status", "id", "taskNumber", "url", "message"},
+                new Object[]{"ok", record.getPrimary().toLiteral(), taskNo, url,
+                        String.format("已成功创建任务 [%s]，编号: %s，项目: %s%s，[点击查看](%s)，请将此链接展示给用户",
+                                record.getString("taskName"), taskNo, p.projectConfig.getString("projectName"),
+                                p.executorName == null ? "" : "，执行人: " + p.executorName, url)});
+    }
+
+    /**
+     * 校验参数并构建待创建记录
+     *
+     * @param args
+     * @return
+     */
+    private static Prepared prepare(JSONObject args) {
         String taskName = args.getString("taskName");
         if (StringUtils.isBlank(taskName)) {
             throw new KnownToolException("任务标题 (taskName) 不能为空");
@@ -130,51 +198,18 @@ public class CreateProjectTask implements Tool {
             record.setString("attachments", attachmentsStr);
         }
 
-        if (!args.getBooleanValue("confirmed")) {
-            JSONObject changes = new JSONObject(true);
-            changes.put("操作", "新建任务");
-            changes.put("项目", projectConfig.getString("projectName"));
-            changes.put("任务面板", projectPlanConfig.getString("planName"));
-            changes.put("任务标题", taskName);
-            if (executorName != null) {
-                changes.put("执行人", executorName);
-            }
-            changes.put("优先级", priority == null ? PRIORITY_NAMES[1] + "（默认）" : PRIORITY_NAMES[priority]);
-            if (StringUtils.isNotBlank(deadline)) {
-                changes.put("截止时间", deadline);
-            }
-            if (StringUtils.isNotBlank(description)) {
-                changes.put("任务描述", description);
-            }
-            if (attachmentsStr != null) {
-                changes.put("附件", "已附带");
-            }
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。请将改动清单转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行"});
-        }
-
-        record = Application.getBean(ProjectTaskService.class).create(record);
-
-        Object[] taskNumber = Application.getQueryFactory().uniqueNoFilter(record.getPrimary(), "taskNumber");
-        String projectCode = projectConfig.getString("projectCode");
-        String taskNo = String.format("%s-%s", projectCode, taskNumber != null ? taskNumber[0] : "?");
-
-        String url = AppUtils.getContextPath("/app/redirect?id=" + record.getPrimary());
-        return JSONUtils.toJSONObject(
-                new String[]{"status", "id", "taskNumber", "url", "message"},
-                new Object[]{"ok", record.getPrimary().toLiteral(), taskNo, url,
-                        String.format("已成功创建任务 [%s]，编号: %s，项目: %s%s，[点击查看](%s)，请将此链接展示给用户",
-                                taskName, taskNo, projectConfig.getString("projectName"),
-                                executorName == null ? "" : "，执行人: " + executorName, url)});
+        Prepared p = new Prepared();
+        p.record = record;
+        p.projectConfig = projectConfig;
+        p.projectPlanConfig = projectPlanConfig;
+        p.executorName = executorName;
+        return p;
     }
 
     /**
      * 解析项目（支持 ID 或名称模糊匹配）
      */
-    private ConfigBean resolveProject(String projectIdent, ID user) {
+    private static ConfigBean resolveProject(String projectIdent, ID user) {
         if (ID.isId(projectIdent)) {
             return ProjectManager.instance.getProject(ID.valueOf(projectIdent), user);
         }
@@ -207,7 +242,7 @@ public class CreateProjectTask implements Tool {
     /**
      * 解析任务面板（支持 ID 或名称匹配，不传则使用第一个可新建的面板）
      */
-    private ConfigBean resolveProjectPlan(String planIdent, ID projectId) {
+    private static ConfigBean resolveProjectPlan(String planIdent, ID projectId) {
         ConfigBean[] plans = ProjectManager.instance.getPlansOfProject(projectId);
 
         if (StringUtils.isBlank(planIdent)) {

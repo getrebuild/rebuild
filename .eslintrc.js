@@ -135,6 +135,7 @@ module.exports = {
     $isSysMask: true,
     $escapeHtml: true,
     $isLight: true,
+    $darkPref: true,
     RbGritter: true,
     $formatCode: true,
     CodeViewport: true,

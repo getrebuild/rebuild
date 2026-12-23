@@ -271,6 +271,7 @@ class DlgToolAttrs extends RbModalHandler {
   render() {
     const item = this.props.item || {}
     const adminOnly = item.adminOnly === true
+    const anonymousDisabled = adminOnly || item.anonymousCapable !== true
     const { noAnonymous, needConfirm } = this.state
 
     return (
@@ -282,8 +283,8 @@ class DlgToolAttrs extends RbModalHandler {
               <div className="form-control-plaintext text-bold">{item.name}</div>
             </div>
           </div>
-          {this._renderCheck('noAnonymous', $L('不可匿名'), noAnonymous, adminOnly, $L('公开访问为匿名会话，勾选后该工具不可用'))}
-          {this._renderCheck('needConfirm', $L('需批准'), needConfirm, null, $L('先生成改动清单，用户确认后才执行'))}
+          {this._renderCheck('noAnonymous', $L('不可匿名'), noAnonymous, anonymousDisabled, $L('公开访问为匿名会话，勾选后该工具不可用'))}
+          {this._renderCheck('needConfirm', $L('需批准'), needConfirm, item.confirmable !== true, $L('先生成改动清单，用户确认后才执行'))}
 
           <div className="form-group row footer">
             <div className="col-sm-7 offset-sm-3" ref={(c) => (this._$btn = c)}>
@@ -323,7 +324,8 @@ class DlgToolAttrs extends RbModalHandler {
 
   _onSave() {
     const item = this.props.item || {}
-    const anonymous = item.adminOnly === true ? false : !this.state.noAnonymous
+    const anonymousDisabled = item.adminOnly === true || item.anonymousCapable !== true
+    const anonymous = anonymousDisabled ? false : !this.state.noAnonymous
     const data = {
       tool: item.name,
       anonymous: anonymous,

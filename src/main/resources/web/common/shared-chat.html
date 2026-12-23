@@ -8,7 +8,7 @@
     <style>
       body {
         min-height: auto;
-        padding-bottom: 60px;
+        padding-bottom: 20px;
         background-color: #fff;
       }
       .shared-aibot-chat {
@@ -19,7 +19,7 @@
       }
       .shared-aibot-chat .chat-subject {
         margin: 0;
-        padding: 38px 0 22px;
+        padding: 30px 0;
         border-bottom: 1px solid rgba(31, 35, 40, 0.09);
       }
       html.theme-dark2 .shared-aibot-chat .chat-subject {
@@ -30,27 +30,14 @@
         align-items: center;
         gap: 8px;
         margin-bottom: 14px;
-        font-size: 13px;
-        line-height: 1.4;
       }
       .shared-brand img {
         width: 32px;
         height: 32px;
         border-radius: 8px;
       }
-      .shared-brand-dot {
-        width: 3px;
-        height: 3px;
-        border-radius: 50%;
-        background-color: currentColor;
-        opacity: 0.7;
-        margin: 0 2px;
-      }
-      .shared-brand .icon {
-        font-size: 14px;
-      }
       .shared-aibot-chat .chat-subject h1 {
-        margin: 0 0 8px;
+        margin: 0;
         font-size: 26px;
         line-height: 1.35;
       }
@@ -66,19 +53,9 @@
       .shared-aibot-chat .chat-message .msg-user > .msg-attach > a {
         cursor: default;
       }
-      @media (max-width: 800px) {
+      @media (max-width: 900px) {
         .shared-aibot-chat {
           width: 100%;
-        }
-        .shared-aibot-chat .chat-subject {
-          padding: 22px 16px 18px;
-        }
-        .shared-aibot-chat .chat-subject h1 {
-          font-size: 21px;
-        }
-        .shared-aibot-chat .chat-messages {
-          padding: 20px 16px;
-          border-radius: 0;
         }
         .rb-scroll-top.show {
           right: 16px;
@@ -96,13 +73,10 @@
         <div class="shared-brand text-muted">
           <img th:src="@{/assets/img/rex-logo-filled-512x512.png}" alt="Rex AI" />
           <b class="text-dark">Rex AI</b>
-          <span class="shared-brand-dot"></span>
           <th:block th:if="${shareByName != null}">
+            <span class="text-muted">·</span>
             <span>[[${bundle.L('由 %s 分享', shareByName)}]]</span>
-            <span class="shared-brand-dot"></span>
           </th:block>
-          <i class="icon mdi mdi-information-outline"></i>
-          <span>[[${bundle.L('内容由 AI 生成')}]]</span>
         </div>
         <h1 class="text-bold">[[${chatName}]]</h1>
       </div>

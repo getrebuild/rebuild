@@ -326,10 +326,11 @@ public class ApprovalController extends BaseController {
                 if (repeatedMsg != null) return RespBody.error(repeatedMsg);
                 repeatedMsg = checkRepeated418(details.toArray(new Record[0]));
                 if (repeatedMsg != null) return RespBody.error(repeatedMsg);
-
-                if (weakMode != null) RbvFunction.call().setWeakMode(weakMode);
             }
         }
+
+        // v3.9 弱校验（无编辑字段时也可能由触发器/聚合链路触发弱校验）
+        if (weakMode != null) RbvFunction.call().setWeakMode(weakMode);
 
         try {
             new ApprovalProcessor(recordId).approve(

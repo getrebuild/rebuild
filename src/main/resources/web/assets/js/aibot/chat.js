@@ -120,13 +120,6 @@ class Chat extends React.Component {
     return this.state.agentId ? null : agents[0]
   }
 
-  // 当前智能体的功能开关（allowUpload/allowSkill），未配置时视为不允许
-  agentFeature(feat) {
-    const current = this.getCurrentAgent()
-    if (!current) return true
-    return current[feat] === true
-  }
-
   // 当前所选智能体的图标，默认助手返回 null（沿用 RB logo）
   currentAgentIcon() {
     if (!this.state.agentId) return null
@@ -489,52 +482,48 @@ class ChatInput extends React.Component {
           </div>
           <div className="chat-input-action">
             <span className="ml-auto">
-              {_Chat.agentFeature('allowSkill') && (
-                <span className="dropup">
-                  <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('技能')}>
-                    <i className="mdi mdi-flash-outline down-2" />
-                  </button>
-                  <div className="dropdown-menu auto-scroller dropdown-menu-right" style={{ maxWidth: 250 }}>
-                    {skills.map((s, idx) => (
-                      <a
-                        key={idx}
-                        className="dropdown-item"
-                        onClick={() => {
-                          this.setState({ activeSkill: s.name })
-                        }}
-                        title={s.description || ''}>
-                        {s.name}
-                        {s.description && (
-                          <div className="text-muted fs-sm text-ellipsis" style={{ lineHeight: 1, marginTop: 3 }}>
-                            {s.description}
-                          </div>
-                        )}
-                      </a>
-                    ))}
-                    {skills.length === 0 && <div className="dropdown-item text-muted text-italic">{$L('暂无技能')}</div>}
-                  </div>
-                </span>
-              )}
-              {_Chat.agentFeature('allowUpload') && (
-                <span className="dropup">
-                  <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('数据')}>
-                    <i className="mdi mdi-attachment-plus" />
-                  </button>
-                  <div className="dropdown-menu dropdown-menu-right">
-                    <a className="dropdown-item" onClick={() => this.attachFile()}>
-                      {$L('选择文件')}
+              <span className="dropup">
+                <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('技能')}>
+                  <i className="mdi mdi-flash-outline down-2" />
+                </button>
+                <div className="dropdown-menu auto-scroller dropdown-menu-right" style={{ maxWidth: 250 }}>
+                  {skills.map((s, idx) => (
+                    <a
+                      key={idx}
+                      className="dropdown-item"
+                      onClick={() => {
+                        this.setState({ activeSkill: s.name })
+                      }}
+                      title={s.description || ''}>
+                      {s.name}
+                      {s.description && (
+                        <div className="text-muted fs-sm text-ellipsis" style={{ lineHeight: 1, marginTop: 3 }}>
+                          {s.description}
+                        </div>
+                      )}
                     </a>
-                    <a className="dropdown-item" onClick={() => this.attachRecord()}>
-                      {$L('选择记录')}
+                  ))}
+                  {skills.length === 0 && <div className="dropdown-item text-muted text-italic">{$L('暂无技能')}</div>}
+                </div>
+              </span>
+              <span className="dropup">
+                <button type="button" className="btn btn-sm" data-toggle="dropdown" disabled={this.state.postState !== 0} title={$L('数据')}>
+                  <i className="mdi mdi-attachment-plus" />
+                </button>
+                <div className="dropdown-menu dropdown-menu-right">
+                  <a className="dropdown-item" onClick={() => this.attachFile()}>
+                    {$L('选择文件')}
+                  </a>
+                  <a className="dropdown-item" onClick={() => this.attachRecord()}>
+                    {$L('选择记录')}
+                  </a>
+                  {window.attachAibotPageData && (
+                    <a className="dropdown-item" onClick={() => this.attachPageData()}>
+                      {$L('选择当前页数据')}
                     </a>
-                    {window.attachAibotPageData && (
-                      <a className="dropdown-item" onClick={() => this.attachPageData()}>
-                        {$L('选择当前页数据')}
-                      </a>
-                    )}
-                  </div>
-                </span>
-              )}
+                  )}
+                </div>
+              </span>
               <button
                 type="button"
                 className="btn btn-sm ml-1"
@@ -596,7 +585,7 @@ class ChatInput extends React.Component {
       role: 'user',
       content: remaining,
       attach: attach,
-      skill: _Chat.agentFeature('allowSkill') ? this.state.activeSkill : null,
+      skill: this.state.activeSkill,
       sendTime: Date.now(),
     }
 
@@ -680,12 +669,10 @@ class ChatInput extends React.Component {
   }
 
   attachFile() {
-    if (!this.props._Chat.agentFeature('allowUpload')) return
     this._$file.click()
   }
 
   _pasteUpload(files) {
-    if (!this.props._Chat.agentFeature('allowUpload')) return
     if (typeof DataTransfer === 'undefined') return
     const dt = new DataTransfer()
     for (let i = 0; i < files.length; i++) {
@@ -701,7 +688,6 @@ class ChatInput extends React.Component {
   }
 
   attachRecord() {
-    if (!this.props._Chat.agentFeature('allowUpload')) return
     const ps = {
       onConfirm: (v) => {
         let attach = [...this.state.attach]

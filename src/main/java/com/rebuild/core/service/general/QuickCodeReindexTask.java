@@ -155,7 +155,9 @@ public class QuickCodeReindexTask extends HeavyTask<Integer> {
         // 忽略全数字或小字母
         if (nameVal.matches("[a-z0-9]+")) return StringUtils.EMPTY;
 
-        String quickCode = CommonsUtils.convertToPinyinString(nameVal, false);
+        String fullPinyin = CommonsUtils.convertToPinyinString(nameVal, false);
+        String initialsPinyin = CommonsUtils.convertToPinyinString(nameVal, true);
+        String quickCode = initialsPinyin.equals(fullPinyin) ? fullPinyin : initialsPinyin + " " + fullPinyin;
         return CommonsUtils.maxstr(quickCode, 50);
     }
 }

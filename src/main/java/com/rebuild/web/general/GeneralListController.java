@@ -252,6 +252,7 @@ public class GeneralListController extends EntityController {
         for (String qf : quickFields) {
             if (qf.equalsIgnoreCase(EntityHelper.QuickCode)) continue;
             if (qf.startsWith("&")) qf = qf.substring(1);
+            if (qf.endsWith("." + EntityHelper.QuickCode)) continue;
             quickFieldsLabel.add(EasyMetaFactory.getLabel(entity, qf));
         }
 

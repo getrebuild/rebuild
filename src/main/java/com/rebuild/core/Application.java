@@ -263,15 +263,15 @@ public class Application implements ApplicationListener<ApplicationStartedEvent>
             }
         }
 
-        // AI 工具注册
-        ToolDefs.tools();
-
         // 初始化业务组件
         List<Initialization> ordered = new ArrayList<>(_CONTEXT.getBeansOfType(Initialization.class).values());
         OrderComparator.sort(ordered);
         for (Initialization bean : ordered) {
             bean.init();
         }
+
+        // AI 工具注册
+        ToolDefs.tools();
 
         License.isRbvAttached();
         DatabaseFixer.fixIfNeed();

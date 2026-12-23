@@ -95,11 +95,7 @@ public class SendMessage implements Tool {
             changes.put("人数", recipients.size());
             changes.put("通道", channelLabels);
             changes.put("内容", content);
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。请将改动清单转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行"});
+            return ConfirmSupport.pendingResult(changes);
         }
 
         ID fromUser = UserContextHolder.getUser();

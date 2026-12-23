@@ -24117,6 +24117,7 @@ html.theme-dark2 .markdown-body,
 .markdown-body table td {
   padding: 6px 13px;
   border: 1px solid var(--borderColor-default);
+  word-break: break-all;
 }
 
 .markdown-body table td > :last-child {

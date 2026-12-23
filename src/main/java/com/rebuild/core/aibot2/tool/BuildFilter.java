@@ -69,7 +69,7 @@ public class BuildFilter implements Tool {
 
         ToolHelper.validateFilter(entity, config);
 
-        boolean shareSelf = ShareToManager.SHARE_SELF.equalsIgnoreCase(args.getString("shareTo"));
+        boolean shareSelf = ToolHelper.isShareSelf(args);
         String shareTo = shareSelf ? ShareToManager.SHARE_SELF : ShareToManager.SHARE_ALL;
         ID editor = shareSelf ? UserContextHolder.getUser() : UserService.AIBOT_USER;
 

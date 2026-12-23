@@ -56,20 +56,47 @@ if ($nodeMajor -ge 17) {
     $env:NODE_OPTIONS = "$env:NODE_OPTIONS --openssl-legacy-provider".Trim()
 }
 
-if ($Mob) {
-    if (Test-Path "$MobDir\package.json") {
-        Push-Location $MobDir
-        yarn install
-        yarn build
-        robocopy build "$PSScriptRoot\src\main\resources\public\h5app" /MIR /NJH /NJS /NFL /NDL
-        Pop-Location
-    }
-    else {
-        Write-Warning "rebuild-mob not found at '$MobDir', skip building h5app. Use -mobdir to specify the path."
+$H5AppDir = "$PSScriptRoot\src\main\resources\public\h5app"
+$H5AppBak = "$PSScriptRoot\.deploy\h5app.bak"
+$H5AppBackedUp = $false
+
+function Restore-H5App {
+    if ($script:H5AppBackedUp -and (Test-Path $H5AppBak)) {
+        if (Test-Path $H5AppDir) { Remove-Item $H5AppDir -Recurse -Force }
+        Move-Item $H5AppBak $H5AppDir
     }
 }
 
-& "$PSScriptRoot\mvnw.cmd" clean package -DskipTests
-if ($LASTEXITCODE -ne 0) { throw "Maven build failed" }
+try {
+    if ($Mob) {
+        if (Test-Path "$MobDir\package.json") {
+            Push-Location $MobDir
+            try {
+                yarn install
+                yarn build
+            }
+            finally {
+                Pop-Location
+            }
+            if (Test-Path $H5AppBak) { Remove-Item $H5AppBak -Recurse -Force }
+            if (Test-Path $H5AppDir) {
+                New-Item -ItemType Directory -Force -Path (Split-Path $H5AppBak) | Out-Null
+                Move-Item $H5AppDir $H5AppBak
+                $H5AppBackedUp = $true
+            }
+            New-Item -ItemType Directory -Force -Path $H5AppDir | Out-Null
+            robocopy "$MobDir\build" $H5AppDir /MIR /NJH /NJS /NFL /NDL
+        }
+        else {
+            Write-Warning "rebuild-mob not found at '$MobDir', skip building h5app. Use -mobdir to specify the path."
+        }
+    }
+
+    & "$PSScriptRoot\mvnw.cmd" clean package -DskipTests
+    if ($LASTEXITCODE -ne 0) { throw "Maven build failed" }
+}
+finally {
+    Restore-H5App
+}
 
 Write-Host "Done: $PSScriptRoot\target\rebuild.jar" -ForegroundColor Green
