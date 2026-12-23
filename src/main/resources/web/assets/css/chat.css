@@ -330,8 +330,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
   top: 52px;
   width: 230px;
   right: -240px;
-  background-color: #f5f5f5;
-  border-left: 1px solid #e3e3e3;
+  background-color: var(--rex-nav-bg-1);
+  border-left: 1px solid var(--rex-nav-border);
   box-shadow: -4px 0 4px rgba(0, 0, 0, 0.1);
   padding: 0;
   display: flex;
@@ -341,6 +341,19 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 .chat-sidebar.show {
   right: 0;
+}
+
+html.theme-dark2 .chat-sidebar {
+  background-color: #010409;
+  border-left: 1px solid var(--rb-dark-border);
+}
+
+html.theme-dark2 .chat-sidebar .chat-list ul > li:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+html.theme-dark2 .chat-sidebar .chat-list ul > li.active {
+  background-color: rgba(255, 255, 255, 0.12);
 }
 
 .chat-sidebar .chat-new a.btn {
@@ -376,11 +389,11 @@ See LICENSE and COMMERCIAL in the project root for license information.
 }
 
 .chat-sidebar .chat-list ul > li:hover {
-  background-color: rgba(0, 0, 0, 0.04);
+  background-color: var(--rex-nav-hover-bg);
 }
 
 .chat-sidebar .chat-list ul > li.active {
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: var(--rex-nav-active-a);
 }
 
 .chat-sidebar .chat-list ul > li > a {

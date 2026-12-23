@@ -1018,6 +1018,39 @@ html:not(.theme-dark2) body .data-list .table tr:last-child td {
   border-bottom-color: var(--rex-line);
 }
 
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item {
+  background-color: var(--rex-card);
+  border-bottom-color: var(--rex-line);
+}
+
+html:not(.theme-dark2) body .file-list-striped:not(.inview) .file-list-item:nth-of-type(odd) {
+  background-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item:hover {
+  background-color: var(--rex-hover) !important;
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item.active,
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item.active:hover {
+  background-color: var(--rex-primary-weak) !important;
+}
+
+html:not(.theme-dark2) body .file-list-striped:not(.inview) .file-list-item:nth-of-type(odd) > div.type .file-icon::before {
+  border-top-color: var(--rex-soft);
+  border-right-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item:hover > div.type .file-icon::before {
+  border-top-color: var(--rex-hover);
+  border-right-color: var(--rex-hover);
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item.active > div.type .file-icon::before {
+  border-top-color: var(--rex-primary-weak);
+  border-right-color: var(--rex-primary-weak);
+}
+
 html:not(.theme-dark2) body .protable .table {
   border-bottom-color: var(--rex-line);
 }
