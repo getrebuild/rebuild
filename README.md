@@ -44,13 +44,13 @@ AI 搭建并非脱离体系的自由生成，而是落在「开放式设计」�
 
 **Rex AI**
 
-![](https://www.qn-cdn2.getrebuild.com/upload/20261215/1797335027032-rex-ai.PNG)
+![](https://www.qn-cdn2.getrebuild.com/upload/20261223/1798031768463-rex.PNG)
 
 **微应用**
 
 ![](https://www.qn-cdn2.getrebuild.com/upload/20261215/1797335215499-minapp.PNG)
 
-**手机版**
+**多端访问**
 
 <img src="https://www.qn-cdn2.getrebuild.com/pub/images/readme/h5-mobile.png" width="360"/>
 
