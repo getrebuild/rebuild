@@ -4361,6 +4361,7 @@ a.icon-link > .zmdi {
 .announcement-wrapper > div {
   margin: 0;
   border-radius: 0;
+  background-color: var(--rb-announcement-bg, #fbbc05);
   color: #fff;
   padding: 15px 25px;
   font-size: 1rem;

@@ -96,7 +96,7 @@ const $showAnnouncement = function () {
 
       let c = $removeHtml(item.content)
       return (
-        <div key={item.id} id={`anno-${item.id}`} className={`bg-warning ${stateClazz}`} title={$L('查看详情')} onClick={() => renderRbcomp(<AnnouncementModal {...item} />)}>
+        <div key={item.id} id={`anno-${item.id}`} className={stateClazz} title={$L('查看详情')} onClick={() => renderRbcomp(<AnnouncementModal {...item} />)}>
           <i className="icon zmdi zmdi-notifications-active" />
           <p>{c}</p>
         </div>
