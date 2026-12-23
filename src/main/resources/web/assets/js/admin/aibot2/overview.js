@@ -167,7 +167,7 @@ $(document).ready(() => {
   $.when(statsDfd, chatsDfd, agentsDfd, minappsDfd, aiprocessDfd, kbsDfd, skillsDfd, toolsDfd).done((stats, chats, agents, minapps, aiprocesses, kbs, skills, tools) => {
     const now = new Date()
 
-    const tokenParts = ovTokenParts((Number(stats.aibotCount) || 0) * 10000)
+    const tokenParts = ovTokenParts(stats.aibotCount)
     $('.J_tokens').text(tokenParts[0])
     $('.J_tokens-unit').text(tokenParts[1])
 

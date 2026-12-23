@@ -8,7 +8,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.web.aibot;
 
 import cn.devezhao.commons.CalendarUtils;
-import cn.devezhao.commons.ObjectUtils;
 import cn.devezhao.persist4j.Query;
 import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
@@ -191,7 +190,7 @@ public class AiBot2AdminController extends BaseController {
 
         List<Object[]> aibot = new ArrayList<>();
         for (Map.Entry<String, Long> e : tokensByDay.entrySet()) {
-            aibot.add(new Object[]{e.getKey(), ObjectUtils.round(e.getValue() / 10000d, 1)});
+            aibot.add(new Object[]{e.getKey(), e.getValue()});
         }
         List<Object[]> aibotDailyChats = new ArrayList<>();
         for (Map.Entry<String, Integer> e : chatsByDay.entrySet()) {
@@ -204,7 +203,7 @@ public class AiBot2AdminController extends BaseController {
 
         JSONObject stats = JSONUtils.toJSONObject(
                 new String[]{"aibot", "aibotCount"},
-                new Object[]{aibot.toArray(), ObjectUtils.round(tokenTotal / 10000d, 1)});
+                new Object[]{aibot.toArray(), tokenTotal});
         stats.put("aibotDailyChats", aibotDailyChats.toArray());
         stats.put("aibotDailyUsers", aibotDailyUsers.toArray());
         stats.put("chats", realChats);

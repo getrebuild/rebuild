@@ -115,15 +115,9 @@ $(document).ready(() => {
 
   $.get('./aibot/stats', (res) => {
     const data = res.data || {}
-    // 接口返回的词元数为万单位
-    const tokens = (Number(data.aibotCount) || 0) * 10000
     let $el = $('.J_stats-aibot')
-    $el.find('strong').text(formatToken(tokens))
-    $renderStats(
-      (data.aibot || []).map((item) => [item[0], (Number(item[1]) || 0) * 10000]),
-      $el,
-      formatToken,
-    )
+    $el.find('strong').text(formatToken(data.aibotCount || 0))
+    $renderStats(data.aibot, $el, formatToken)
 
     $el = $('.J_stats-chats')
     $el.find('strong').text(data.chats || 0)
