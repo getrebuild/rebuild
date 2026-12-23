@@ -1119,10 +1119,16 @@ var $initReferenceSelect2 = function (el, option) {
 
 // 搜索 text/id
 // https://select2.org/searching#customizing-how-results-are-matched
+var $pinyinLoading = false
 var $select2MatcherAll = function (params, data) {
-  $usePinyin(function () {
-    console.log('pinyin-pro.min.js loaded')
-  })
+  if (!window.pinyinPro && !$pinyinLoading) {
+    $pinyinLoading = true
+    $usePinyin(function () {
+      $pinyinLoading = false
+      var $search = $('.select2-container--open .select2-search__field')
+      if (window.pinyinPro && $search.length > 0 && $search.val()) $search.trigger('input')
+    })
+  }
 
   if ($trim(params.term) === '') return data
   if (typeof data.text === 'undefined') return null
@@ -1133,8 +1139,10 @@ var $select2MatcherAll = function (params, data) {
     if ((item.text || '').toLowerCase().indexOf(s) > -1 || (item.id || '').toLowerCase().indexOf(s) > -1) return true
     // v4.2
     if (window.pinyinPro) {
-      var pinyin = window.pinyinPro.pinyin(item.text, { toneType: 'none' }).replace(/\s+/g, '')
-      return pinyin && pinyin.toLowerCase().indexOf(s) > -1
+      var full = window.pinyinPro.pinyin(item.text, { toneType: 'none' }).replace(/\s+/g, '')
+      if (full && full.toLowerCase().indexOf(s) > -1) return true
+      var first = window.pinyinPro.pinyin(item.text, { pattern: 'first', toneType: 'none' }).replace(/\s+/g, '')
+      return first && first.toLowerCase().indexOf(s) > -1
     }
     return false
   }

@@ -275,7 +275,10 @@ public class ParseHelper {
                 Field validField = MetadataHelper.getLastJoinField(entity, field);
                 if (validField != null) {
                     String can = useQuickField(validField, field);
-                    if (can != null) usesFields.add(can);
+                    if (can != null) {
+                        usesFields.add(can);
+                        addRefQuickCode(usesFields, validField, field);
+                    }
 
                 } else {
                     log.warn("No field found in `quickFields` : {} in {}", field, entity.getName());
@@ -289,6 +292,7 @@ public class ParseHelper {
             String can = useQuickField(nameField, nameField.getName());
             if (can != null) {
                 usesFields.add(can);
+                addRefQuickCode(usesFields, nameField, nameField.getName());
             } else {
                 log.warn("Cannot use name-field for QuickField : {} ({})", nameField, nameField.getType());
             }
@@ -314,6 +318,13 @@ public class ParseHelper {
             log.warn("No search fields found : {}", usesFields);
         }
         return usesFields;
+    }
+
+    private static void addRefQuickCode(Set<String> usesFields, Field field, String fieldPath) {
+        if (EasyMetaFactory.getDisplayType(field) == DisplayType.REFERENCE
+                && field.getReferenceEntity().containsField(EntityHelper.QuickCode)) {
+            usesFields.add(fieldPath + "." + EntityHelper.QuickCode);
+        }
     }
 
     /**
