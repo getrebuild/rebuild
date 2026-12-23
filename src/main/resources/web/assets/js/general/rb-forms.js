@@ -54,7 +54,7 @@ class RbFormModal extends React.Component {
                 <button className="close md-close J_maximize" type="button" title={this.state._maximize ? $L('向下还原') : $L('最大化')} onClick={() => this._handleMaximize()}>
                   <span className="mdi mdi-window-maximize" />
                 </button>
-                <button className="close md-close" type="button" title={`${$L('关闭')} (Esc)`} onClick={() => this.hide()}>
+                <button className="close md-close" type="button" title={`${$L('关闭')} (ESC)`} onClick={() => this.hide()}>
                   <span className="zmdi zmdi-close" />
                 </button>
               </div>

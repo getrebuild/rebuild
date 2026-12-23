@@ -69,7 +69,7 @@ class RbModal extends React.Component {
                   <span className="mdi mdi-window-maximize" />
                 </button>
               )}
-              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (Esc)`}>
+              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (ESC)`}>
                 <span className="zmdi zmdi-close" />
               </button>
             </div>
@@ -203,7 +203,7 @@ class RbHeroModal extends RbModal {
         <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: ~~(props.width || 551) }}>
           <div className="modal-content">
             <div className="rbheromodal-hero">
-              <span className="rbheromodal-close" onClick={() => this.hide()} title={`${$L('关闭')} (Esc)`}>
+              <span className="rbheromodal-close" onClick={() => this.hide()} title={`${$L('关闭')} (ESC)`}>
                 <i className="zmdi zmdi-close" />
               </span>
               {props.icon && <div className="rbheromodal-icon">{props.icon}</div>}
@@ -301,7 +301,7 @@ class SelectList extends React.Component {
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content">
             <div className="modal-header pb-0">
-              <button className="close" type="button" onClick={this.hide} title={`${$L('关闭')} (Esc)`}>
+              <button className="close" type="button" onClick={this.hide} title={`${$L('关闭')} (ESC)`}>
                 <i className="zmdi zmdi-close" />
               </button>
             </div>
@@ -379,7 +379,7 @@ class RbAlert extends React.Component {
         <div className={`modal-dialog modal-dialog-centered ${this.props.useScrollable && 'modal-dialog-scrollable'}`} style={style2}>
           <div className="modal-content">
             <div className="modal-header pb-0">
-              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (Esc)`}>
+              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (ESC)`}>
                 <span className="zmdi zmdi-close" />
               </button>
             </div>

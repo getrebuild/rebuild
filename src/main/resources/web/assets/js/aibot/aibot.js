@@ -49,7 +49,7 @@ class AiBot extends React.Component {
               <button className="close dock-return" type="button" onClick={() => this.setDockMode()} title={$L('停靠侧栏')}>
                 <span className="mdi mdi-dock-right" />
               </button>
-              <button className="close hide2" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (Esc)`}>
+              <button className="close hide2" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (ESC)`}>
                 <span className="mdi mdi-close" />
               </button>
             </div>
