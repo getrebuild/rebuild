@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rebuild 列表布局配置数据体",
+  "description": "LayoutConfig 表中 config 字段（applyType=DATALIST）的结构，定义列表显示的列布局",
+  "type": "array",
+  "items": { "$ref": "#/$defs/listColumn" },
+  "$defs": {
+    "listColumn": {
+      "type": "object",
+      "required": ["field"],
+      "additionalProperties": false,
+      "properties": {
+        "field": {
+          "type": "string",
+          "description": "字段名，支持 1-2 级引用（refField.subField）"
+        }
+      }
+    }
+  }
+}

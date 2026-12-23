@@ -64,11 +64,11 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
-        configId: '[[${configId}]]',
-        name: '[[${name}]]',
-        applyEntity: '[[${applyEntity}]]',
+        configId: /*[[${configId != null ? configId.toString() : ''}]]*/ '',
+        name: /*[[${name ?: ''}]]*/ '',
+        applyEntity: /*[[${applyEntity ?: ''}]]*/ '',
         flowDefinition: [(${flowDefinition ?:'null'})],
       }
     </script>

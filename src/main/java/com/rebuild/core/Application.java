@@ -78,11 +78,11 @@ public class Application implements ApplicationListener<ApplicationStartedEvent>
     /**
      * Rebuild Version
      */
-    public static final String VER = "4.5.8";
+    public static final String VER = "4.6.0-beta8";
     /**
      * Rebuild Build [MAJOR]{1}[MINOR]{2}[PATCH]{2}[BUILD]{2}
      */
-    public static final int BUILD = 4050814;
+    public static final int BUILD = 4060009;
 
     static {
         // Driver for DB
@@ -263,15 +263,15 @@ public class Application implements ApplicationListener<ApplicationStartedEvent>
             }
         }
 
-        // AI 工具注册
-        ToolDefs.tools();
-
         // 初始化业务组件
         List<Initialization> ordered = new ArrayList<>(_CONTEXT.getBeansOfType(Initialization.class).values());
         OrderComparator.sort(ordered);
         for (Initialization bean : ordered) {
             bean.init();
         }
+
+        // AI 工具注册
+        ToolDefs.tools();
 
         License.isRbvAttached();
         DatabaseFixer.fixIfNeed();

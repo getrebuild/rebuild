@@ -45,7 +45,7 @@ public enum ConfigurationItem {
     OpenSignUpAllowDomain,
 
     // 动态登录背景图
-    LiveWallpaper(true),
+    LiveWallpaper(false),
     // 自定登录背景图
     CustomWallpaper,
 
@@ -70,13 +70,16 @@ public enum ConfigurationItem {
     DBBackupsEnable(true),
 
     // 数据备份保留时间（0为禁用）
-    DBBackupsKeepingDays(90),
+    DBBackupsKeepingDays(30),
 
     // 允许同一用户多个会话
     MultipleSessions(true),
 
     // 默认语言
     DefaultLanguage(LanguageBundle.SYS_LC),
+
+    // 默认主题
+    DefaultTheme,
 
     // 视图页显示修改历史
     ShowViewHistory(true),
@@ -114,6 +117,7 @@ public enum ConfigurationItem {
     WxworkSyncUsersMatch("ID"),
     WxworkAibotToken,
     WxworkAibotEncodingAESKey,
+    WxworkAibotContextHours(6),
     // Feishu
     FeishuAppId, FeishuAppSecret,
     FeishuSyncUsers(false),
@@ -126,17 +130,22 @@ public enum ConfigurationItem {
     PortalOfficePreviewUrl,
 
     // Aibot
-    AibotName("REBUILD AI 助手"),
+    AibotName("Rex AI 助手"),
     AibotDSUrl,
     AibotDSSecret,
     AibotBaseDefModel,
     AibotSuggestQuestions,
-    AibotBasePrompt,
-    AibotContextCompressThreshold,
+    AibotBasePrompt("你是 REBUILD 系统的使用顾问，解答功能用法和操作方式问题，说明入口与操作步骤。涉及具体数据或当前配置状态时先查询确认再回答。"),
+    AibotReplyStyle,
+    AibotMemoryRounds,
     AibotWelcome,
-    AibotToolsDisabled,
+    AibotToolsAttrs,
     AibotTemperature,
     AibotTopP,
+    AibotReasoningEffort,
+    AibotAsrModel,
+    AibotVisionModel,
+    AibotDefaultDisabled(false),
 
     // PORTALs
     PortalBaiduMapAk,

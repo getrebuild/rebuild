@@ -23,13 +23,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * 搜索分类字段绑定的分类数据项，获取可填入 CLASSIFICATION 字段的分类项 ID
- *
  * @author RB
  * @since 2026/9/23
  */
 @Slf4j
 public class QueryClassification implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
@@ -126,8 +134,4 @@ public class QueryClassification implements Tool {
         return row != null && row[0] != null ? (String) row[0] : null;
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

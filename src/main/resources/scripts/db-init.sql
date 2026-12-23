@@ -318,7 +318,7 @@ create table if not exists `share_access` (
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`ACCESS_ID`),
-  index IX0_share_access (`BELONG_ENTITY`, `RECORD_ID`, `SHARE_TO`)
+  index IX0_share_access (`RECORD_ID`, `BELONG_ENTITY`, `SHARE_TO`)
 )Engine=InnoDB;
 
 -- ************ Entity [SystemConfig] DDL ************
@@ -367,7 +367,9 @@ create table if not exists `attachment` (
   primary key  (`ATTACHMENT_ID`),
   index IX0_attachment (`BELONG_ENTITY`, `BELONG_FIELD`, `FILE_NAME`, `IS_DELETED`),
   index IX1_attachment (`IN_FOLDER`, `CREATED_ON`, `FILE_NAME`),
-  index IX2_attachment (`RELATED_RECORD`)
+  index IX2_attachment (`RELATED_RECORD`),
+  index IX3_attachment (`FILE_PATH`(250)),
+  index IX4_attachment (`IS_DELETED`, `MODIFIED_ON`)
 )Engine=InnoDB;
 
 -- ************ Entity [AttachmentFolder] DDL ************
@@ -468,7 +470,8 @@ create table if not exists `robot_approval_step` (
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`STEP_ID`),
-  index IX0_robot_approval_step (`RECORD_ID`, `APPROVAL_ID`, `NODE`, `IS_CANCELED`, `IS_WAITING`, `IS_BACKED`, `NODE_BATCH`)
+  index IX0_robot_approval_step (`RECORD_ID`, `APPROVAL_ID`, `NODE`, `IS_CANCELED`, `IS_WAITING`, `IS_BACKED`, `NODE_BATCH`),
+  index IX1_robot_approval_step (`STATE`, `IS_CANCELED`, `IS_WAITING`, `APPROVER`, `MODIFIED_ON`)
 )Engine=InnoDB;
 
 -- ************ Entity [RebuildApi] DDL ************
@@ -497,7 +500,8 @@ create table if not exists `rebuild_api_request` (
   `REQUEST_TIME`       datetime not null default current_timestamp comment '请求时间',
   `RESPONSE_TIME`      datetime not null default current_timestamp comment '响应时间',
   primary key  (`REQUEST_ID`),
-  index IX0_rebuild_api_request (`APP_ID`, `REMOTE_IP`, `REQUEST_TIME`),
+  index IX0_rebuild_api_request (`APP_ID`, `REQUEST_TIME`),
+  index IX1_rebuild_api_request (`REQUEST_TIME`),
   fulltext index FIX1_rebuild_api_request (`REQUEST_BODY`),
   fulltext index FIX2_rebuild_api_request (`RESPONSE_BODY`)
 )Engine=InnoDB;
@@ -530,8 +534,10 @@ create table if not exists `recycle_bin` (
   `DELETED_ON`         datetime not null default current_timestamp comment '删除时间',
   `CHANNEL_WITH`       char(20) comment '删除渠道 (空为直接删除, 否则为关联删除)',
   primary key  (`RECYCLE_ID`),
-  index IX0_recycle_bin (`BELONG_ENTITY`, `RECORD_NAME`(250), `DELETED_BY`, `DELETED_ON`),
-  index IX1_recycle_bin (`RECORD_ID`, `CHANNEL_WITH`)
+  index IX0_recycle_bin (`BELONG_ENTITY`, `DELETED_ON`),
+  index IX1_recycle_bin (`RECORD_ID`),
+  index IX2_recycle_bin (`DELETED_ON`),
+  index IX3_recycle_bin (`CHANNEL_WITH`)
 )Engine=InnoDB;
 
 -- ************ Entity [RevisionHistory] DDL ************
@@ -549,8 +555,9 @@ create table if not exists `revision_history` (
   `AUTO_ID`            bigint(20) not null auto_increment comment '执行顺序',
   primary key  (`REVISION_ID`),
   unique index AIX0_revision_history (`AUTO_ID`),
-  index IX1_revision_history (`BELONG_ENTITY`, `REVISION_TYPE`, `REVISION_BY`, `REVISION_ON`),
-  index IX2_revision_history (`RECORD_ID`, `CHANNEL_WITH`)
+  index IX1_revision_history (`BELONG_ENTITY`, `REVISION_ON`),
+  index IX2_revision_history (`RECORD_ID`, `AUTO_ID`),
+  index IX3_revision_history (`REVISION_ON`)
 )Engine=InnoDB;
 
 -- ************ Entity [SmsendLog] DDL ************
@@ -615,8 +622,8 @@ create table if not exists `nreference_item` (
   `SEQ`                bigint(20) not null auto_increment comment '排序 (小到大)',
   primary key  (`ITEM_ID`),
   unique index AIX0_nreference_item (`SEQ`),
-  index IX1_nreference_item (`BELONG_ENTITY`),
-  unique index UIX2_nreference_item (`BELONG_FIELD`, `RECORD_ID`, `REFERENCE_ID`)
+  index IX1_nreference_item (`BELONG_ENTITY`, `BELONG_FIELD`, `REFERENCE_ID`),
+  unique index UIX2_nreference_item (`RECORD_ID`, `BELONG_FIELD`, `REFERENCE_ID`)
 )Engine=InnoDB;
 
 -- ************ Entity [Feeds] DDL ************
@@ -649,12 +656,13 @@ create table if not exists `feeds_comment` (
   `CONTENT`            text(65535) not null comment '内容',
   `IMAGES`             varchar(701) comment '图片',
   `ATTACHMENTS`        varchar(701) comment '附件',
+  `REPLY_TO`           char(20) comment '回复评论',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
   `MODIFIED_BY`        char(20) not null comment '修改人',
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`COMMENT_ID`),
-  index IX0_feeds_comment (`FEEDS_ID`)
+  index IX0_feeds_comment (`FEEDS_ID`, `REPLY_TO`)
 )Engine=InnoDB;
 
 -- ************ Entity [FeedsLike] DDL ************
@@ -702,10 +710,12 @@ create table if not exists `robot_approval_hub` (
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`HUB_ID`),
-  index IX0_robot_approval_hub (`STATE`, `USER_SUBMIT`, `USER_APPROVE`, `USER_CC`),
+  index IX0_robot_approval_hub (`USER_APPROVE`, `STATE`, `CREATED_ON`),
   index IX1_robot_approval_hub (`APPROVAL_STEP_ID`),
   index IX2_robot_approval_hub (`HUB_BATCH`),
-  index IX3_robot_approval_hub (`RECORD_ID`)
+  index IX3_robot_approval_hub (`RECORD_ID`),
+  index IX4_robot_approval_hub (`USER_SUBMIT`, `CREATED_ON`),
+  index IX5_robot_approval_hub (`USER_CC`, `CREATED_ON`)
 )Engine=InnoDB;
 
 -- ************ Entity [ProjectConfig] DDL ************
@@ -838,20 +848,6 @@ create table if not exists `extform_config` (
   primary key  (`CONFIG_ID`)
 )Engine=InnoDB;
 
--- ************ Entity [DataSyncerConfig] DDL ************
-create table if not exists `data_syncer_config` (
-  `CONFIG_ID`          char(20) not null,
-  `BELONG_ENTITY`      varchar(100) not null comment '所属实体',
-  `NAME`               varchar(100) not null comment '名称',
-  `CONFIG`             text(65535) comment '同步配置',
-  `IS_DISABLED`        char(1) default 'F' comment '是否禁用',
-  `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
-  `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
-  `MODIFIED_BY`        char(20) not null comment '修改人',
-  `CREATED_BY`         char(20) not null comment '创建人',
-  primary key  (`CONFIG_ID`)
-)Engine=InnoDB;
-
 -- ************ Entity [RobotSopConfig] DDL ************
 create table if not exists `robot_sop_config` (
   `CONFIG_ID`          char(20) not null,
@@ -894,20 +890,25 @@ create table if not exists `tag_item` (
   `SEQ`                bigint(20) not null auto_increment comment '排序 (小到大)',
   primary key  (`ITEM_ID`),
   unique index AIX0_tag_item (`SEQ`),
-  index IX1_tag_item (`BELONG_ENTITY`),
-  unique index UIX2_tag_item (`BELONG_FIELD`, `RECORD_ID`, `TAG_NAME`)
+  index IX1_tag_item (`BELONG_ENTITY`, `BELONG_FIELD`, `TAG_NAME`),
+  unique index UIX2_tag_item (`RECORD_ID`, `BELONG_FIELD`, `TAG_NAME`)
 )Engine=InnoDB;
 
--- ************ Entity [AibotKnowledgeChunk] DDL ************
-create table if not exists `aibot_knowledge_chunk` (
-  `CHUNK_ID`           char(20) not null,
+-- ************ Entity [AibotWikiPage] DDL ************
+create table if not exists `aibot_wiki_page` (
+  `WIKI_PAGE_ID`       char(20) not null,
   `KNOWLEDGE_ID`       char(20) not null,
-  `CONTENT`            longtext comment '片段内容',
-  `CHUNK_INDEX`        int(11) comment '分片序号',
+  `TITLE`              varchar(200) comment '页面标题',
+  `SUMMARY`            varchar(500) comment '页面摘要',
+  `CONTENT`            longtext comment '页面内容 (Markdown)',
   `KEYWORDS`           varchar(1000) comment '关键词 (逗号分隔)',
-  primary key  (`CHUNK_ID`),
-  index IX0_aibot_knowledge_chunk (`KNOWLEDGE_ID`, `CHUNK_INDEX`),
-  fulltext index FIX1_aibot_knowledge_chunk (`CONTENT`)
+  `PAGE_TYPE`          varchar(20) comment '页面类型 (INDEX/PAGE)',
+  `PAGE_INDEX`         int(11) comment '排序',
+  `LINKS`              varchar(1000) comment '相关页面标题 (JSON)',
+  `SOURCE_PAGES`       varchar(1000) comment '来源文档页码 (JSON)',
+  primary key  (`WIKI_PAGE_ID`),
+  index IX0_aibot_wiki_page (`KNOWLEDGE_ID`, `PAGE_TYPE`, `PAGE_INDEX`),
+  index IX1_aibot_wiki_page (`KNOWLEDGE_ID`, `TITLE`)
 )Engine=InnoDB;
 
 -- ************ Entity [AibotConfig] DDL ************
@@ -917,6 +918,7 @@ create table if not exists `aibot_config` (
   `NAME`               varchar(200) comment '名称',
   `CONFIG`             longtext comment '配置内容 (JSON)',
   `IS_DISABLED`        char(1) default 'F' comment '是否禁用',
+  `SHARE_TO`           varchar(4001) default 'SELF' comment '共享给谁 (ALL/SELF/$MemberID)',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
   `MODIFIED_BY`        char(20) not null comment '修改人',
   `CREATED_BY`         char(20) not null comment '创建人',
@@ -942,12 +944,16 @@ create table if not exists `aibot_chat` (
   `SUBJECT`            varchar(100) comment '主题',
   `CONTENTS`           longtext comment '会话内容',
   `TOKEN`              bigint(20) comment '词元用量',
+  `AGENT_ID`           char(20) comment '使用的智能体',
+  `SOURCE`             varchar(40) comment '会话来源',
+  `SUMMARY`            longtext comment '会话摘要',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
   `MODIFIED_BY`        char(20) not null comment '修改人',
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`CHAT_ID`),
-  index IX0_aibot_chat (`CREATED_BY`, `MODIFIED_ON`, `CREATED_ON`)
+  index IX0_aibot_chat (`CREATED_BY`, `MODIFIED_ON`, `CREATED_ON`),
+  index IX1_aibot_chat (`AGENT_ID`, `CREATED_ON`)
 )Engine=InnoDB;
 
 -- ************ Entity [ShortUrl] DDL ************
@@ -985,7 +991,9 @@ create table if not exists `commons_log` (
   `LOG_TIME`           datetime not null default current_timestamp,
   `STATUS`             smallint(6) default '1',
   primary key  (`LOG_ID`),
-  index IX0_commons_log (`TYPE`, `LOG_TIME`, `SOURCE`)
+  index IX0_commons_log (`TYPE`, `LOG_TIME`, `SOURCE`),
+  index IX1_commons_log (`LOG_TIME`),
+  index IX2_commons_log (`TYPE`, `SOURCE`, `LOG_TIME`)
 )Engine=InnoDB;
 
 -- #3 datas
@@ -995,7 +1003,7 @@ insert into `user` (`USER_ID`, `LOGIN_NAME`, `PASSWORD`, `FULL_NAME`, `DEPT_ID`,
   values
   ('001-0000000000000000', 'system', 'system', '系统用户', '002-0000000000000001', '003-0000000000000001', 'T', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', 'XTYH'),
   ('001-0000000000000001', 'admin', '8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918', '超级管理员', '002-0000000000000001', '003-0000000000000001', 'F', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', 'CJGLY'),
-  ('001-0000000000000002', 'aibot', 'aibot', 'AI 助手', '002-0000000000000001', '003-0000000000000001', 'T', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', 'AIZS'),
+  ('001-0000000000000002', 'aibot', 'aibot', 'Rex', '002-0000000000000001', '003-0000000000000001', 'T', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', 'AIZS'),
   ('001-9000000000000001', 'rebuild', 'cf44886e54f424ce136dc38e4d9ef5b4b556d06060705262d6fcce02b4322539', 'RB示例用户', '002-9000000000000001', '003-9000000000000001', 'F', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', 'RBSLYH');
 -- Department
 insert into `department` (`DEPT_ID`, `NAME`, `CREATED_ON`, `CREATED_BY`, `MODIFIED_ON`, `MODIFIED_BY`, `QUICK_CODE`)
@@ -1047,4 +1055,4 @@ insert into `project_task` (`TASK_ID`, `PROJECT_ID`, `PROJECT_PLAN_ID`, `TASK_NU
 
 -- DB Version (see `db-upgrade.sql`)
 insert into `system_config` (`CONFIG_ID`, `ITEM`, `VALUE`)
-  values ('021-9000000000000001', 'DBVer', 78);
+  values ('021-9000000000000001', 'DBVer', 83);

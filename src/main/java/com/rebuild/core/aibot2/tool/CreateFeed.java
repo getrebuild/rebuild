@@ -19,6 +19,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.service.feeds.FeedsScope;
 import com.rebuild.core.service.feeds.FeedsService;
 import com.rebuild.core.service.feeds.FeedsType;
+import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
@@ -28,8 +29,6 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.Date;
 
 /**
- * 新建动态
- *
  * @author devezhao
  * @since 2026/7/24
  */
@@ -37,9 +36,59 @@ import java.util.Date;
 public class CreateFeed implements Tool {
 
     @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
+
+    @Override
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
+        Record record = buildRecord(args);
 
+        if (!args.getBooleanValue("confirmed")) {
+            return ConfirmSupport.pendingResult(buildChanges(record));
+        }
+        return create(record);
+    }
+
+    /**
+     * 创建动态并返回结果，供开放接口直接调用（不走二次确认）
+     *
+     * @param args
+     * @return
+     */
+    public static JSONObject create(JSONObject args) {
+        return create(buildRecord(args));
+    }
+
+    private static JSONObject create(Record record) {
+        record = Application.getBean(FeedsService.class).create(record);
+
+        String typeName = FeedsType.parse(record.getInt("type")).getName();
+        String url = AppUtils.getContextPath("/app/redirect?id=" + record.getPrimary());
+        return JSONUtils.toJSONObject(
+                new String[]{"status", "id", "url", "message"},
+                new Object[]{"ok", record.getPrimary().toLiteral(), url,
+                        String.format("已成功发布%s，[点击查看](%s)，请将此链接展示给用户", typeName, url)});
+    }
+
+    /**
+     * 校验参数并构建待创建记录
+     *
+     * @param args
+     * @return
+     */
+    private static Record buildRecord(JSONObject args) {
         String content = args.getString("content");
         if (StringUtils.isBlank(content)) {
             throw new KnownToolException("动态内容 (content) 不能为空");
@@ -61,7 +110,8 @@ public class CreateFeed implements Tool {
         record.setInt("type", type);
         record.setString("content", content);
 
-        record.setString("scope", resolveScope(args.getString("scope")));
+        String scope = resolveScope(args.getString("scope"));
+        record.setString("scope", scope);
 
         // 图片（支持单个 fileKey 字符串或数组）
         String imagesStr = ToolHelper.resolveFileKeys(args.get("images"));
@@ -98,21 +148,34 @@ public class CreateFeed implements Tool {
             }
             record.setDate("scheduleTime", scheduleDate);
 
-            String timeStr = CalendarUtils.getUTCDateTimeFormat().format(scheduleDate).substring(0, 16);
+            String scheduleTimeStr = CalendarUtils.getUTCDateTimeFormat().format(scheduleDate).substring(0, 16);
             JSONObject contentMore = JSONUtils.toJSONObject(
                     new String[]{"scheduleTime", "scheduleRemind"},
-                    new Object[]{timeStr, 1});
+                    new Object[]{scheduleTimeStr, 1});
             record.setString("contentMore", contentMore.toJSONString());
         }
+        return record;
+    }
 
-        record = Application.getBean(FeedsService.class).create(record);
-
-        String typeName = FeedsType.parse(type).getName();
-        String url = AppUtils.getContextPath("/app/redirect?id=" + record.getPrimary());
-        return JSONUtils.toJSONObject(
-                new String[]{"status", "id", "url", "message"},
-                new Object[]{"ok", record.getPrimary().toLiteral(), url,
-                        String.format("已成功发布%s，[点击查看](%s)，请将此链接展示给用户", typeName, url)});
+    private static JSONObject buildChanges(Record record) {
+        JSONObject changes = new JSONObject(true);
+        changes.put("类型", FeedsType.parse(record.getInt("type")).getName());
+        changes.put("内容", record.getString("content"));
+        changes.put("可见范围", scopeLabel(record.getString("scope")));
+        if (record.hasValue("images", false)) {
+            changes.put("图片", "已附带");
+        }
+        if (record.hasValue("attachments", false)) {
+            changes.put("附件", "已附带");
+        }
+        if (record.hasValue("relatedRecord", false)) {
+            changes.put("关联记录", FieldValueHelper.getLabelNotry(record.getID("relatedRecord")));
+        }
+        if (record.hasValue("scheduleTime", false)) {
+            changes.put("日程时间", CalendarUtils.getUTCDateTimeFormat()
+                    .format(record.getDate("scheduleTime")).substring(0, 16));
+        }
+        return changes;
     }
 
     /**
@@ -121,7 +184,7 @@ public class CreateFeed implements Tool {
      * @param scope
      * @return
      */
-    private String resolveScope(String scope) {
+    private static String resolveScope(String scope) {
         scope = StringUtils.trimToNull(scope);
         if (scope == null) {
             return FeedsScope.ALL.name();  // 与前端发布动态的默认可见范围一致
@@ -152,5 +215,19 @@ public class CreateFeed implements Tool {
             throw new KnownToolException("scope 为团队可见时必须传团队 ID，而非 GROUP 字面值");
         }
         return parsed;
+    }
+
+    private static String scopeLabel(String scope) {
+        if (FeedsScope.ALL.name().equals(scope)) {
+            return "公开";
+        }
+        if (FeedsScope.SELF.name().equals(scope)) {
+            return "私密";
+        }
+        if (ID.isId(scope)) {
+            Team team = Application.getUserStore().getTeam(ID.valueOf(scope));
+            return "团队：" + team.getName();
+        }
+        return scope;
     }
 }

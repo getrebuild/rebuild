@@ -18,13 +18,16 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 
 /**
- * 搜索 REBUILD 帮助文档，返回匹配的文档列表及摘要
- *
  * @author devezhao
  * @since 2026/7/15
  */
 @Slf4j
 public class SearchHelp implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
 
     private static final String SEARCH_API = "https://getrebuild.com/docs/search-api.json?wd=";
     private static final String SEARCH_PAGE = "https://getrebuild.com/docs/search?wd=";

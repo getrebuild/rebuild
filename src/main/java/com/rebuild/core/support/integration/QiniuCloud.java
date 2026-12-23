@@ -390,6 +390,8 @@ public class QiniuCloud {
      * @return
      */
     public static String cleanFileName(String fileName) {
+        // 空白变体
+        fileName = fileName.replaceAll("[\\u00A0\\u2000-\\u200A\\u202F\\u205F\\u3000]", " ");
         // 去除多余 __
         while (fileName.contains("__")) {
             fileName = fileName.replace("__", "_");

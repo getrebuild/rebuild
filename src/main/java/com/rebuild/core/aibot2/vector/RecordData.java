@@ -104,8 +104,7 @@ public class RecordData implements VectorData {
      */
     protected static String clearedFieldValue(Object value, Field field) {
         DisplayType dt = EasyMetaFactory.getDisplayType(field);
-        if (dt == DisplayType.IMAGE || dt == DisplayType.FILE
-                || dt == DisplayType.SIGN || dt == DisplayType.BARCODE
+        if (dt == DisplayType.SIGN || dt == DisplayType.BARCODE
                 || dt == DisplayType.AVATAR) return EMPTY;
 
         Object o = FieldValueHelper.wrapFieldValue(value, field, true);

@@ -37,6 +37,7 @@ public interface ChunkStrategy {
         private final String content;
         private final int index;
         private List<String> keywords;
+        private int sourcePage;
 
         public Chunk(String title, String content, int index, List<String> keywords) {
             this.title = title;
@@ -50,5 +51,7 @@ public interface ChunkStrategy {
         public int getIndex() { return index; }
         public List<String> getKeywords() { return keywords; }
         public void setKeywords(List<String> keywords) { this.keywords = keywords; }
+        public int getSourcePage() { return sourcePage; }
+        public void setSourcePage(int sourcePage) { this.sourcePage = sourcePage; }
     }
 }

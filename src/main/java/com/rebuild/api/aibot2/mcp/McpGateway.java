@@ -10,11 +10,10 @@ package com.rebuild.api.aibot2.mcp;
 import cn.devezhao.persist4j.engine.ID;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.utils.AppUtils;
-import com.rebuild.utils.RateLimiters;
-import es.moki.ratelimitj.core.limiter.request.RequestRateLimiter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -41,11 +40,6 @@ import java.nio.charset.StandardCharsets;
 @RestController
 @RequestMapping("/gw/mcp/")
 public class McpGateway {
-
-    private static final RequestRateLimiter RRL = RateLimiters.createRateLimiter(
-            new int[]{600, 6000, 36000},
-            new int[]{30, 100, 500});
-    private static final boolean RRL_DISABLED = true;
 
     private static final McpServer MCP_SERVER = new McpServer(
             () -> RebuildConfiguration.get(ConfigurationItem.AppName),
@@ -77,11 +71,6 @@ public class McpGateway {
             return;
         }
 
-        if (!RRL_DISABLED && RRL.overLimitWhenIncremented("mcp:" + user)) {
-            writeJson(response, HttpStatus.TOO_MANY_REQUESTS.value(), McpServer.errorBody(McpServer.ERR_RATE_LIMIT, "Rate limit exceeded"));
-            return;
-        }
-
         String body;
         try {
             body = StreamUtils.copyToString(request.getInputStream(), StandardCharsets.UTF_8);
@@ -91,6 +80,8 @@ public class McpGateway {
         }
 
         UserContextHolder.setUser(user);
+        // MCP 请求不走 Web 拦截器，主动清理线程上下文，避免复用线程时残留 AI 会话的 agent/anonymous 状态
+        AibotContextHolder.clear();
         try {
             String result = MCP_SERVER.handle(body);
             if (result == null) {
@@ -101,6 +92,7 @@ public class McpGateway {
 
         } finally {
             UserContextHolder.clear();
+            AibotContextHolder.clear();
         }
     }
 

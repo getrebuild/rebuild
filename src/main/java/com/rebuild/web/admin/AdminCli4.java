@@ -17,6 +17,7 @@ import com.rebuild.core.metadata.easymeta.DisplayType;
 import com.rebuild.core.metadata.impl.Field2SchemaFixer;
 import com.rebuild.core.metadata.impl.FixRefsIndex43;
 import com.rebuild.core.service.approval.ApprovalFields2Schema;
+import com.rebuild.core.service.general.QuickCodeReindexTask;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.License;
 import com.rebuild.core.support.RbvFunction;
@@ -25,7 +26,9 @@ import com.rebuild.core.support.setup.DatabaseBackup;
 import com.rebuild.core.support.setup.DatafileBackup;
 import com.rebuild.core.support.setup.Installer;
 import com.rebuild.core.support.setup.SimpleEntity;
+import com.rebuild.core.support.task.TaskExecutors;
 import com.rebuild.utils.AES;
+import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.BooleanUtils;
 import org.apache.commons.lang.StringEscapeUtils;
@@ -51,12 +54,14 @@ public class AdminCli4 {
     private static final String C_CACHE = "cache";
     private static final String C_SYSCFG = "syscfg";
     private static final String C_BACKUP = "backup";
+    private static final String C_RESET = "reset";
     private static final String C_AES = "aes";
     private static final String C_CLEAN_APPROVAL = "clean-approval";
     private static final String C_ADD_TESTENTITY = "add-testentity";
     private static final String C_CHK_SCHEMAS = "chk-schemas";
     private static final String C_FIX_ENTITY = "fix-entity";
     private static final String C_FIX_INDEX = "fix-index";
+    private static final String C_REINDEX_QUICKCODE = "reindex-quickcode";
     private static final String _C_FIX_CREATEDDEPT = "fix-createddept";
 
     private static final String SUCCESS = "OK";
@@ -95,12 +100,14 @@ public class AdminCli4 {
                         "\nsyscfg NAME [VALUE]" +
                         "\nsyscfg clean-qiniu|clean-sms|clean-email|clean-wxwork|clean-dingtalk|clean-feishu|clean-aibot" +
                         "\nbackup [database|datafile|conf[a,b]]" +
+                        "\nreset CONFIRM" +
                         "\naes [decrypt] VALUE" +
                         "\nclean-approval ENTITY" +
                         "\nadd-testentity" +
                         "\nchk-schemas" +
                         "\nfix-entity ENTITY[.FIELD] [DATETIME40|UPLOADNUMBER41|ADDSEQ42|TEXT45]" +
-                        "\nfix-index [ENTITY]";
+                        "\nfix-index [ENTITY]" +
+                        "\nreindex-quickcode";
                 break;
             }
             case C_CACHE: {
@@ -113,6 +120,10 @@ public class AdminCli4 {
             }
             case C_BACKUP: {
                 result = this.execBackup();
+                break;
+            }
+            case C_RESET: {
+                result = this.execReset();
                 break;
             }
             case C_AES: {
@@ -137,6 +148,10 @@ public class AdminCli4 {
             }
             case C_FIX_INDEX: {
                 result = this.execFixIndex();
+                break;
+            }
+            case C_REINDEX_QUICKCODE: {
+                result = this.execReindexQuickCode();
                 break;
             }
             case _C_FIX_CREATEDDEPT: {
@@ -231,7 +246,7 @@ public class AdminCli4 {
                 } else {
                     RebuildConfiguration.set(item, value);
                 }
-                return "OK";
+                return SUCCESS;
             }
 
         } catch (IllegalArgumentException ex) {
@@ -274,6 +289,24 @@ public class AdminCli4 {
     }
 
     /**
+     * 恢复出厂设置
+     *
+     * @return
+     */
+    private String execReset() {
+        if (commands.length < 2 || !"CONFIRM".equalsIgnoreCase(commands[1])) {
+            return "WRAN: Run `reset CONFIRM` to continue";
+        }
+
+        try {
+            Installer.resetSystem();
+            return SUCCESS + " : Restart is recommended";
+        } catch (Exception ex) {
+            return "ERROR: Reset failed : " + CommonsUtils.getRootMessage(ex);
+        }
+    }
+
+    /**
      * 加密/解密
      *
      * @return
@@ -303,7 +336,7 @@ public class AdminCli4 {
         }
 
         boolean o = new ApprovalFields2Schema().dropFields(MetadataHelper.getEntity(entity));
-        return o ? "OK" : "WRAN: Drop error";
+        return o ? SUCCESS : "WRAN: Drop error";
     }
 
     /**
@@ -312,7 +345,7 @@ public class AdminCli4 {
      */
     private String execAddTestentity() {
         boolean o = new SimpleEntity().create(true, true, true);
-        return o ? "OK" : "WRAN: Cannot create:" + SimpleEntity.NAME;
+        return o ? SUCCESS : "WRAN: Cannot create:" + SimpleEntity.NAME;
     }
 
     /**
@@ -321,7 +354,7 @@ public class AdminCli4 {
      */
     private String execChkSchemas() {
         RbvFunction.call().checkSchemas();
-        return "OK";
+        return SUCCESS;
     }
 
     /**
@@ -345,7 +378,7 @@ public class AdminCli4 {
             } else {
                 s = new Field2SchemaFixer().fixDatetime40(field);
             }
-            return s ? "OK" : "WRAN: Cannot";
+            return s ? SUCCESS : "WRAN: Cannot";
         }
         if ("UPLOADNUMBER41".equalsIgnoreCase(commands[2])) {
             boolean s = false;
@@ -356,18 +389,18 @@ public class AdminCli4 {
             } else {
                 s = new Field2SchemaFixer().fixUploadNumber41(field);
             }
-            return s ? "OK" : "WRAN: Cannot";
+            return s ? SUCCESS : "WRAN: Cannot";
         }
         if ("ADDSEQ42".equalsIgnoreCase(commands[2])) {
             boolean s = new Field2SchemaFixer().addSeqField(entity);
-            return s ? "OK" : "WRAN: Cannot";
+            return s ? SUCCESS : "WRAN: Cannot";
         }
         if ("TEXT45".equalsIgnoreCase(commands[2])) {
             if (field == null) return "WRAN: FIELD cannot be null";
             boolean s = new Field2SchemaFixer().changeColumn2Text(field);
-            return s ? "OK" : "WRAN: Cannot";
+            return s ? SUCCESS : "WRAN: Cannot";
         }
-        return "OK";
+        return SUCCESS;
     }
 
     /**
@@ -383,10 +416,23 @@ public class AdminCli4 {
                 new FixRefsIndex43().fix();
             }
 
-            return "OK";
+            return SUCCESS;
         } catch (Exception ex) {
             return "WRAN: Exec failed `" + ex.getLocalizedMessage() + "`";
         }
+    }
+
+    /**
+     * @return
+     */
+    private String execReindexQuickCode() {
+        TaskExecutors.queue(() -> {
+            for (Entity entity : MetadataHelper.getEntities()) {
+                if (!entity.containsField(EntityHelper.QuickCode)) continue;
+                new QuickCodeReindexTask(entity).run();
+            }
+        });
+        return SUCCESS + " : QuickCode data re-index queued";
     }
 
     /**
@@ -401,7 +447,7 @@ public class AdminCli4 {
                 new Field2SchemaFixer().addCreatedDeptField(e);
             }
 
-            return "OK";
+            return SUCCESS;
         } catch (Exception ex) {
             return "WRAN: Exec failed `" + ex.getLocalizedMessage() + "`";
         }

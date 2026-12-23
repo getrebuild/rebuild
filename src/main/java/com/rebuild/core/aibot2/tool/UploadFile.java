@@ -22,13 +22,16 @@ import org.apache.commons.lang3.StringUtils;
 import java.io.File;
 
 /**
- * 文件/图片上传工具
- *
  * @author devezhao
  * @since 2026/7/24
  */
 @Slf4j
 public class UploadFile implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
 
     /**
      * AI 文件处理大小限制：50MB
@@ -109,8 +112,4 @@ public class UploadFile implements Tool {
         }
     }
 
-    @Override
-    public boolean isSystem() {
-        return HIDDEN_SYSTEM;
-    }
 }

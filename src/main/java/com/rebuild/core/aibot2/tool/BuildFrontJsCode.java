@@ -10,10 +10,19 @@ package com.rebuild.core.aibot2.tool;
 import com.rebuild.core.privileges.AdminGuard;
 
 /**
- * 新建 FrontJS 前端扩展代码（不支持更新）
- *
  * @author devezhao
  * @since 2026/9/10
  */
 public class BuildFrontJsCode extends RbvTool implements AdminGuard {
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
+
 }

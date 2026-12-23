@@ -44,7 +44,7 @@ public class StreamEcho {
     /**
      * @param content
      * @param writer
-     * @param type `_reasoning` `_chatid` `_tool` 前端有对应渲染逻辑
+     * @param type `_reasoning` `_chatid` `_tool` `_images` 前端有对应渲染逻辑
      */
     public static void echo(String content, PrintWriter writer, String type) {
         echo(content, writer, type, false);
@@ -71,6 +71,16 @@ public class StreamEcho {
      */
     public static boolean isInterrupted(ID chatid) {
         return INTERRUPTED_CHATS.remove(chatid);
+    }
+
+    /**
+     * 只查询中断状态，不消费标记（供协作子任务检查父会话是否已停止）
+     *
+     * @param chatid
+     * @return
+     */
+    public static boolean peekInterrupt(ID chatid) {
+        return INTERRUPTED_CHATS.contains(chatid);
     }
 
     /**

@@ -44,27 +44,27 @@ public class RebuildConfiguration extends KVStorage {
         CommonsUtils.checkSafeFilePath(filepath);
 
         String d = get(ConfigurationItem.DataDirectory);
-        File datadir = null;
+        File dd = null;
         if (StringUtils.isNotBlank(d)) {
-            datadir = new File(d);
-            if (!datadir.exists() && !datadir.mkdirs()) {
-                log.error("Cannot mkdir for data directory : {}", datadir);
+            dd = new File(d);
+            if (!dd.exists() && !dd.mkdirs()) {
+                log.error("Cannot mkdir for data directory : {}", dd);
             }
         }
 
-        if (datadir == null || !datadir.exists()) {
-            datadir = FileUtils.getUserDirectory();
-            datadir = new File(datadir, ".rebuild");
-            if (!datadir.exists() && !datadir.mkdirs()) {
-                log.error("Cannot mkdir for data directory : {}", datadir);
+        if (dd == null || !dd.exists()) {
+            dd = FileUtils.getUserDirectory();
+            dd = new File(dd, ".rebuild");
+            if (!dd.exists() && !dd.mkdirs()) {
+                log.error("Cannot mkdir for data directory : {}", dd);
             }
         }
 
-        if (!datadir.exists()) {
+        if (!dd.exists()) {
             throw new RebuildException("No data directory exists!");
         }
-        
-        return filepath == null ? datadir : new File(datadir, filepath);
+
+        return StringUtils.isEmpty(filepath) ? dd : new File(dd, filepath);
     }
 
     /**
@@ -139,16 +139,6 @@ public class RebuildConfiguration extends KVStorage {
     public static String[] getSmsAccount() {
         return getsNoUnset(false,
                 ConfigurationItem.SmsUser, ConfigurationItem.SmsPassword, ConfigurationItem.SmsSign);
-    }
-
-    /**
-     * AI 助手账号
-     *
-     * @return returns [AibotDSUrl, AibotDSSecret, AibotBaseDefModel]
-     */
-    public static String[] getAibotAccount() {
-        return getsNoUnset(false,
-                ConfigurationItem.AibotDSUrl, ConfigurationItem.AibotDSSecret, ConfigurationItem.AibotBaseDefModel);
     }
 
     /**
@@ -230,7 +220,11 @@ public class RebuildConfiguration extends KVStorage {
      * @return
      */
     public static String get(ConfigurationItem name, boolean noCache) {
-        return getValue(name.name(), noCache, name.getDefaultValue());
+        String value = getValue(name.name(), noCache, name.getDefaultValue());
+        if (name == ConfigurationItem.AibotDSSecret) {
+            value = AibotSecretCipher.decryptIfCipher(value);
+        }
+        return value;
     }
 
     /**
@@ -277,6 +271,9 @@ public class RebuildConfiguration extends KVStorage {
             } else {
                 throw new SecurityException("Attack configuration detected : " + name + "=" + value);
             }
+        }
+        if (name == ConfigurationItem.AibotDSSecret && value instanceof String) {
+            value = AibotSecretCipher.encryptIfPlain((String) value);
         }
         setValue(name.name(), value);
     }

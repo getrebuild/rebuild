@@ -22,7 +22,6 @@ import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.EasyActionManager;
 import com.rebuild.core.metadata.EntityHelper;
-import com.rebuild.core.metadata.EntityOverview;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.MetadataSorter;
 import com.rebuild.core.metadata.easymeta.EasyEntity;
@@ -33,19 +32,14 @@ import com.rebuild.core.metadata.impl.Entity2Schema;
 import com.rebuild.core.metadata.impl.ExcelEntity;
 import com.rebuild.core.metadata.impl.MetaEntityService;
 import com.rebuild.core.privileges.UserHelper;
-import com.rebuild.core.rbstore.MetaschemaExporter;
 import com.rebuild.core.service.general.QuickCodeReindexTask;
 import com.rebuild.core.support.License;
-import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.task.TaskExecutors;
-import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.utils.RbAssert;
 import com.rebuild.web.EntityController;
-import com.rebuild.web.commons.FileDownloader;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang.StringEscapeUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.commons.lang3.math.NumberUtils;
@@ -58,7 +52,6 @@ import org.springframework.web.servlet.ModelAndView;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -123,7 +116,7 @@ public class MetaEntityController extends EntityController {
         }
 
         // 扩展配置
-        mv.getModel().put("entityExtConfig", easyEntity.getExtraAttrs(true));
+        mv.getModel().put("entityExtConfig", JSONUtils.toSafeJson(easyEntity.getExtraAttrs(true)));
 
         return mv;
     }
@@ -135,21 +128,10 @@ public class MetaEntityController extends EntityController {
         EasyEntity easyEntity = setEntityBase(mv, entity);
 
         // 扩展配置
-        mv.getModel().put("entityExtConfig", easyEntity.getExtraAttrs(true));
+        mv.getModel().put("entityExtConfig", JSONUtils.toSafeJson(easyEntity.getExtraAttrs(true)));
 
         boolean isBizz = MetadataHelper.isBizzEntity(easyEntity.getRawMeta());
         mv.getModel().put("isBizz", isBizz);
-        return mv;
-    }
-
-    @GetMapping("entity/{entity}/overview")
-    public ModelAndView pageOverview(@PathVariable String entity) {
-        ModelAndView mv = createModelAndView("/admin/metadata/entity-overview");
-        EasyEntity easyEntity = setEntityBase(mv, entity);
-
-        EntityOverview o = new EntityOverview(easyEntity.getRawMeta());
-        mv.getModel().put("overview", JSON.toJSON(o.overview()));
-
         return mv;
     }
 
@@ -164,7 +146,7 @@ public class MetaEntityController extends EntityController {
         ConfigBean cb = EasyActionManager.instance.getEasyActionRaw(entity);
         if (cb != null) {
             mv.getModelMap().put("configId", cb.getID("id"));
-            mv.getModelMap().put("config", CommonsUtils.sanitizeHtml(cb.getJSON("config")));
+            mv.getModelMap().put("config", JSONUtils.toSafeJson(cb.getJSON("config")));
         }
 
         mv.getModel().put("isBizz", MetadataHelper.isBizzEntity(easyEntity.getRawMeta()));
@@ -276,22 +258,6 @@ public class MetaEntityController extends EntityController {
         }
     }
 
-    @GetMapping("entity/entity-export")
-    public void entityExport(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        final Entity entity = getEntityById(getIdParameterNotNull(request, "id"));
-
-        File dest = RebuildConfiguration.getFileOfTemp("schema-" + entity.getName() + ".json");
-        if (dest.exists()) FileUtils.deleteQuietly(dest);
-
-        new MetaschemaExporter(entity, true).export(dest);
-
-        if (ServletUtils.isAjaxRequest(request)) {
-            writeSuccess(response, JSONUtils.toJSONObject("file", dest.getName()));
-        } else {
-            FileDownloader.downloadTempFile(response, dest);
-        }
-    }
-
     private Entity getEntityById(ID metaId) {
         Object[] entityRecord = Application.createQueryNoFilter(
                 "select entityName from MetaEntity where entityId = ?")
@@ -366,17 +332,21 @@ public class MetaEntityController extends EntityController {
         JSONArray res = new JSONArray();
         for (Entity e : MetadataSorter.sortEntities()) {
             String name = e.getName();
+            String name2 = e.getPhysicalName();
             String label = EasyMetaFactory.getLabel(e);
             String quickCode = QuickCodeReindexTask.generateQuickCode(label);
-            if (CI.contains(name, q) || CI.contains(label, q) || CI.contains(quickCode, q)) {
+            if (CI.contains(name, q) || CI.contains(name2, q)
+                    || CI.contains(label, q) || CI.contains(quickCode, q)) {
                 res.add(JSONUtils.toJSONObject(new String[]{"name", "label"}, new Object[]{name, label}));
             }
 
             for (Field f : MetadataSorter.sortFields(e)) {
                 String fName = f.getName();
+                String fName2 = f.getPhysicalName();
                 String fLabel = EasyMetaFactory.getLabel(f);
                 String fQuickCode = QuickCodeReindexTask.generateQuickCode(fLabel);
-                if (CI.contains(fName, q) || CI.contains(fLabel, q) || CI.contains(fQuickCode, q)) {
+                if (CI.contains(fName, q) || CI.contains(fName2, q)
+                        || CI.contains(fLabel, q) || CI.contains(fQuickCode, q)) {
                     res.add(JSONUtils.toJSONObject(
                             new String[]{"name", "label", "entity"}, new Object[]{fName, label + "." + fLabel, name}));
                 }

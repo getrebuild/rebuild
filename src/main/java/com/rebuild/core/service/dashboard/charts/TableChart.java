@@ -16,8 +16,6 @@ import com.rebuild.utils.JSONUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang3.ArrayUtils;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
@@ -74,11 +72,6 @@ public class TableChart extends ChartData {
 
         this.calcFormula43(dataRaw, nums);
 
-        // v3.9
-        if (pageSize > 0 && dataRaw.length > pageSize) {
-            dataRaw = ArrayUtils.subarray(dataRaw, 0, pageSize);
-        }
-
         // 行号
         if (this.showLineNumber && dataRaw.length > 0) {
             for (int i = 0; i < dataRaw.length; i++) {
@@ -90,13 +83,11 @@ public class TableChart extends ChartData {
             }
         }
 
-        // 汇总
+        // 汇总（按明细数据计算，不受分页截断影响）
+        Object[] sumsRow = null;
         if (this.showSums && dataRaw.length > 0) {
-            Object[][] dataRawNew = new Object[dataRaw.length + 1][];
-            System.arraycopy(dataRaw, 0, dataRawNew, 0, dataRaw.length);
-
             int colLength = dataRaw[0].length;
-            Object[] sumsRow = new Object[colLength];
+            sumsRow = new Object[colLength];
             int numericalIndexStart = dims.length + (this.showLineNumber ? 1 : 0);
             for (int i = 0; i < numericalIndexStart; i++) {
                 if (i == 0 && this.showLineNumber) {
@@ -106,48 +97,35 @@ public class TableChart extends ChartData {
                 }
             }
 
-            boolean hasFormulaAndAvg = false;
+            boolean hasFormula = false;
             for (int i = numericalIndexStart, j = 0; i < colLength; i++, j++) {
-                final Numerical N = getNumericals()[j];
-                final FormatCalc FC = N.getFormatCalc();
-
-                BigDecimal sums = null;
-                if (FC == FormatCalc.MAX) {
-                    // 最大
-                    for (Object[] row : dataRaw) {
-                        BigDecimal b = BigDecimal.valueOf(ObjectUtils.toDouble(row[i]));
-                        if (sums == null || sums.compareTo(b) < 0) sums = b;
-                    }
-                } else if (FC == FormatCalc.MIN) {
-                    // 最小
-                    for (Object[] row : dataRaw) {
-                        BigDecimal b = BigDecimal.valueOf(ObjectUtils.toDouble(row[i]));
-                        if (sums == null || sums.compareTo(b) > 0) sums = b;
-                    }
-                } else {
-                    sums = new BigDecimal(0);
-                    // 求和
-                    for (Object[] row : dataRaw) {
-                        sums = sums.add(BigDecimal.valueOf(ObjectUtils.toDouble(row[i])));
-                    }
-                    // 均值
-                    if (FC == FormatCalc.AVG) {
-                        sums = sums.divide(new BigDecimal(dataRaw.length), N.getScale(), RoundingMode.HALF_UP);
-                    }
+                final Numerical N = nums[j];
+                if (N.getFormatFormula() != null) {
+                    hasFormula = true;
+                    sumsRow[i] = 0d;
+                    continue;
                 }
-                sumsRow[i] = sums.doubleValue();
 
-                if (FC == FormatCalc.AVG && N.getFormatFormula() != null) {
-                    hasFormulaAndAvg = true;
-                }
+                String sql = String.format("select %s from %s where %s",
+                        N.getSqlName(), getSourceEntity().getName(), getFilterSql(N));
+                Object[] res = createQuery(sql).unique();
+                sumsRow[i] = res == null ? 0d : ObjectUtils.toDouble(res[0]);
             }
 
-            // 均值特殊处理计算公式
-            if (hasFormulaAndAvg) {
-                Object[][] sumsRowFix = new Object[][]{sumsRow};
-                this.calcFormula43(sumsRowFix, nums);
+            // 公式列按汇总值计算
+            if (hasFormula) {
+                this.calcFormula43(new Object[][]{sumsRow}, nums);
             }
+        }
 
+        // v3.9 分页截断
+        if (pageSize > 0 && dataRaw.length > pageSize) {
+            dataRaw = ArrayUtils.subarray(dataRaw, 0, pageSize);
+        }
+
+        if (sumsRow != null) {
+            Object[][] dataRawNew = new Object[dataRaw.length + 1][];
+            System.arraycopy(dataRaw, 0, dataRawNew, 0, dataRaw.length);
             dataRawNew[dataRaw.length] = sumsRow;
             dataRaw = dataRawNew;
         }

@@ -29,13 +29,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 新建实体（仅管理员）
- *
  * @author devezhao
  * @since 2026/8/10
  */
 @Slf4j
 public class BuildEntity implements Tool, AdminGuard {
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -76,16 +84,11 @@ public class BuildEntity implements Tool, AdminGuard {
         // 实体是系统核心，未确认时仅返回改动清单，须用户二次确认后才创建
         if (!args.getBooleanValue("confirmed")) {
             JSONObject changes = buildChanges(entityName, entityLabel, mainEntity, haveNameField, haveSeriesField, fields, args.getString("comments"));
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。新建实体属于重大改动，请先将改动清单完整转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行创建。"
-                                    + "用户未确认或要求调整时不得执行创建"});
+            return ConfirmSupport.pendingResult(changes);
         }
 
-        if (fields != null && !fields.isEmpty() && ToolDefs.isToolDisabled("BuildField")) {
-            throw new KnownToolException("本工具依赖 BuildField，但该工具已在 AI 助手配置中被停用，请先启用后重试");
+        if (fields != null && !fields.isEmpty() && ToolDefs.isToolDisabled("BuildField", ToolDefs.currentAgentTools())) {
+            throw new KnownToolException("本工具依赖 BuildField，但该工具当前不可用");
         }
 
         entityName = new Entity2Schema(UserContextHolder.getUser()).createEntity(

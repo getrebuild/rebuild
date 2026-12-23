@@ -87,6 +87,20 @@ public class ScatterChart extends ChartData {
         renderOption.put("dataFlags", dataFlags);
         renderOption.put("dataColors", dataColors);
 
+        // 均线按明细数据计算（有维度时点位为分组聚合值）
+        if (dims.length > 0 && renderOption.getBooleanValue("showMarkLine")) {
+            JSONArray numsAvg = new JSONArray();
+            for (Numerical num : nums) {
+                // 过滤条件与数据查询保持一致
+                numsAvg.add(getDetailAvg(num, nums[0]));
+            }
+            JSONArray avgValues = new JSONArray();
+            for (int i = 0; i < dims.length; i++) {
+                avgValues.add(numsAvg);
+            }
+            renderOption.put("avgValues", avgValues);
+        }
+
         return JSONUtils.toJSONObject(
                 new String[]{"series", "dataLabel", "_renderOption"},
                 new Object[]{series, dataLabel, renderOption});

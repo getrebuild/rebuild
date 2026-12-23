@@ -93,16 +93,16 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script>
+    <script th:inline="javascript">
       window.__PageConfig = {
         type: 'TaskList',
-        id: '[[${projectId}]]',
-        icon: '[[${iconName}]]',
-        projectCode: '[[${projectCode}]]',
-        projectName: '[[${projectName}]]',
+        id: /*[[${projectId != null ? projectId.toString() : ''}]]*/ '',
+        icon: /*[[${iconName ?: ''}]]*/ '',
+        projectCode: /*[[${projectCode ?: ''}]]*/ '',
+        projectName: /*[[${projectName ?: ''}]]*/ '',
         projectPlans: [(${projectPlans ?:'null'})],
-        isMember: '[[${isMember}]]' === 'true',
-        status: [[${status}]],
+        isMember: /*[[${isMember ?: false}]]*/ false,
+        status: /*[[${status ?: 0}]]*/ 0,
       }
     </script>
     <th:block th:replace="~{/_include/forms}" />

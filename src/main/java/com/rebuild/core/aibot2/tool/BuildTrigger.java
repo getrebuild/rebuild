@@ -10,10 +10,19 @@ package com.rebuild.core.aibot2.tool;
 import com.rebuild.core.privileges.AdminGuard;
 
 /**
- * 新建触发器
- *
  * @author devezhao
  * @since 2026/8/16
  */
 public class BuildTrigger extends RbvTool implements AdminGuard {
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
+
 }

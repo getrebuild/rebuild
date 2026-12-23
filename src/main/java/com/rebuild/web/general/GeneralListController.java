@@ -27,9 +27,10 @@ import com.rebuild.core.privileges.bizz.ZeroEntry;
 import com.rebuild.core.service.approval.RobotApprovalManager;
 import com.rebuild.core.service.query.AdvFilterParser;
 import com.rebuild.core.service.query.ParseHelper;
+import com.rebuild.core.support.general.DataAggregateBuilder;
 import com.rebuild.core.support.general.DataListBuilder;
 import com.rebuild.core.support.general.DataListBuilderImpl;
-import com.rebuild.utils.CommonsUtils;
+import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.EntityController;
 import com.rebuild.web.KnownExceptionConverter;
 import lombok.extern.slf4j.Slf4j;
@@ -132,7 +133,8 @@ public class GeneralListController extends EntityController {
             String advListShowCategory = easyEntity.getExtraAttr(ADVLIST_SHOWCATEGORY);
             mv.getModel().put("hideAside",
                     BooleanUtils.toBoolean(advListHideFilters) && BooleanUtils.toBoolean(advListHideCharts) && StringUtils.isBlank(advListShowCategory));
-            mv.getModel().put(ADVLIST_ASIDE_SHOWS, DataListManager.instance.getAdvListAsideShows(easyEntity, 1));
+            mv.getModel().put(ADVLIST_ASIDE_SHOWS,
+                    JSONUtils.toSafeJson(DataListManager.instance.getAdvListAsideShows(easyEntity, 1)));
 
             // 查询面板
 
@@ -149,7 +151,7 @@ public class GeneralListController extends EntityController {
                     }
                 }
 
-                if (!paneFields.isEmpty()) mv.getModel().put("paneFields", paneFields);
+                if (!paneFields.isEmpty()) mv.getModel().put("paneFields", JSONUtils.toSafeJson(paneFields));
             }
 
             // v3.6 记录合并
@@ -180,7 +182,8 @@ public class GeneralListController extends EntityController {
             String mode3ShowCategory = easyEntity.getExtraAttr(ADVLIST_MODE3_SHOWCATEGORY);
             mv.getModel().put("hideAside",
                     !(BooleanUtils.toBoolean(mode3ShowFilters) || BooleanUtils.toBoolean(mode3ShowCharts) || StringUtils.isNotBlank(mode3ShowCategory)));
-            mv.getModel().put(ADVLIST_ASIDE_SHOWS, DataListManager.instance.getAdvListAsideShows(easyEntity, 3));
+            mv.getModel().put(ADVLIST_ASIDE_SHOWS,
+                    JSONUtils.toSafeJson(DataListManager.instance.getAdvListAsideShows(easyEntity, 3)));
 
         } else if (listMode == 4) {
             listConfig = DataListManager.instance.getFieldsLayoutMode4(listEntity);
@@ -189,15 +192,15 @@ public class GeneralListController extends EntityController {
         }
 
         // 列表配置
-        mv.getModel().put("DataListConfig", CommonsUtils.sanitizeHtml(listConfig));
+        mv.getModel().put("DataListConfig", JSONUtils.toSafeJson(listConfig));
         // 快速查询
         mv.getModel().put("quickFieldsLabel", getQuickFieldsLabel(listEntity));
         // EasyAction
         mv.getModel().put("easyAction",
-                CommonsUtils.sanitizeHtml(instance.getEasyAction(listEntity.getName(), user, null, PLAT_PC)));
+                JSONUtils.toSafeJson(instance.getEasyAction(listEntity.getName(), user, null, PLAT_PC)));
         // 多表单-新建
         List<ConfigBean> formsAttr = FormsManager.instance.getAllFormsAttr(entity, true);
-        if (formsAttr.size() > 1) mv.getModel().put("formsAttr", JSON.toJSONString(formsAttr));
+        if (formsAttr.size() > 1) mv.getModel().put("formsAttr", JSONUtils.toSafeJson(formsAttr));
 
         return mv;
     }
@@ -219,6 +222,23 @@ public class GeneralListController extends EntityController {
         }
     }
 
+    @PostMapping("data-aggregate")
+    public RespBody dataAggregate(@PathVariable String entity, HttpServletRequest request) {
+        JSONObject query = (JSONObject) ServletUtils.getRequestJson(request);
+        query.put("entity", entity);
+
+        try {
+            return RespBody.ok(new DataAggregateBuilder(query, getRequestUser(request)).getJSONResult());
+
+        } catch (Exception ex) {
+            String known = KnownExceptionConverter.convert2ErrorMsg(ex);
+            if (known != null) return RespBody.error(known);
+
+            log.error("data-aggregate", ex);
+            return RespBody.error(ex.getLocalizedMessage());
+        }
+    }
+
     /**
      * 快速查询字段
      *
@@ -232,6 +252,7 @@ public class GeneralListController extends EntityController {
         for (String qf : quickFields) {
             if (qf.equalsIgnoreCase(EntityHelper.QuickCode)) continue;
             if (qf.startsWith("&")) qf = qf.substring(1);
+            if (qf.endsWith("." + EntityHelper.QuickCode)) continue;
             quickFieldsLabel.add(EasyMetaFactory.getLabel(entity, qf));
         }
 

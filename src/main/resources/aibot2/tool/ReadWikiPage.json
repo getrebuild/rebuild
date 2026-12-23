@@ -1,0 +1,27 @@
+{
+  "type": "function",
+  "userDescription": "查看知识库全文。可通过页面中的链接继续阅读",
+  "aiShortDescription": "读取知识库 Wiki 页面全文，可按页面标识或标题读取，也可跟随页面内链接继续阅读",
+  "function": {
+    "name": "ReadWikiPage",
+    "description": "读取企业知识 Wiki 页面的完整内容。当 SearchKnowledge 返回的页面摘要或正文不足以回答，或需要跟随页面中的链接继续阅读时使用。pageId 与 title 至少提供一个，pageId 优先。回答使用了本工具或 SearchKnowledge 返回的内容时，须在回答末尾另起一行标注来源，不放进代码块，格式为：来自知识库《knowledgeName》《sourceFile》第 2、5 页；结果无 sourceFile 时写《title》（页面标题），页码取 sourcePages（升序，顿号分隔）；多个来源逐条列出，仅标注实际引用了其内容的来源，不要编造来源",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "pageId": {
+          "type": "string",
+          "description": "页面 ID，由 SearchKnowledge 或 ReadWikiPage 返回"
+        },
+        "title": {
+          "type": "string",
+          "description": "页面标题。没有 pageId 时使用，必须与知识库中的页面标题一致"
+        },
+        "knowledgeId": {
+          "type": "string",
+          "description": "可选，限定在指定知识库内查找页面"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

@@ -23,13 +23,21 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
 /**
- * 新建 AI 技能（仅管理员）
- *
  * @author devezhao
  * @since 2026/8/19
  */
 @Slf4j
 public class BuildSkill implements Tool, AdminGuard {
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -64,12 +72,7 @@ public class BuildSkill implements Tool, AdminGuard {
                 }
             }
 
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。请先将改动清单完整转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行创建。"
-                                    + "用户未确认或要求调整时不得执行创建"});
+            return ConfirmSupport.pendingResult(changes);
         }
 
         // 创建技能
@@ -85,7 +88,7 @@ public class BuildSkill implements Tool, AdminGuard {
         record = Application.getBean(AibotConfigService.class).create(record);
 
         String skillId = record.getPrimary().toLiteral();
-        String skillUrl = AppUtils.getContextPath("/admin/integration/aibot-kits");
+        String skillUrl = AppUtils.getContextPath("/admin/aibot2/skills");
 
         log.info("Skill created via AI : {} ({})", skillId, name);
 

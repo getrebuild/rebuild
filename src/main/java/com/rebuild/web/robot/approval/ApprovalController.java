@@ -304,7 +304,7 @@ public class ApprovalController extends BaseController {
                     JSONObject aform = (JSONObject) o;
                     if (aform.size() > 1) {
                         Record a = EntityHelper.parse((JSONObject) o, approver);
-                        if (a.getEntity().getEntityCode().equals(recordId.getEntityCode())) addedRecord = a;
+                        if (a.getEntity().getEntityCode() == recordId.getEntityCode()) addedRecord = a;
                         else details.add(a);
                         changed = true;
                     }

@@ -196,7 +196,7 @@ $(document).ready(() => {
       if (res.error_code === 0) {
         let warns = []
         if (when <= 0) warns.push($L('无任何触发动作'))
-        if ($('.J_confDisabled')[0]) warns.push($L('未启用'))
+        if ($('.J_confDisabled')[0]) warns.push($L('已禁用'))
         const msg = (
           <RF>
             <strong>{$L('保存成功')}</strong>
@@ -217,23 +217,30 @@ $(document).ready(() => {
     })
   })
 
-  if (LastLogsViewer.renderLog && rb.commercial > 0) {
+  if (LastLogsViewer.renderLog) {
     $.get(`/admin/robot/trigger/last-logs?id=${wpc.configId}`, (res) => {
-      const _data = res.data || {}
-      if (_data.logs && _data.logs.length > 0) {
-        const last = _data.logs[0]
+      const d = res.data || {}
+      if (d.logs && d.logs.length) {
+        const last = d.logs[0]
         const $d = $('.J_last-logs .form-control-plaintext').empty()
-        $(`<a href="#last-logs">${$fromNow(last[0])}</a>`)
+        $(`<a href="#last-logs" title="${$L('查看详情')}">${$fromNow(last[0])}</a>`)
           .appendTo($d)
           .on('click', (e) => {
             $stopEvent(e, true)
-            renderRbcomp(<LastLogsViewer width="681" data={_data.logs} />)
-          })
-        if (_data.count) $(`<span class="text-muted ml-1">(${$L('近 30 天执行 %s 次', _data.count)})</span>`).appendTo($d)
-      }
 
-      $('.J_last-logs').removeClass('hide')
+            if (rb.commercial < 1) {
+              RbAlertFree43.create($L('免费版不支持此功能 [(查看详情)](https://getrebuild.com/docs/rbv-features)'))
+            } else {
+              renderRbcomp(<LastLogsViewer width="681" data={d.logs} />)
+            }
+          })
+        if (d.count) $(`<span class="text-muted ml-1">(${$L('近 30 天执行 %s 次', d.count)})</span>`).appendTo($d)
+      } else {
+        $('.J_last-logs .text-muted').text($L('无'))
+      }
     })
+  } else {
+    $('.J_last-logs').addClass('hide')
   }
 
   // v3.7
@@ -431,6 +438,11 @@ function useExecManual() {
           const that = this
           that.disabled(true, true)
           $.post(`/admin/robot/trigger/exec-manual?id=${wpc.configId}`, (res) => {
+            if (res.error_code !== 0) {
+              that.disabled(false)
+              RbHighbar.error(res.error_msg)
+              return
+            }
             let taskid = res.data || ''
             // 执行中了
             if (taskid.startsWith('_EXECUTE:')) {
@@ -475,6 +487,7 @@ function useExecManual() {
               this.disabled(true)
               $.post(`/commons/task/cancel?taskid=${useExecManual__taskid}`, (res) => {
                 if (res.error_code !== 0) {
+                  this.disabled(false)
                   RbHighbar.error(res.error_msg)
                 } else {
                   useExecManual__taskid = null
@@ -492,19 +505,27 @@ function useExecManual() {
 // 检查状态
 function useExecManual_checkState(taskid, mp, _alert) {
   $.get(`/commons/task/state?taskid=${taskid}`, (res) => {
-    const cp = res.data.progress
-    if (res.data.isCompleted) {
+    if (res.error_code !== 0) {
+      useExecManual__taskid = null
+      mp && mp.end()
+      _alert && _alert.hide(true)
+      RbHighbar.error(res.error_msg)
+      return
+    }
+    const d = res.data || {}
+    if (d.isCompleted) {
       useExecManual__taskid = null
       mp && mp.end()
       if (_alert) {
-        $(_alert._$btn).text(res.data.isInterrupted ? $L('已终止') : $L('已完成'))
+        $(_alert._$btn).text(d.hasError ? $L('执行失败') : d.isInterrupted ? $L('已终止') : $L('已完成'))
         setTimeout(() => _alert.hide(true), 3000)
       }
 
-      if (res.data.isInterrupted) RbHighbar.success($L('%d 条记录已执行成功', res.data.succeeded))
+      if (d.hasError) RbHighbar.error(d.hasError)
+      else if (d.isInterrupted) RbHighbar.create($L('执行已终止，成功 %d 条', d.succeeded))
       else RbHighbar.success($L('执行成功'))
     } else {
-      mp && mp.set(cp)
+      mp && mp.set(d.progress)
       setTimeout(() => useExecManual_checkState(taskid, mp, _alert), 1000)
     }
   })
@@ -542,6 +563,14 @@ class DlgSpecFields extends RbModalHandler {
         </div>
 
         <div className="dialog-footer">
+          <div className="float-left">
+            <button type="button" className="btn btn-link btn-sm w-auto fs-12" onClick={() => this._toggleAll(true)}>
+              {$L('全选')}
+            </button>
+            <button type="button" className="btn btn-link btn-sm w-auto fs-12" onClick={() => this._toggleAll(false)}>
+              {$L('清空')}
+            </button>
+          </div>
           <button className="btn btn-secondary btn-space mr-2" type="button" onClick={this.hide}>
             {$L('取消')}
           </button>
@@ -551,6 +580,10 @@ class DlgSpecFields extends RbModalHandler {
         </div>
       </RbModal>
     )
+  }
+
+  _toggleAll(checked) {
+    $(this._$fields).find('input[type=checkbox]').prop('checked', checked)
   }
 
   handleConfirm() {

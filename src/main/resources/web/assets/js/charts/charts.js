@@ -431,9 +431,13 @@ const ECHART_AXIS_LABEL = {
   },
 }
 
-const ECHART_MARK_LINE2 = function (showLabel = false, unitFlag) {
+const ECHART_MARK_LINE2 = function (showLabel = false, unitFlag, avgValue, avgAxis = 'yAxis') {
+  const data = [{ type: 'average', name: $L('均线') }]
+  if (avgValue !== null && avgValue !== undefined) {
+    data.splice(0, 1, { [avgAxis]: avgValue, name: $L('均线') })
+  }
   return {
-    data: [{ type: 'average', name: $L('均线') }],
+    data,
     symbol: 'none',
     silent: true,
     emphasis: { disabled: true },
@@ -608,6 +612,7 @@ class ChartLine extends BaseChart {
       const showMutliYAxis = data._renderOption && data._renderOption.showMutliYAxis
       const showAreaColor = data._renderOption && data._renderOption.showAreaColor
       const dataFlags = data._renderOption.dataFlags || []
+      const avgValues = data._renderOption.avgValues || []
       const showMarkLine = data._renderOption ? data._renderOption.showMarkLine : null
       const labelRotate = data._renderOption ? data._renderOption.labelRotate : null
 
@@ -623,7 +628,7 @@ class ChartLine extends BaseChart {
         if (showAreaColor) yAxis.areaStyle = { opacity: 0.2 }
         if (showNumerical) yAxis.label = ECHART_VALUE_LABEL2(dataFlags)
         yAxis.cursor = 'default'
-        if (showMarkLine) yAxis.markLine = ECHART_MARK_LINE2(showNumerical, dataFlags[i])
+        if (showMarkLine) yAxis.markLine = ECHART_MARK_LINE2(showNumerical, dataFlags[i], avgValues[i])
         data.yyyAxis[i] = yAxis
       }
 
@@ -688,6 +693,7 @@ class ChartBar extends BaseChart {
       const showHorizontal = data._renderOption && data._renderOption.showHorizontal // v3.7
       const showMutliYAxis = data._renderOption && data._renderOption.showMutliYAxis // v3.7
       const dataFlags = data._renderOption.dataFlags || [] // 小数符号
+      const avgValues = data._renderOption.avgValues || []
       const showMarkLine = data._renderOption ? data._renderOption.showMarkLine : null
       const labelRotate = data._renderOption ? data._renderOption.labelRotate : null
 
@@ -704,7 +710,7 @@ class ChartBar extends BaseChart {
           yAxis.smooth = true
           yAxis.lineStyle = { width: 3 }
         }
-        if (showMarkLine) yAxis.markLine = ECHART_MARK_LINE2(showNumerical, dataFlags[i])
+        if (showMarkLine) yAxis.markLine = ECHART_MARK_LINE2(showNumerical, dataFlags[i], avgValues[i], showHorizontal ? 'xAxis' : 'yAxis')
         data.yyyAxis[i] = yAxis
       }
 
@@ -1623,12 +1629,25 @@ class ChartScatter extends BaseChart {
 
       // v4.4-b4
       if (showMarkLine) {
+        const avgValues = data._renderOption.avgValues || []
         seriesData.forEach((item, idx) => {
           let markLine = ECHART_MARK_LINE2(showNumerical, dataFlags[idx])
-          markLine.data = [
-            { type: 'average', name: $L('均线'), valueIndex: 0 },
-            { type: 'average', name: $L('均线'), valueIndex: 1 },
-          ]
+          const avg = avgValues[idx]
+          const dataLine = []
+          if (Array.isArray(avg)) {
+            if (avg[0] !== null && avg[0] !== undefined) dataLine.push({ xAxis: avg[0], name: $L('均线') })
+            else dataLine.push({ type: 'average', name: $L('均线'), valueIndex: 0 })
+            if (avg[1] !== null && avg[1] !== undefined) dataLine.push({ yAxis: avg[1], name: $L('均线') })
+            else dataLine.push({ type: 'average', name: $L('均线'), valueIndex: 1 })
+          }
+          if (dataLine.length > 0) {
+            markLine.data = dataLine
+          } else {
+            markLine.data = [
+              { type: 'average', name: $L('均线'), valueIndex: 0 },
+              { type: 'average', name: $L('均线'), valueIndex: 1 },
+            ]
+          }
           item.markLine = markLine
         })
       }

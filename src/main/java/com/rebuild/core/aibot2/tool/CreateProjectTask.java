@@ -31,8 +31,6 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * 新建项目任务
- *
  * @author devezhao
  * @since 2026/7/24
  */
@@ -40,9 +38,94 @@ import java.util.Set;
 public class CreateProjectTask implements Tool {
 
     @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
+
+    @Override
+    public boolean isOnDemand() {
+        return true;
+    }
+
+    private static final String[] PRIORITY_NAMES = new String[]{"较低", "普通", "紧急", "非常紧急"};
+
+    private static class Prepared {
+        Record record;
+        ConfigBean projectConfig;
+        ConfigBean projectPlanConfig;
+        String executorName;
+    }
+
+    @Override
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
+        Prepared p = prepare(args);
 
+        if (!args.getBooleanValue("confirmed")) {
+            JSONObject changes = new JSONObject(true);
+            changes.put("操作", "新建任务");
+            changes.put("项目", p.projectConfig.getString("projectName"));
+            changes.put("任务面板", p.projectPlanConfig.getString("planName"));
+            changes.put("任务标题", p.record.getString("taskName"));
+            if (p.executorName != null) {
+                changes.put("执行人", p.executorName);
+            }
+            Integer priority = p.record.getInt("priority");
+            changes.put("优先级", priority == null ? PRIORITY_NAMES[1] + "（默认）" : PRIORITY_NAMES[priority]);
+            if (StringUtils.isNotBlank(args.getString("deadline"))) {
+                changes.put("截止时间", args.getString("deadline"));
+            }
+            String description = p.record.getString("description");
+            if (StringUtils.isNotBlank(description)) {
+                changes.put("任务描述", description);
+            }
+            if (p.record.hasValue("attachments", false)) {
+                changes.put("附件", "已附带");
+            }
+            return ConfirmSupport.pendingResult(changes);
+        }
+
+        return create(p);
+    }
+
+    /**
+     * 创建项目任务并返回结果，供开放接口直接调用（不走二次确认）
+     *
+     * @param args
+     * @return
+     */
+    public static JSONObject create(JSONObject args) {
+        return create(prepare(args));
+    }
+
+    private static JSONObject create(Prepared p) {
+        Record record = Application.getBean(ProjectTaskService.class).create(p.record);
+
+        Object[] taskNumber = Application.getQueryFactory().uniqueNoFilter(record.getPrimary(), "taskNumber");
+        String projectCode = p.projectConfig.getString("projectCode");
+        String taskNo = String.format("%s-%s", projectCode, taskNumber != null ? taskNumber[0] : "?");
+
+        String url = AppUtils.getContextPath("/app/redirect?id=" + record.getPrimary());
+        return JSONUtils.toJSONObject(
+                new String[]{"status", "id", "taskNumber", "url", "message"},
+                new Object[]{"ok", record.getPrimary().toLiteral(), taskNo, url,
+                        String.format("已成功创建任务 [%s]，编号: %s，项目: %s%s，[点击查看](%s)，请将此链接展示给用户",
+                                record.getString("taskName"), taskNo, p.projectConfig.getString("projectName"),
+                                p.executorName == null ? "" : "，执行人: " + p.executorName, url)});
+    }
+
+    /**
+     * 校验参数并构建待创建记录
+     *
+     * @param args
+     * @return
+     */
+    private static Prepared prepare(JSONObject args) {
         String taskName = args.getString("taskName");
         if (StringUtils.isBlank(taskName)) {
             throw new KnownToolException("任务标题 (taskName) 不能为空");
@@ -63,7 +146,8 @@ public class CreateProjectTask implements Tool {
             throw new KnownToolException("你不是项目 [" + projectConfig.getString("projectName") + "] 的成员，无法创建任务");
         }
 
-        ID projectPlanId = resolveProjectPlan(args.getString("projectPlan"), projectId);
+        ConfigBean projectPlanConfig = resolveProjectPlan(args.getString("projectPlan"), projectId);
+        ID projectPlanId = projectPlanConfig.getID("id");
 
         Record record = EntityHelper.forNew(EntityHelper.ProjectTask, user);
         record.setID("projectId", projectId);
@@ -114,25 +198,18 @@ public class CreateProjectTask implements Tool {
             record.setString("attachments", attachmentsStr);
         }
 
-        record = Application.getBean(ProjectTaskService.class).create(record);
-
-        Object[] taskNumber = Application.getQueryFactory().uniqueNoFilter(record.getPrimary(), "taskNumber");
-        String projectCode = projectConfig.getString("projectCode");
-        String taskNo = String.format("%s-%s", projectCode, taskNumber != null ? taskNumber[0] : "?");
-
-        String url = AppUtils.getContextPath("/app/redirect?id=" + record.getPrimary());
-        return JSONUtils.toJSONObject(
-                new String[]{"status", "id", "taskNumber", "url", "message"},
-                new Object[]{"ok", record.getPrimary().toLiteral(), taskNo, url,
-                        String.format("已成功创建任务 [%s]，编号: %s，项目: %s%s，[点击查看](%s)，请将此链接展示给用户",
-                                taskName, taskNo, projectConfig.getString("projectName"),
-                                executorName == null ? "" : "，执行人: " + executorName, url)});
+        Prepared p = new Prepared();
+        p.record = record;
+        p.projectConfig = projectConfig;
+        p.projectPlanConfig = projectPlanConfig;
+        p.executorName = executorName;
+        return p;
     }
 
     /**
      * 解析项目（支持 ID 或名称模糊匹配）
      */
-    private ConfigBean resolveProject(String projectIdent, ID user) {
+    private static ConfigBean resolveProject(String projectIdent, ID user) {
         if (ID.isId(projectIdent)) {
             return ProjectManager.instance.getProject(ID.valueOf(projectIdent), user);
         }
@@ -165,13 +242,13 @@ public class CreateProjectTask implements Tool {
     /**
      * 解析任务面板（支持 ID 或名称匹配，不传则使用第一个可新建的面板）
      */
-    private ID resolveProjectPlan(String planIdent, ID projectId) {
+    private static ConfigBean resolveProjectPlan(String planIdent, ID projectId) {
         ConfigBean[] plans = ProjectManager.instance.getPlansOfProject(projectId);
 
         if (StringUtils.isBlank(planIdent)) {
             for (ConfigBean plan : plans) {
                 if (plan.getInteger("flowStatus") == ProjectPlanConfigService.FLOW_STATUS_START) {
-                    return plan.getID("id");
+                    return plan;
                 }
             }
             throw new KnownToolException("该项目下没有可新建任务的面板");
@@ -181,7 +258,9 @@ public class CreateProjectTask implements Tool {
             // 不校验归属会把任务挂到其他项目的面板上
             ID planId = ID.valueOf(planIdent);
             for (ConfigBean plan : plans) {
-                if (plan.getID("id").equals(planId)) return planId;
+                if (plan.getID("id").equals(planId)) {
+                    return plan;
+                }
             }
             throw new KnownToolException("任务面板不属于该项目 : " + planIdent);
         }
@@ -189,7 +268,7 @@ public class CreateProjectTask implements Tool {
         for (ConfigBean plan : plans) {
             if (plan.getString("planName").equalsIgnoreCase(planIdent)
                     || plan.getString("planName").contains(planIdent)) {
-                return plan.getID("id");
+                return plan;
             }
         }
 

@@ -82,6 +82,10 @@ public class CommandArgs {
     // v4.5.1
     public static final String _BackupDirectory = "_BackupDirectory";
 
+    // v4.6
+    public static final String _EnableSystemOps = "_EnableSystemOps";
+    public static final String _AiBotDisOnDemand = "_AiBotDisOnDemand";
+
     // --
 
     /**

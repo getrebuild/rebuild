@@ -17,6 +17,7 @@ import com.rebuild.core.Application;
 import com.rebuild.core.configuration.general.DataListManager;
 import com.rebuild.core.privileges.DepartmentService;
 import com.rebuild.core.privileges.bizz.Department;
+import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.EntityController;
 import com.rebuild.web.IdParam;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -42,7 +43,7 @@ public class DepartmentController extends EntityController {
         ModelAndView mv = createModelAndView("/admin/bizuser/dept-list", "Department", user);
 
         JSON config = DataListManager.instance.getListFields("Department", user);
-        mv.getModel().put("DataListConfig", JSON.toJSONString(config));
+        mv.getModel().put("DataListConfig", JSONUtils.toSafeJson(config));
         return mv;
     }
 

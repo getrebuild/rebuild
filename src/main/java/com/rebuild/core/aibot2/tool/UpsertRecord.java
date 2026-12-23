@@ -22,7 +22,9 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.MetadataSorter;
 import com.rebuild.core.metadata.easymeta.DisplayType;
+import com.rebuild.core.metadata.easymeta.EasyField;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
+import com.rebuild.core.metadata.easymeta.PatternValue;
 import com.rebuild.core.service.general.EntityService;
 import com.rebuild.core.service.general.GeneralEntityService;
 import com.rebuild.core.service.general.GeneralEntityServiceContextHolder;
@@ -37,13 +39,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 新建/更新业务记录，字段数据由模型直接组装（纯执行器，不做 AI 解析）
- *
  * @author RB
  * @since 2026/9/23
  */
 @Slf4j
 public class UpsertRecord implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
+
+    @Override
+    public boolean isNeedConfirm() {
+        return true;
+    }
 
     @Override
     public Object tool(String arguments) throws Exception {
@@ -77,12 +87,7 @@ public class UpsertRecord implements Tool {
             changes.put("操作", StringUtils.isNotBlank(recordId) && ID.isId(recordId) ? "更新记录" : "新建记录");
             changes.put("目标实体", EasyMetaFactory.getLabel(entity));
             changes.put("记录数据", recordData);
-            return JSONUtils.toJSONObject(
-                    new String[]{"status", "needConfirm", "changes", "message"},
-                    new Object[]{"ok", true, changes,
-                            "本次操作尚未执行。保存记录会影响业务数据，请先将记录数据摘要（关键字段值与明细条数）完整转述给用户并征求确认，"
-                                    + "用户明确同意后再以相同参数并设置 confirmed=true 重新调用本工具执行保存。"
-                                    + "用户未确认或要求调整时不得执行保存"});
+            return ConfirmSupport.pendingResult(changes);
         }
 
         return saveRecord(recordJson, entity, recordId);
@@ -189,6 +194,7 @@ public class UpsertRecord implements Tool {
     private void normalizeFields(Entity entity, JSONObject data) {
         List<String> unknownFields = new ArrayList<>();
         List<String> invalidRefs = new ArrayList<>();
+        List<String> wrongFormats = new ArrayList<>();
 
         for (String key : data.keySet().toArray(new String[0])) {
             if ("metadata".equals(key) || GeneralEntityService.HAS_DETAILS.equals(key)) continue;
@@ -223,6 +229,16 @@ public class UpsertRecord implements Tool {
                         }
                     }
                 }
+            } else {
+                EasyField easyField = EasyMetaFactory.valueOf(field);
+                if (easyField instanceof PatternValue) {
+                    String str = value instanceof String ? (String) value : JSON.toJSONString(value);
+                    if (!((PatternValue) easyField).checkPattern(str)) {
+                        String formatHint = ToolHelper.fieldFormatHint(field);
+                        wrongFormats.add(EasyMetaFactory.getLabel(field) + "=" + CommonsUtils.maxstr(str, 100)
+                                + (formatHint == null ? "" : "（" + formatHint + "）"));
+                    }
+                }
             }
         }
 
@@ -234,6 +250,10 @@ public class UpsertRecord implements Tool {
             throw new KnownToolException("引用字段 " + StringUtils.join(invalidRefs, "; ")
                     + " 的值无效，必须为已存在的记录 ID。请使用 QueryRecords 工具查询引用记录获取 ID，"
                     + "记录不存在时须经用户确认后先创建该记录再填入其 ID，不得使用名称或其他文本");
+        }
+        if (!wrongFormats.isEmpty()) {
+            throw new KnownToolException("字段格式不正确 : " + StringUtils.join(wrongFormats, "; ")
+                    + "。请按上述格式要求修正值后重新调用本工具，不要原样重试");
         }
     }
 
@@ -334,28 +354,22 @@ public class UpsertRecord implements Tool {
                     continue;
                 }
 
-                if (detailMeta == null || StringUtils.isBlank(detailMeta.getString("entity"))) {
-                    Entity detailEntity = getDetailEntity(entity,
-                            detailMeta == null ? null : detailMeta.getString("entity"));
-                    if (detailEntity == null) {
+                String detailEntityHint = detailMeta == null ? null : detailMeta.getString("entity");
+                Entity detailEntity = getDetailEntity(entity, detailEntityHint);
+                if (detailEntity == null) {
+                    if (StringUtils.isBlank(detailEntityHint)) {
                         log.warn("无法匹配明细实体，跳过此明细 : {}", detailJson);
                         continue;
                     }
-                    if (detailMeta == null) {
-                        detailMeta = new JSONObject();
-                        detailJson.put("metadata", detailMeta);
-                    }
-                    detailMeta.put("entity", detailEntity.getName());
-                }
-
-                // 模型可能显式传入任意实体名，须校验其确为本主实体的明细
-                String detailEntityName = detailJson.getJSONObject("metadata").getString("entity");
-                Entity detailEntity = MetadataHelper.getEntity(detailEntityName);
-                if (detailEntity.getMainEntity() == null
-                        || !detailEntity.getMainEntity().getName().equals(entity.getName())) {
-                    throw new KnownToolException("明细实体 " + detailEntityName + " 不属于 "
+                    // 模型可能显式传入任意实体名，须校验其确为本主实体的明细
+                    throw new KnownToolException("明细实体 " + detailEntityHint + " 不属于 "
                             + EasyMetaFactory.getLabel(entity) + "，可用明细实体: " + listDetailEntityNames(entity));
                 }
+                if (detailMeta == null) {
+                    detailMeta = new JSONObject();
+                    detailJson.put("metadata", detailMeta);
+                }
+                detailMeta.put("entity", detailEntity.getName());
                 JSONObject cleanedDetail = RecordDataCleaner.cleanPostData(detailEntity, detailJson);
 
                 // DTF（明细关联主记录）字段由框架保存时自动填充，新建明细预置占位值
@@ -400,18 +414,21 @@ public class UpsertRecord implements Tool {
     private Entity getDetailEntity(Entity mainEntity, String hint) {
         Entity[] details = MetadataSorter.sortDetailEntities(mainEntity);
         if (details.length == 0) return null;
-        if (details.length == 1) return details[0];
 
-        if (StringUtils.isNotBlank(hint)) {
-            for (Entity de : details) {
-                if (de.getName().equalsIgnoreCase(hint) || EasyMetaFactory.getLabel(de).equalsIgnoreCase(hint)) {
-                    return de;
-                }
+        hint = StringUtils.trimToNull(hint);
+        if (hint == null) {
+            if (details.length == 1) return details[0];
+            // 多个明细且无法确定归属时不能默认取第一个，否则明细数据会静默写入错误的明细实体
+            throw new KnownToolException("实体 [" + EasyMetaFactory.getLabel(mainEntity) + "] 有多个明细实体，"
+                    + "请在明细的 entity 中明确指定 : " + listDetailEntityNames(mainEntity));
+        }
+
+        for (Entity de : details) {
+            if (de.getName().equalsIgnoreCase(hint) || EasyMetaFactory.getLabel(de).equalsIgnoreCase(hint)) {
+                return de;
             }
         }
-        // 多个明细且无法确定归属时不能默认取第一个，否则明细数据会静默写入错误的明细实体
-        throw new KnownToolException("实体 [" + EasyMetaFactory.getLabel(mainEntity) + "] 有多个明细实体，"
-                + "请在明细的 entity 中明确指定 : " + listDetailEntityNames(mainEntity));
+        return null;
     }
 
     /**

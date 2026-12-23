@@ -419,7 +419,7 @@ class DlgImports extends RbModalHandler {
                 })}
               </div>
               <div className="mt-2 text-right">
-                <a href="https://getrebuild.com/market/go/1220-rb-store" className="link" target="_blank" rel="noopener noreferrer">
+                <a href="https://getrebuild.com/market/go/1220-rb-store" className="link" target="_blank">
                   {$L('提交数据到 RB 仓库')}
                 </a>
               </div>

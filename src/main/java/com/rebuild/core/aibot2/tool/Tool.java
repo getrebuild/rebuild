@@ -7,15 +7,12 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.tool;
 
-import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
 import com.openai.core.JsonValue;
 import com.openai.models.FunctionDefinition;
 import com.openai.models.FunctionParameters;
 import com.openai.models.chat.completions.ChatCompletionFunctionTool;
 import com.openai.models.chat.completions.ChatCompletionTool;
-import com.rebuild.core.Application;
-import com.rebuild.core.support.CommandArgs;
 import org.springframework.util.Assert;
 
 /**
@@ -24,7 +21,32 @@ import org.springframework.util.Assert;
  */
 public interface Tool {
 
-    boolean HIDDEN_SYSTEM = !(Application.devMode() || CommandArgs.getBoolean(CommandArgs._AiBotDangersTool));
+    /**
+     * 可匿名（公开访问）
+     *
+     * @return
+     */
+    default boolean isAnonymous() {
+        return false;
+    }
+
+    /**
+     * 需批准（二次确认）
+     *
+     * @return
+     */
+    default boolean isNeedConfirm() {
+        return false;
+    }
+
+    /**
+     * 按需加载
+     *
+     * @return
+     */
+    default boolean isOnDemand() {
+        return false;
+    }
 
     /**
      * 定义
@@ -35,7 +57,16 @@ public interface Tool {
         String toolName = getClass().getSimpleName();
         JSONObject json = ToolDefs.getToolJson(toolName);
         Assert.notNull(json, "Tool definition cannot be null");
+        return buildTool(json);
+    }
 
+    /**
+     * JSON 工具定义转 ChatCompletionTool
+     *
+     * @param json
+     * @return
+     */
+    static ChatCompletionTool buildTool(JSONObject json) {
         JSONObject funcJson = json.getJSONObject("function");
         JSONObject paramsJson = funcJson.getJSONObject("parameters");
 
@@ -54,15 +85,6 @@ public interface Tool {
                 ChatCompletionFunctionTool.builder()
                         .function(fnDef)
                         .build());
-    }
-
-    /**
-     * 是否为系统工具（仅供 AI 使用，不对用户展示）
-     *
-     * @return
-     */
-    default boolean isSystem() {
-        return false;
     }
 
     /**

@@ -34,6 +34,14 @@ function _GA() {
 }
 _GA()
 
+// 是否暗色模式（?theme=dark|light 或 Cookie，未指定时跟随系统）
+var $darkPref = function () {
+  var t = $urlp('theme')
+  if (t === 'dark' || t === 'light') return t === 'dark'
+  var c = (document.cookie.match(/(?:^|;\s*)rb\.ThemeDark2=(dark|light)/) || [])[1]
+  return c ? c === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
 // PAGE INITIAL
 $(function () {
   // 多层 modal 处理
@@ -132,7 +140,7 @@ $(function () {
   $.fn.modal.Constructor.prototype._enforceFocus = function () {}
 
   // navless/frame
-  if (rb.commercial > 0 && (~~$urlp('navless') === 1 || ~~$urlp('frame') === 1)) $(document.body).addClass('rb-navless40')
+  if (rb.commercial > 0 && (~~$urlp('navless') === 1 || ~~$urlp('frame') === 1) && location.href.indexOf('/pages/minapp/') === -1) $(document.body).addClass('rb-navless40')
   if (rb.commercial > 0 && window.__BOSSKEY === true) $('.bosskey-show').removeClass('bosskey-show')
 
   // scroller
@@ -329,10 +337,11 @@ $(function () {
     }
   }
 
-  var $ai = $('.aibot-show a')
+  // v4.6 AI 入口
+  var $ai = $('.aibot-shift a')
   if ($ai[0]) {
     var _FN = function () {
-      window.AiBot && window.AiBot.init({ chatid: $storage.get('__AiBotLastChatId'), draggable: true }, true)
+      window.AiBot && window.AiBot.init({ chatid: $storage.get('__AiBotLastChatId') }, true)
     }
     $ai.on('click', _FN)
     $(document).on('keydown.aibot', null, 'shift+/', function (e) {
@@ -340,6 +349,21 @@ $(function () {
       _FN()
     })
   }
+
+  // 加载展示组件
+  $getScript('//getrebuild.com/js/_market/rbm.js?v=4.6', function () {
+    var ctx = {
+      ver: rb.ver,
+      sn: $('a[data-sn]').attr('data-sn') || '',
+      page: (location.pathname || '').replace(rb.baseUrl || '', ''),
+      url: location.href,
+      commercial: rb.commercial,
+      locale: rb.locale,
+      isAdmin: !!rb.isAdminUser,
+      aiBot: rb._allowUseAiBot ? rb._aibotName || 'Rex AI' : '',
+    }
+    window.__RBM && window.__RBM.load(ctx)
+  })
 })
 
 $(window).on('load', function () {
@@ -701,7 +725,9 @@ var _initGlobalSearch = function () {
   })
 
   // v4.5
-  $('<a class="badge aibot-quick" data-aibot="1"><i class="icon mdi mdi-shimmer"></i> ' + $L('问 AI') + '</a>').appendTo($gs)
+  if (rb._allowUseAiBot === true) {
+    $('<a class="badge aibot-quick" data-aibot="1"><i class="icon mdi mdi-shimmer ai-color"></i> ' + $L('用 Rex AI 搜索') + '</a>').appendTo($gs)
+  }
 
   $('.sidebar-elements li').each(function (idx, item) {
     var $item = $(item)
@@ -714,10 +740,11 @@ var _initGlobalSearch = function () {
   })
 
   var $es = $gs.find('a').on('click', function () {
-    var s = $('.search-input-gs').val()
+    var s = ($('.search-input-gs').val() || '').trim()
     if ($(this).hasClass('aibot-quick')) {
       $('.search-container .dropdown-toggle').dropdown('toggle')
-      window.AiBot && window.AiBot.init({ draggable: true, preset: { content: s, autoSend: true } }, false)
+      var content = s || $L('帮我找一条记录，先问我要找什么。')
+      window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: true } }, false)
       return
     }
     $storage.set('GlobalSearch-gs', s || '')
@@ -744,10 +771,11 @@ var _initGlobalSearch = function () {
       if (!$next[0]) $next = $es.first()
       _tryActive($active, $next)
     } else if (e.keyCode === 13) {
-      var s = $('.search-input-gs').val()
+      var s = ($('.search-input-gs').val() || '').trim()
       if ($active.hasClass('aibot-quick')) {
         $('.search-container .dropdown-toggle').dropdown('toggle')
-        window.AiBot && window.AiBot.init({ draggable: true, preset: { content: s, autoSend: true } }, false)
+        var content = s || $L('帮我找一条记录，先问我要找什么。')
+        window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: true } }, false)
         return
       }
       $storage.set('GlobalSearch-gs', s || '')
@@ -780,6 +808,18 @@ var _showGlobalSearch = function (gs, $gs) {
 
 // 全局新建
 var _initGlobalCreate = function () {
+  var $gc = $('.global-create2 .dropdown-menu')
+
+  // v4.5
+  if (rb._allowUseAiBot === true) {
+    $('<a class="dropdown-item aibot-quick"><i class="icon mdi mdi-shimmer ai-color"></i>' + $L('用 Rex AI 新建') + '</a>')
+      .appendTo($gc)
+      .on('click', function () {
+        var content = $L('帮我新建一条记录，先问我要建哪类记录、填哪些内容。')
+        window.AiBot && window.AiBot.init({ preset: { content: content, autoSend: true } }, false)
+      })
+  }
+
   var entities = []
   $('.sidebar-elements li').each(function () {
     var e = $(this).data('entity')
@@ -789,7 +829,6 @@ var _initGlobalCreate = function () {
 
   $.get('/app/entity/extras/check-creates?entity=' + entities.join(','), function (res) {
     if (res.data && res.data.length > 0) {
-      var $gc = $('.global-create2 .dropdown-menu')
       $gc.perfectScrollbar()
       $(res.data).each(function () {
         var $item = $('<a class="dropdown-item"><i class="icon zmdi zmdi-' + this.icon + '"></i>' + this.entityLabel + '</a>').appendTo($gc)
@@ -1095,10 +1134,16 @@ var $initReferenceSelect2 = function (el, option) {
 
 // 搜索 text/id
 // https://select2.org/searching#customizing-how-results-are-matched
+var $pinyinLoading = false
 var $select2MatcherAll = function (params, data) {
-  $usePinyin(function () {
-    console.log('pinyin-pro.min.js loaded')
-  })
+  if (!window.pinyinPro && !$pinyinLoading) {
+    $pinyinLoading = true
+    $usePinyin(function () {
+      $pinyinLoading = false
+      var $search = $('.select2-container--open .select2-search__field')
+      if (window.pinyinPro && $search.length > 0 && $search.val()) $search.trigger('input')
+    })
+  }
 
   if ($trim(params.term) === '') return data
   if (typeof data.text === 'undefined') return null
@@ -1109,8 +1154,10 @@ var $select2MatcherAll = function (params, data) {
     if ((item.text || '').toLowerCase().indexOf(s) > -1 || (item.id || '').toLowerCase().indexOf(s) > -1) return true
     // v4.2
     if (window.pinyinPro) {
-      var pinyin = window.pinyinPro.pinyin(item.text, { toneType: 'none' }).replace(/\s+/g, '')
-      return pinyin && pinyin.toLowerCase().indexOf(s) > -1
+      var full = window.pinyinPro.pinyin(item.text, { toneType: 'none' }).replace(/\s+/g, '')
+      if (full && full.toLowerCase().indexOf(s) > -1) return true
+      var first = window.pinyinPro.pinyin(item.text, { pattern: 'first', toneType: 'none' }).replace(/\s+/g, '')
+      return first && first.toLowerCase().indexOf(s) > -1
     }
     return false
   }
@@ -1294,13 +1341,20 @@ var $expired = function (date, offset) {
 // 友好时间显示
 var $fromNow = function (date) {
   var m = $moment(date)
-  return Math.abs(moment().diff(m)) < 6000 ? $L('刚刚') : m.fromNow()
+  if (!m || !m.isValid()) return '-'
+
+  var d = Math.abs(moment().diff(m)) / 1000 // s
+  if (d < 60) return $L('刚刚')
+  if (d >= 60 * 60 * 24 * 26) return $shortDate(date)
+  return m.fromNow()
 }
 
-// 友好时间显示
-var $toNow = function (date) {
+// 短日期显示（当年省略年份）
+var $shortDate = function (date) {
   var m = $moment(date)
-  return Math.abs(moment().diff(m)) < 6000 ? $L('刚刚') : m.toNow()
+  if (!m || !m.isValid()) return ''
+  var format = m.year() === moment().year() ? 'MM-DD HH:mm' : 'YYYY-MM-DD HH:mm'
+  return m.format(format)
 }
 
 //  获取语言（PH_KEY）
@@ -1361,7 +1415,7 @@ var $useMermaid = function (cb) {
     console.error('[Mermaid] Failed to load: mermaid is undefined after script load')
   }
   $useScript(
-    '/assets/lib/charts/mermaid.min.js?v=11.17.2',
+    '/assets/lib/charts/mermaid.min.js?v=12.3.0',
     function () {
       _exposeMermaid()
       typeof cb === 'function' && cb()
@@ -1450,22 +1504,24 @@ var $isSysMask = function (label) {
 
 // 分页计算
 var $pages = function (tp, cp) {
+  var mid = 3 // 中部连续页码数（含当前页，须为奇数）
+  var half = (mid - 1) / 2
   var pages = []
   if (tp <= 8) {
     for (var i = 1; i <= tp; i++) pages.push(i)
     return pages
   }
-  if (tp - cp <= 5) {
+  if (tp - cp <= mid) {
     pages.push(1)
     pages.push('.')
-    for (var i = tp - 5; i <= tp; i++) pages.push(i)
+    for (var i = tp - mid; i <= tp; i++) pages.push(i)
     return pages
   }
 
   if (cp > tp) cp = tp
-  if (cp <= 4) cp = 4
-  var begin = cp - 2,
-    end = cp + 3
+  if (cp <= half + 2) cp = half + 2 // 中部起点钳制在第2页
+  var begin = cp - half,
+    end = begin + mid
   if (begin < 1) begin = 1
   if (end > tp) end = tp
   if (begin > 1) pages.push(1)
@@ -1568,7 +1624,7 @@ function $clipboard(target, tips) {
 
 function $clipboard2(target, text) {
   var $el = $(target)
-  text = text || $el.data('clipboard-text') || $el.text() || ''
+  text = text || $el.data('clipboard-text') || $el.val() || $el.text() || ''
 
   $clipboard(text)
   $el.addClass('copied-check')
@@ -1780,6 +1836,7 @@ function $modalDraggable($modal, option) {
       handle: '.modal-header',
       containment: option.containment === false ? false : 'window',
       scroll: false,
+      iframeFix: true,
       start: function () {
         $(this).css({
           right: 'unset',
@@ -1994,4 +2051,43 @@ function $showFireworks(c) {
   setTimeout(function () {
     container.remove()
   }, 1800)
+}
+
+// 长按（触屏，事件委托）。callback(this 为命中元素)，长按后自动抑制随后的 click
+var $onLongPress = function (el, selector, callback, delay) {
+  var timer = null
+  var start = null
+  var fired = false
+  $(el)
+    .on('touchstart', selector, function (e) {
+      var t = e.originalEvent.touches[0]
+      var self = this
+      start = { x: t.clientX, y: t.clientY }
+      fired = false
+      timer = setTimeout(function () {
+        timer = null
+        fired = true
+        callback.call(self, e)
+      }, delay || 500)
+    })
+    .on('touchmove', selector, function (e) {
+      if (!timer) return
+      var t = e.originalEvent.touches[0]
+      if (Math.abs(t.clientX - start.x) > 10 || Math.abs(t.clientY - start.y) > 10) {
+        clearTimeout(timer)
+        timer = null
+      }
+    })
+    .on('touchend touchcancel', selector, function () {
+      if (timer) {
+        clearTimeout(timer)
+        timer = null
+      }
+    })
+    .on('click', selector, function (e) {
+      if (fired) {
+        fired = false
+        $stopEvent(e, true)
+      }
+    })
 }

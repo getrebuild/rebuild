@@ -47,11 +47,25 @@ public class MarkdownChunkStrategy implements ChunkStrategy {
             String title = extractTitle(section);
 
             if (section.length() > maxChunkSize) {
-                List<Chunk> subChunks = new TextChunkStrategy().chunk(section, maxChunkSize);
-                for (Chunk sc : subChunks) {
-                    chunks.add(new Chunk(title != null ? title : sc.getTitle(),
-                            sc.getContent(), index, sc.getKeywords()));
-                    index++;
+                String body = stripTitle(section);
+                if (isTable(body)) {
+                    // 节内是表格（如 Excel 单表），按行切分并重复表头
+                    List<Chunk> subChunks = new TableChunkStrategy().chunk(body, maxChunkSize);
+                    for (int i = 0; i < subChunks.size(); i++) {
+                        Chunk sc = subChunks.get(i);
+                        String subTitle = title == null
+                                ? sc.getTitle()
+                                : i == 0 ? title : title + "（续" + (i + 1) + "）";
+                        chunks.add(new Chunk(subTitle, sc.getContent(), index, sc.getKeywords()));
+                        index++;
+                    }
+                } else {
+                    List<Chunk> subChunks = new TextChunkStrategy().chunk(section, maxChunkSize);
+                    for (Chunk sc : subChunks) {
+                        chunks.add(new Chunk(title != null ? title : sc.getTitle(),
+                                sc.getContent(), index, sc.getKeywords()));
+                        index++;
+                    }
                 }
             } else {
                 chunks.add(new Chunk(title, section, index,
@@ -72,5 +86,32 @@ public class MarkdownChunkStrategy implements ChunkStrategy {
         Matcher m = HEADING.matcher(firstLine);
         if (m.find()) return m.group(2).trim();
         return null;
+    }
+
+    /**
+     * 去掉首行标题，返回正文
+     */
+    private static String stripTitle(String section) {
+        int nl = section.indexOf('\n');
+        if (nl < 0) return section;
+        String firstLine = section.substring(0, nl).trim();
+        return HEADING.matcher(firstLine).find() ? section.substring(nl + 1).trim() : section;
+    }
+
+    /**
+     * 内容是否为带标题的 Markdown。
+     */
+    static boolean isMarkdown(String content) {
+        return StringUtils.isNotBlank(content) && HEADING.matcher(content).find();
+    }
+
+    /**
+     * 正文是否为 Markdown 表格（首行是表头）
+     */
+    static boolean isTable(String content) {
+        if (StringUtils.isBlank(content)) return false;
+        String text = content.trim();
+        return text.startsWith("|")
+                && (text.contains("|---") || text.contains("| ---"));
     }
 }

@@ -368,7 +368,7 @@ public class ReferenceSearchController extends EntityController {
 
         JSON config = DataListManager.instance.getListFields(
                 searchEntity.getName(), user, DataListManager.SYS_REFERENCE);
-        mv.getModel().put("DataListConfig", JSON.toJSONString(config));
+        mv.getModel().put("DataListConfig", JSONUtils.toSafeJson(config));
 
         // 可新建
         mv.getModel().put("canCreate",
@@ -394,7 +394,7 @@ public class ReferenceSearchController extends EntityController {
             JSONArray o = (JSONArray) iter.next();
             if (!"asideCategory".equals(o.getString(2))) iter.remove();
         }
-        mv.getModel().put("advListAsideShows", asideShows);
+        mv.getModel().put("advListAsideShows", JSONUtils.toSafeJson(asideShows));
 
         return mv;
     }

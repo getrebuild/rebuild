@@ -21,13 +21,16 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.List;
 
 /**
- * 获取单条记录的完整字段详情
- *
  * @author devezhao
  * @since 2026/8/9
  */
 @Slf4j
 public class GetRecord implements Tool {
+
+    @Override
+    public boolean isAnonymous() {
+        return true;
+    }
 
     @Override
     public Object tool(String arguments) throws Exception {

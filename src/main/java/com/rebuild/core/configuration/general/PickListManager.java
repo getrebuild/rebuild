@@ -13,6 +13,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.rebuild.core.Application;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.ConfigManager;
+import com.rebuild.core.service.general.QuickCodeReindexTask;
 import com.rebuild.utils.JSONUtils;
 import org.apache.commons.lang.StringUtils;
 
@@ -86,7 +87,8 @@ public class PickListManager implements ConfigManager {
                         .set("default", o[2])
                         .set("hide", o[3])
                         .set("mask", o[4])
-                        .set("color", StringUtils.defaultIfBlank((String) o[5], null));
+                        .set("color", StringUtils.defaultIfBlank((String) o[5], null))
+                        .set("quickCode", QuickCodeReindexTask.generateQuickCode((String) o[1]));
                 list.add(entry);
             }
 

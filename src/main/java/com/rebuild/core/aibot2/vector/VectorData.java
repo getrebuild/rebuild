@@ -19,6 +19,18 @@ public interface VectorData {
     String NN = "\n\n";
 
     int MAX_VECTOR_LENGTH = 65535;
+    /**
+     * 知识库图片描述清单文件名
+     */
+    String IMAGES_MANIFEST = "images.json";
+    /**
+     * 原始文档页码标记（知识库构建内部使用，格式参数为页码）
+     */
+    String SOURCE_PAGE_MARKER = "[[__RB_PAGE:%d__]]";
+    /**
+     * 知识库构建的单份资料上限，与文档解析缓冲一致（聊天推送仍用 {@link #MAX_VECTOR_LENGTH}）
+     */
+    int MAX_DOCUMENT_LENGTH = 50 * 1024 * 1024;
 
     /**
      * @return

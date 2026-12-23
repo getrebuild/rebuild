@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Rebuild 导航菜单配置数据体",
+  "description": "LayoutConfig 表中 config 字段（applyType=NAV）的结构，定义导航菜单项",
+  "type": "array",
+  "items": { "$ref": "#/$defs/navItem" },
+  "$defs": {
+    "navItem": {
+      "type": "object",
+      "required": ["text", "type", "value"],
+      "additionalProperties": false,
+      "properties": {
+        "text": { "type": "string", "description": "菜单显示文字" },
+        "type": {
+          "type": "string",
+          "enum": ["BUILTIN", "ENTITY", "URL"],
+          "description": "类型：BUILTIN=内置、ENTITY=实体、URL=外部链接"
+        },
+        "value": {
+          "type": "string",
+          "description": "值。BUILTIN: $PARENT$/$FILEMRG$/$FEEDS$/$PROJECT$/$CONTACT$/$DASHBOARD$/$APPROVAL$/$DIVIDER$；ENTITY: 实体名；URL: 链接地址（可选 ::Entity 绑定权限）"
+        },
+        "sub": {
+          "type": "array",
+          "description": "子菜单列表（仅 $PARENT$）",
+          "items": { "$ref": "#/$defs/navItem" }
+        }
+      }
+    }
+  }
+}
