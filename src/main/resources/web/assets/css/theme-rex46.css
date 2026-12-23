@@ -201,7 +201,7 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:hover,
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:focus {
   color: var(--rex-text);
-  background-color: rgba(var(--rex-primary-rgb), 0.06);
+  background-color: var(--rex-topbar-hover-bg, rgba(var(--rex-primary-rgb), 0.06));
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.active > a.nav-link,

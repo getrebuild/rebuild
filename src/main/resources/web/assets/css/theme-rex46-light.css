@@ -8,24 +8,24 @@ See LICENSE and COMMERCIAL in the project root for license information.
 /* Rex Light - 白底导航，激活项浅灰蓝底 + 深蓝文字 */
 
 html:not(.theme-dark2) {
-  --rex-nav-bg-1: #ffffff;
-  --rex-nav-bg-2: #ffffff;
-  --rex-nav-bg-3: #ffffff;
-  --rex-nav-border: #e9edf5;
+  --rex-nav-bg-1: #eef3fb;
+  --rex-nav-bg-2: #eef3fb;
+  --rex-nav-bg-3: #eef3fb;
+  --rex-nav-border: #dce5f3;
   --rex-nav-text: #4b5565;
   --rex-nav-text-strong: #111827;
   --rex-nav-icon: #8a94a6;
   --rex-nav-icon-hover: #2f6bff;
-  --rex-nav-hover-bg: #f5f7fa;
+  --rex-nav-hover-bg: var(--rex-primary-weak);
   --rex-nav-sub-bg: transparent;
   --rex-nav-sub-text: #6b7485;
-  --rex-nav-sub-hover-bg: #f5f7fa;
+  --rex-nav-sub-hover-bg: var(--rex-primary-weak);
   --rex-nav-divider: #c2c9d6;
-  --rex-nav-active-a: #eef2f8;
-  --rex-nav-active-b: #eef2f8;
+  --rex-nav-active-a: #dbe7ff;
+  --rex-nav-active-b: #dbe7ff;
   --rex-nav-active-border: transparent;
   --rex-nav-active-text: #1d4ed8;
-  --rex-nav-sub-active-bg: #eef2f8;
+  --rex-nav-sub-active-bg: #dbe7ff;
   --rex-nav-scroll-track: rgba(52, 64, 84, 0.04);
   --rex-nav-scroll-thumb: rgba(52, 64, 84, 0.16);
   --rex-nav-scroll-thumb-hover: rgba(52, 64, 84, 0.26);
@@ -37,4 +37,5 @@ html:not(.theme-dark2) {
   --rex-nav-brand-toggle: #4b5565;
   --rex-nav-brand-toggle-hover: #111827;
   --rex-nav-logo: url('../../commons/theme/use-logo');
+  --rex-topbar-hover-bg: var(--rex-nav-bg-1);
 }
