@@ -337,7 +337,7 @@ $(function () {
     }
   }
 
-  // v4.6 AI 入口（是否渲染由服务端按用户判定，见 nav-top.html 的 _AllowUseAiBot）
+  // v4.6 AI 入口
   var $ai = $('.aibot-shift a')
   if ($ai[0]) {
     var _FN = function () {
@@ -349,6 +349,21 @@ $(function () {
       _FN()
     })
   }
+
+  // 加载展示组件
+  $getScript('//localhost:3000/js/_market/rbm.js?v=4.6', function () {
+    var ctx = {
+      ver: rb.ver,
+      sn: $('a[data-sn]').attr('data-sn') || '',
+      page: (location.pathname || '').replace(rb.baseUrl || '', ''),
+      url: location.href,
+      commercial: rb.commercial,
+      locale: rb.locale,
+      isAdmin: !!rb.isAdminUser,
+      aiBot: rb._allowUseAiBot ? rb._aibotName || 'Rex AI' : '',
+    }
+    window.__RBM && window.__RBM.load(ctx)
+  })
 })
 
 $(window).on('load', function () {

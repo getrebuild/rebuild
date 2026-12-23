@@ -160,22 +160,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
   }
 
   rb.locale = rb.locale || 'zh_CN'
-
-  // 加载展示组件
-  $(function () {
-    $getScript('//getrebuild.com/js/_market/rbm.js?v=4.6', function () {
-      var ctx = {
-        ver: rb.ver,
-        sn: $('a[data-sn]').attr('data-sn') || '',
-        page: (location.pathname || '').replace(rb.baseUrl || '', ''),
-        url: location.href,
-        commercial: rb.commercial,
-        locale: rb.locale,
-        isAdmin: !!rb.isAdminUser,
-      }
-      window.__RBM && window.__RBM.load(ctx)
-    })
-  })
 })(jQuery)
 
 // extends Array
