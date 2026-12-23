@@ -107,9 +107,9 @@ public final class ConfirmSupport {
             throw new KnownToolException("确认草稿已过期或不存在，请重新生成内容后再提交确认");
         }
 
+        // 以草稿缓存为唯一来源，确认时不接受其它参数覆盖，避免确认后内容被改写
         JSONObject base = ToolHelper.parseObject(cached);
         if (base == null) base = new JSONObject();
-        base.putAll(args);  // 本次显式字段优先，允许确认时微调
         base.put("confirmed", true);
         base.remove("draftId");
         return base.toJSONString();
