@@ -16,10 +16,10 @@ html:not(.theme-dark2) {
   --rex-nav-text-strong: #111827;
   --rex-nav-icon: #8a94a6;
   --rex-nav-icon-hover: #2f6bff;
-  --rex-nav-hover-bg: var(--rex-primary-weak);
+  --rex-nav-hover-bg: #e4ecfc;
   --rex-nav-sub-bg: transparent;
   --rex-nav-sub-text: #6b7485;
-  --rex-nav-sub-hover-bg: var(--rex-primary-weak);
+  --rex-nav-sub-hover-bg: #e4ecfc;
   --rex-nav-divider: #c2c9d6;
   --rex-nav-active-a: #dbe7ff;
   --rex-nav-active-b: #dbe7ff;
@@ -37,5 +37,5 @@ html:not(.theme-dark2) {
   --rex-nav-brand-toggle: #4b5565;
   --rex-nav-brand-toggle-hover: #111827;
   --rex-nav-logo: url('../../commons/theme/use-logo');
-  --rex-topbar-hover-bg: var(--rex-nav-bg-1);
+  --rex-topbar-hover-bg: rgba(47, 107, 255, 0.1);
 }

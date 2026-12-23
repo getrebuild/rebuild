@@ -330,8 +330,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
   top: 52px;
   width: 230px;
   right: -240px;
-  background-color: var(--rex-nav-bg-1);
-  border-left: 1px solid var(--rex-nav-border);
+  background-color: #eef3fb;
+  border-left: 1px solid #dce5f3;
   box-shadow: -4px 0 4px rgba(0, 0, 0, 0.1);
   padding: 0;
   display: flex;
@@ -389,11 +389,11 @@ html.theme-dark2 .chat-sidebar .chat-list ul > li.active {
 }
 
 .chat-sidebar .chat-list ul > li:hover {
-  background-color: var(--rex-nav-hover-bg);
+  background-color: #e4ecfc;
 }
 
 .chat-sidebar .chat-list ul > li.active {
-  background-color: var(--rex-nav-active-a);
+  background-color: #dbe7ff;
 }
 
 .chat-sidebar .chat-list ul > li > a {

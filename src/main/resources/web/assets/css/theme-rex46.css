@@ -48,7 +48,7 @@ html:not(.theme-dark2) {
   --rex-nav-icon: #8fa6d4;
   --rex-nav-icon-hover: #fff;
   --rex-nav-hover-bg: rgba(255, 255, 255, 0.07);
-  --rex-nav-sub-bg: rgba(0, 0, 0, 0.18);
+  --rex-nav-sub-bg: transparent;
   --rex-nav-sub-text: #a8badf;
   --rex-nav-sub-hover-bg: rgba(255, 255, 255, 0.07);
   --rex-nav-divider: #6c84b8;
@@ -201,7 +201,7 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:hover,
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:focus {
   color: var(--rex-text);
-  background-color: var(--rex-topbar-hover-bg, rgba(var(--rex-primary-rgb), 0.06));
+  background-color: var(--rex-topbar-hover-bg, rgba(47, 107, 255, 0.1));
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.active > a.nav-link,
