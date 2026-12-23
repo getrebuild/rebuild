@@ -74,7 +74,11 @@ public class KnowledgeBuilder {
     // 专用串行构建队列。单线程保证同一知识库不会并发构建（避免页面删插竞态），
     // 且不占用全局 TaskExecutors 单线程队列，避免长耗时构建阻塞系统日志等任务
     private static final ExecutorService BUILD_EXEC = new ThreadPoolExecutor(
-            1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
+            1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), r -> {
+        Thread thread = new Thread(r, "AibotKnowledgeBuilder");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     // 已排队待执行的构建任务（同一知识库只允许排队一个）
     private static final Set<ID> PENDING_BUILDS = ConcurrentHashMap.newKeySet();

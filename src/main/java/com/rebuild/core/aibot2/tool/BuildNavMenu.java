@@ -53,7 +53,8 @@ public class BuildNavMenu implements Tool, AdminGuard {
     // 内置菜单可用值
     private static final Set<String> BUILTIN_VALUES = new HashSet<>(Arrays.asList(
             NavManager.NAV_PARENT, NavManager.NAV_FILEMRG, NavManager.NAV_FEEDS, NavManager.NAV_PROJECT,
-            NavManager.NAV_CONTACT, NavManager.NAV_DASHBOARD, NavManager.NAV_APPROVAL, NavManager.NAV_DIVIDER));
+            NavManager.NAV_CONTACT, NavManager.NAV_DASHBOARD, NavManager.NAV_APPROVAL, NavManager.NAV_MINAPP,
+            NavManager.NAV_DIVIDER));
 
     private static final String TYPE_BUILTIN = "BUILTIN";
     private static final String TYPE_ENTITY = "ENTITY";
@@ -157,6 +158,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
             if (StringUtils.isBlank(type) || StringUtils.isBlank(value)) {
                 throw new KnownToolException(at + "缺少 type 或 value");
             }
+            item.put("type", type);
 
             JSONArray sub = item.getJSONArray("sub");
 

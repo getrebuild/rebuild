@@ -5,7 +5,7 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-/* Rex Light - 白底导航，激活项浅灰蓝底 + 深蓝文字 */
+/* Rex Light 浅色 */
 
 html:not(.theme-dark2) {
   --rex-nav-bg-1: #eef3fb;

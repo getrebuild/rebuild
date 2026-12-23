@@ -106,7 +106,7 @@ public class DatabaseFixer {
             });
         }
 
-        if (dbVer <= 85 && !BooleanUtils.toBoolean(KVStorage.getCustomValue(KEY_46))) {
+        if (dbVer <= 86 && !BooleanUtils.toBoolean(KVStorage.getCustomValue(KEY_46))) {
             log.info("Database fixing `{}` ...", KEY_46);
             ThreadPool.exec(() -> {
                 try {
