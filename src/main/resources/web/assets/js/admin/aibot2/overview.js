@@ -14,20 +14,9 @@ const ovPad2 = (n) => String(n).padStart(2, '0')
 
 const ovFormatDate = (d) => `${d.getFullYear()}-${ovPad2(d.getMonth() + 1)}-${ovPad2(d.getDate())}`
 
-// 词元数简写：中文用万/百万/亿，英文用 K/M/B
+// 词元数简写：K/M/B
 const ovTokenParts = (token) => {
   const n = Number(token) || 0
-  if (rb.locale === 'zh_CN') {
-    const units = [
-      [1e8, '亿'],
-      [1e6, '百万'],
-      [1e4, '万'],
-    ]
-    for (const [base, unit] of units) {
-      if (Math.abs(n) >= base) return [(n / base).toFixed(2).replace(/\.?0+$/, ''), unit]
-    }
-    return [String(n), '']
-  }
   const units = [
     [1e9, 'B'],
     [1e6, 'M'],

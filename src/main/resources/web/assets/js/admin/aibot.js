@@ -99,11 +99,31 @@ const _renderMcpConfig = function () {
 $(document).ready(() => {
   if ($('.J_mcpConfig').length) _renderMcpConfig()
 
+  // 词元数简写：K/M/B
+  const formatToken = (token) => {
+    const n = Number(token) || 0
+    const units = [
+      [1e9, 'B'],
+      [1e6, 'M'],
+      [1e3, 'K'],
+    ]
+    for (const [base, unit] of units) {
+      if (Math.abs(n) >= base) return (n / base).toFixed(1).replace(/\.0$/, '') + unit
+    }
+    return String(n)
+  }
+
   $.get('./aibot/stats', (res) => {
     const data = res.data || {}
+    // 接口返回的词元数为万单位
+    const tokens = (Number(data.aibotCount) || 0) * 10000
     let $el = $('.J_stats-aibot')
-    $el.find('strong').text(data.aibotCount || 0)
-    $renderStats(data.aibot, $el)
+    $el.find('strong').text(formatToken(tokens))
+    $renderStats(
+      (data.aibot || []).map((item) => [item[0], (Number(item[1]) || 0) * 10000]),
+      $el,
+      formatToken,
+    )
 
     $el = $('.J_stats-chats')
     $el.find('strong').text(data.chats || 0)
