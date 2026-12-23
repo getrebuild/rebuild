@@ -150,7 +150,7 @@ class Chat extends React.Component {
   }
 
   // agentId 未指定（undefined）时沿用上次选择的 agent，指定 null 则为默认 agent
-  // keepView 为 true 时保留当前欢迎页内容，避免切换智能体时闪白
+  // keepView 为 true 时不先清空当前欢迎页，等新数据返回再替换，避免切换智能体时闪白
   initChat(chatid, agentId, keepView) {
     const useLastAgent = agentId === undefined && !chatid
 
@@ -200,11 +200,6 @@ class Chat extends React.Component {
           defaultDisabled: !!d.defaultDisabled,
         })
         let messages = d.messages || []
-        // 切换智能体时保留当前欢迎语，只更新推荐问题
-        if (keepView) {
-          const prevWelcome = this._ChatMessages._welcomeMsg
-          if (prevWelcome && messages.length === 1) messages[0].content = prevWelcome.content
-        }
         // 最后一条是用户消息，说明 AI 还在回答中（刷新中断场景）
         if (messages.length > 0 && messages[messages.length - 1].role === 'user') {
           messages = [
@@ -730,7 +725,11 @@ class ChatWelcome extends React.Component {
         <div className="welcome-logo">
           <img src={`${rb.baseUrl}/assets/img/rex-logo-512x512.png`} alt="AI" />
         </div>
-        {!$empty(this.props.welcome) && <p className="welcome-line">{this.props.welcome}</p>}
+        {!$empty(this.props.welcome) && (
+          <p className="welcome-line" key={agentId || 'default'}>
+            {this.props.welcome}
+          </p>
+        )}
         {agents.length > 1 && (
           <ul className="nav nav-tabs nav-tabs-segment welcome-agents">
             {agents.map((a) => {
@@ -747,7 +746,7 @@ class ChatWelcome extends React.Component {
           </ul>
         )}
         {suggests.length > 0 && (
-          <div className="chat-suggest">
+          <div className="chat-suggest" key={`suggest-${agentId || 'default'}`}>
             <div className="welcome-suggest-label">{$L('试试这样说')}</div>
             <div className="welcome-suggest-list">
               {suggests.map((q, idx) => (

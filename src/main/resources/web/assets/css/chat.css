@@ -772,10 +772,14 @@ body:has(.preview-modal.rich-preview) {
   margin: auto 0;
 }
 
+.chat-welcome {
+  overflow: hidden;
+}
+
 .chat-welcome .welcome-logo {
   width: 64px;
   height: 64px;
-  margin: 0 auto 12px;
+  margin: 6px auto 12px;
   background-color: #f4f8ff;
   border-radius: 22%;
   box-shadow: 0 0 0 2px #d6e3ff;
@@ -799,6 +803,11 @@ html.theme-dark2 .chat-welcome .welcome-logo {
   font-weight: 500;
   line-height: 1.6;
   color: #2b2f36;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+  animation: welcome-page-in 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
 .chat-welcome .welcome-agents {
@@ -831,6 +840,18 @@ html.theme-dark2 .chat-welcome .welcome-logo {
 .chat-welcome .chat-suggest {
   margin-top: 22px;
   min-height: 200px;
+  animation: welcome-page-in 0.32s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@keyframes welcome-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .chat-welcome .welcome-suggest-list {
@@ -843,6 +864,7 @@ html.theme-dark2 .chat-welcome .welcome-logo {
 .chat-welcome .chat-suggest .badge {
   padding: 5px 11px;
   margin: 0;
+  border: 1px solid var(--rb-dark-border, #e6e8eb);
   border-radius: 10px;
   font-size: 13px;
   cursor: pointer;
