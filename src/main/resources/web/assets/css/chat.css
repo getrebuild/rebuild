@@ -778,6 +778,7 @@ body:has(.preview-modal.rich-preview) {
   margin: 0 auto 12px;
   background-color: #f4f8ff;
   border-radius: 22%;
+  box-shadow: 0 0 0 2px #d6e3ff;
 }
 
 .chat-welcome .welcome-logo img {

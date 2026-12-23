@@ -728,7 +728,7 @@ class ChatWelcome extends React.Component {
     return (
       <div className="chat-welcome">
         <div className="welcome-logo">
-          <img src={`${rb.baseUrl}/assets/img/rex-logo-outline-512x512.png`} alt="AI" />
+          <img src={`${rb.baseUrl}/assets/img/rex-logo-512x512.png`} alt="AI" />
         </div>
         {!$empty(this.props.welcome) && <p className="welcome-line">{this.props.welcome}</p>}
         {agents.length > 1 && (
@@ -1194,7 +1194,7 @@ class ChatMessage extends React.Component {
               <i className={`icon mdi ai-color ${this.props.agentIcon}`} />
             </span>
           ) : (
-            <img src={`${rb.baseUrl}/assets/img/rex-logo-filled-512x512.png`} alt="AI" />
+            <img src={`${rb.baseUrl}/assets/img/rex-logo-512x512.png`} alt="AI" />
           )}
         </div>
         <div className="msg-content">
