@@ -1046,6 +1046,7 @@ a.link.link-icon::after {
 
 .form-layout > .row .form-group > .col-form-control {
   flex: 1;
+  min-width: 0;
   position: relative;
 }
 

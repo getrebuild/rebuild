@@ -53,6 +53,13 @@ public class Numerical extends Axis {
         return super.getLabel() + (StringUtils.isBlank(label) ? getFormatCalc().getLabel() : "");
     }
 
+    /**
+     * 原始字段 SQL 名（不做聚合）
+     */
+    public String getFieldSqlName() {
+        return super.getSqlName();
+    }
+
     @Override
     public String getSqlName() {
         if (FormatCalc.NONE == getFormatCalc()) {

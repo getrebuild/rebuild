@@ -26,6 +26,8 @@ import java.util.List;
  */
 public class ParetoChart extends Bar3Chart {
 
+    private static final String FKEY_COPY_SUFFIX = "Copy";
+
     protected ParetoChart(JSONObject config) {
         super(config);
     }
@@ -70,6 +72,13 @@ public class ParetoChart extends Bar3Chart {
     }
 
     @Override
+    protected Double getDetailAvg(Numerical num) {
+        // 累计占比非明细聚合
+        if (num.getFkey() != null && num.getFkey().endsWith(FKEY_COPY_SUFFIX)) return null;
+        return super.getDetailAvg(num);
+    }
+
+    @Override
     public Numerical[] getNumericals() {
         Numerical[] ns = super.getNumericals();
         Numerical ns0 = ns[0];
@@ -77,7 +86,7 @@ public class ParetoChart extends Bar3Chart {
         Numerical n1 = new Numerical(ns0.getFkey(), ns0.getField(), FormatSort.DESC, ns0.getFormatCalc(),
                 ns0.getLabel(), ns0.getScale(), ns0.getUnit(), ns0.getColor(), ns0.getFormatFormula(), ns0.getFilter(), ns0.getParentField());
         // 累计占比
-        Numerical n2 = new Numerical(ns0.getFkey() + "Copy", ns0.getField(), FormatSort.DESC, ns0.getFormatCalc(),
+        Numerical n2 = new Numerical(ns0.getFkey() + FKEY_COPY_SUFFIX, ns0.getField(), FormatSort.DESC, ns0.getFormatCalc(),
                 Language.L("累计占比"), 2, 0, null, null, ns0.getFilter(), ns0.getParentField());
         return new Numerical[]{n1, n2};
     }

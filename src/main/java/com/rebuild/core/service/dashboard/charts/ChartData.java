@@ -617,6 +617,36 @@ public abstract class ChartData extends SetUser implements ChartSpec {
     }
 
     /**
+     * 明细数据平均值
+     *
+     * @param num
+     * @return 非数值字段或公式列返回 null
+     */
+    protected Double getDetailAvg(Numerical num) {
+        return getDetailAvg(num, num);
+    }
+
+    /**
+     * 明细数据平均值，使用指定数值轴的过滤条件
+     *
+     * @param num
+     * @param withFilterNum
+     * @return
+     */
+    protected Double getDetailAvg(Numerical num, Numerical withFilterNum) {
+        if (num.getFormatFormula() != null) return null;
+
+        DisplayType dt = EasyMetaFactory.getDisplayType(num.getField());
+        if (dt != DisplayType.NUMBER && dt != DisplayType.DECIMAL) return null;
+
+        String sql = MessageFormat.format("select avg({0}) from {1} where {2}",
+                num.getFieldSqlName(), getSourceEntity().getName(), getFilterSql(withFilterNum));
+        Object[] res = createQuery(sql).unique();
+        if (res == null || res[0] == null) return null;
+        return ObjectUtils.toDouble(res[0]);
+    }
+
+    /**
      * @param nums
      * @return
      * @see Numerical#getFilter()
