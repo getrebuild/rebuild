@@ -22,7 +22,6 @@ import com.rebuild.core.aibot2.tool.ScheduleTask;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.service.notification.Message;
 import com.rebuild.core.service.notification.MessageBuilder;
-import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.distributed.DistributedJobLock;
 import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -126,7 +125,6 @@ public class AiBotScheduleJob extends DistributedJobLock {
         ID oldUser = null;
         boolean oldNonInteractive = false;
         boolean success = false;
-        String chatId = null;
 
         try {
             IN_PROGRESS.add(taskIdStr);
@@ -145,17 +143,11 @@ public class AiBotScheduleJob extends DistributedJobLock {
                 return;
             }
 
-            String[] askResult = ChatManager.ask(new AskRequest(content)
+            String aiResponse = ChatManager.ask(new AskRequest(content)
                     .setUser(user)
-                    .setSource(ChatManager.SOURCE_SYS + "AiBotScheduleJob"));
-            String aiResponse = askResult[0];
-            chatId = askResult.length > 1 ? askResult[1] : null;
+                    .setSource(ChatManager.SOURCE_SYS + "AiBotScheduleJob"))[0];
 
             String message = String.format("**[%s]**\n\n%s", subject, aiResponse);
-            if (StringUtils.isNotBlank(chatId)) {
-                message += String.format("\n\n[查看会话](%s)",
-                        RebuildConfiguration.getHomeUrl("/aibot/chat#chatid=" + chatId));
-            }
             Application.getNotifications().send(
                     MessageBuilder.createMessage(user, message, Message.TYPE_DEFAULT));
 
