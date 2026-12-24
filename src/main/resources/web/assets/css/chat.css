@@ -263,7 +263,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, rgba(254, 82, 129, 0.14), rgba(71, 78, 254, 0.14));
+  background: linear-gradient(100deg, #eaf3ff 0%, #dfeaff 50%, #f5d3e4 100%);
   font-size: 19px;
 }
 
@@ -625,18 +625,18 @@ body:has(.rb-top-header) .aibot.aibot-dock .modal-dialog {
   height: 30px;
   margin-right: 8px;
   border-radius: 8px;
-  background: linear-gradient(135deg, rgba(254, 82, 129, 0.14), rgba(71, 78, 254, 0.14));
+  background: linear-gradient(100deg, #eaf3ff 0%, #dfeaff 50%, #f5d3e4 100%);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
 .agent-icon-tile.tile-minapp {
-  background: linear-gradient(135deg, rgba(71, 78, 254, 0.14), rgba(0, 194, 168, 0.18));
+  background: linear-gradient(100deg, #eaf3ff 0%, #dfeaff 50%, #c9f2ea 100%);
 }
 
 .agent-icon-tile.tile-aiprocess {
-  background: linear-gradient(135deg, rgba(247, 144, 9, 0.16), rgba(240, 68, 56, 0.14));
+  background: linear-gradient(100deg, #fff3e0 0%, #ffe3cc 45%, #fbc9c8 100%);
 }
 
 .chat-message .msg-user .markdown-body,

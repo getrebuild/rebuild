@@ -41,6 +41,7 @@ window.TOOL_SCENARIOS = [
       'BuildAviatorFormula',
       'BuildChart',
       'BuildTrigger',
+      'BuildApproval',
       'BuildTransform',
       'BuildReportTemplate',
       'BuildNavMenu',
