@@ -23,11 +23,6 @@
   justify-content: center;
 }
 
-.card .kit-tile svg {
-  width: 18px;
-  height: 18px;
-}
-
 .card .kit-text {
   flex: 1;
   min-width: 0;
