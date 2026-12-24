@@ -23,7 +23,7 @@
         <field name="deptId" type="reference" ref-entity="Department" updatable="false" description="部门"/>
         <field name="roleId" type="reference" ref-entity="Role" updatable="false" description="角色"/>
         <field name="isDisabled" type="bool" default-value="F" description="是否禁用"/>
-        <field name="quickCode" type="string" max-length="50" queryable="false"/>
+        <field name="quickCode" type="string" max-length="100" queryable="false"/>
         <field name="seq" type="int" default-value="0" description="显示顺序"/>
         <field name="externalId" type="string" max-length="100" queryable="false" creatable="false" updatable="false" description="外部用户ID"/>
         <index type="unique" field-list="loginName"/>
@@ -38,7 +38,7 @@
         <field name="parentDept" type="reference" ref-entity="Department" description="父级部门"/>
         <field name="principalId" type="reference" ref-entity="User" description="负责人"/>
         <field name="isDisabled" type="bool" default-value="F" description="是否禁用"/>
-        <field name="quickCode" type="string" max-length="50" queryable="false"/>
+        <field name="quickCode" type="string" max-length="100" queryable="false"/>
         <field name="seq" type="int" default-value="0" description="显示顺序"/>
         <field name="externalId" type="string" max-length="100" queryable="false" creatable="false" updatable="false" description="外部部门ID"/>
         <index type="unique" field-list="externalId"/>
@@ -48,7 +48,7 @@
         <field name="roleId" type="primary"/>
         <field name="name" type="string" max-length="100" nullable="false" description="角色名称"/>
         <field name="isDisabled" type="bool" default-value="F" description="是否禁用"/>
-        <field name="quickCode" type="string" max-length="50" queryable="false"/>
+        <field name="quickCode" type="string" max-length="100" queryable="false"/>
     </entity>
 
     <entity name="RolePrivileges" type-code="004" description="角色权限" queryable="false" parent="false">
@@ -72,7 +72,7 @@
         <field name="name" type="string" max-length="100" nullable="false" description="团队名称"/>
         <field name="principalId" type="reference" ref-entity="User" description="负责人"/>
         <field name="isDisabled" type="bool" default-value="F" description="是否禁用"/>
-        <field name="quickCode" type="string" max-length="50" queryable="false"/>
+        <field name="quickCode" type="string" max-length="100" queryable="false"/>
     </entity>
 
     <entity name="TeamMember" type-code="007" description="团队成员" queryable="false" parent="false">
@@ -200,7 +200,7 @@
         <field name="code" type="string" max-length="50" default-value="0" description="编码"/>
         <field name="level" type="small-int" default-value="0" updatable="false" description="等级"/>
         <field name="isHide" type="bool" default-value="F" description="是否隐藏"/>
-        <field name="quickCode" type="string" max-length="50" queryable="false"/>
+        <field name="quickCode" type="string" max-length="100" queryable="false"/>
         <field name="color" type="string" max-length="10" description="颜色"/>
         <index field-list="dataId,parent,code"/>
         <index field-list="dataId,fullName,quickCode,code"/>
