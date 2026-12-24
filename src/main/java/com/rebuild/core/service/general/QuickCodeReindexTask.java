@@ -117,7 +117,7 @@ public class QuickCodeReindexTask extends HeavyTask<Integer> {
 
         Object nameValue = record.getObjectValue(nameField.getName());
         DisplayType dt = EasyMetaFactory.getDisplayType(nameField);
-        if (dt == DisplayType.TEXT || dt == DisplayType.SERIES
+        if (dt == DisplayType.TEXT || dt == DisplayType.NTEXT || dt == DisplayType.SERIES
                 || dt == DisplayType.EMAIL || dt == DisplayType.PHONE || dt == DisplayType.URL
                 || dt == DisplayType.NUMBER || dt == DisplayType.DECIMAL) {
             nameValue = nameValue.toString();
