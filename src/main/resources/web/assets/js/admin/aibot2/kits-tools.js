@@ -78,7 +78,6 @@ class ToolList extends React.Component {
     const kw = (this.props.keyword || '').toLowerCase()
     const data = (this.props.data || [])
       .filter((item) => !TOOL_HIDES.includes(item.name))
-      .sort((a, b) => toolOrderOf(a.name) - toolOrderOf(b.name))
       .filter((item) => {
         if (!kw) return true
         const desc = item.userDescription || item.description || ''
@@ -104,7 +103,7 @@ class ToolList extends React.Component {
 
     const rows = []
     TOOL_GROUPS.forEach((group) => {
-      const items = grouped[group.key] || []
+      const items = (grouped[group.key] || []).sort((a, b) => toolOrderOf(a.name, group.key) - toolOrderOf(b.name, group.key))
       if (!items.length) return
 
       // 分组样式与知识库分类保持一致
