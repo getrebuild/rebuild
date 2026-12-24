@@ -71,6 +71,7 @@ class Chat extends React.Component {
       agents: null,
       agentId: null,
       defaultDisabled: false,
+      agentAvailable: true,
       skills: [],
     }
     this._preset = props.preset
@@ -164,7 +165,13 @@ class Chat extends React.Component {
       __streamController = null
     }
 
-    this.setState({ chatid: chatid || null, agentId: agentId || null, viewing: null, defaultDisabled: false })
+    this.setState({
+      chatid: chatid || null,
+      agentId: agentId || null,
+      viewing: null,
+      defaultDisabled: false,
+      agentAvailable: true,
+    })
     if (!keepView) this._ChatMessages.setMessages([], true, null)
     // 新会话标题回到默认智能体名称（默认智能体禁用时同样使用）
     if (!chatid && !keepView && typeof this.props.onAgentChanged === 'function') this.props.onAgentChanged(null)
@@ -198,6 +205,7 @@ class Chat extends React.Component {
           skills: d.skills || [],
           viewing: d.viewing || null,
           defaultDisabled: !!d.defaultDisabled,
+          agentAvailable: d.agentAvailable !== false,
         })
         let messages = d.messages || []
         // 最后一条是用户消息，说明 AI 还在回答中（刷新中断场景）
@@ -410,8 +418,10 @@ class ChatInput extends React.Component {
     }
 
     const currentId = _Chat.state.agentId || null
-    const currentUnavailable = currentId !== null && !agents.some((a) => (a.id || null) === currentId)
-    if (_Chat.state.agents !== null && (currentUnavailable || (_Chat.state.defaultDisabled && !currentId))) {
+    const currentUnavailable = _Chat.state.chatid
+      ? _Chat.state.agentAvailable === false
+      : (currentId !== null && !agents.some((a) => (a.id || null) === currentId)) || (_Chat.state.defaultDisabled && !currentId)
+    if (_Chat.state.agents !== null && currentUnavailable) {
       return (
         <div className="chat-input-container">
           <div className="chat-input text-muted">
@@ -542,7 +552,7 @@ class ChatInput extends React.Component {
     if (this.state.postState !== 0) return
 
     const _Chat = this.props._Chat
-    if (_Chat.state.viewing) return
+    if (_Chat.state.viewing || _Chat.state.agentAvailable === false) return
     if (Array.isArray(_Chat.state.agents) && _Chat.state.agents.length === 0 && !_Chat.state.agentId) return
 
     // 无文字但有附件（文件/记录等）或技能时允许发送
@@ -940,6 +950,10 @@ class ChatMessage extends React.Component {
         if (data.error) {
           this._clearStallTimers()
           const msg = typeof data.error === 'string' ? data.error : (data.error && data.error.message) || $L('请求错误')
+          if (msg === $L('智能体已禁用，不能继续对话')) {
+            const _Chat = this.props._ChatMessages.props._Chat
+            _Chat && _Chat.setState({ agentAvailable: false })
+          }
           this.setState({ error: msg, waitResp: 0, toolHint: null, stallHint: null })
           return
         }

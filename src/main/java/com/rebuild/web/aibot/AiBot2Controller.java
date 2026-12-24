@@ -251,11 +251,16 @@ public class AiBot2Controller extends BaseController {
         JSONArray messages = new JSONArray();
         JSONArray suggestQuestions = null;
         ID agentId = null;
+        Boolean agentAvailable = null;
         if (chatid != null) {
             Chat chat = ChatManager.getChat(chatid);
             boolean hideReasoning = chat.isPublicChat() && chat.getAgent() != null && chat.getAgent().isHideReasoning();
             messages = ChatWebSupport.messagesJson(chat, hideReasoning);
-            agentId = chat.getAgent().getAgentId();
+            // 以库中绑定 ID 为准，避免智能体禁用后回退默认助手导致前端误判为可用
+            agentId = chat.getBoundAgentId();
+            agentAvailable = agentId == null
+                    ? Config.defaultAgentAvailable()
+                    : AibotConfigManager.instance.isAgentAvailable(agentId, user);
         }
 
         // 默认助手可用，或当前为已存在的默认助手会话时，才提供默认项
@@ -303,6 +308,7 @@ public class AiBot2Controller extends BaseController {
 
         data.put("agents", agents);
         data.put("agentId", agentId);
+        if (agentAvailable != null) data.put("agentAvailable", agentAvailable);
         data.put("defaultDisabled", !Config.defaultAgentAvailable());
         data.put("skills", SkillDefs.listSkills());
         return RespBody.ok(data);

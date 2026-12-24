@@ -207,9 +207,7 @@ public class AibotConfigManager implements ConfigManager {
     public JSONArray listAgentsForUser(ID user) {
         List<ConfigBean> avail = new ArrayList<>();
         for (ConfigBean cb : getAgentConfigs()) {
-            if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) continue;
-            if (cb.getJSON("config") == null) continue;
-            if (!ShareToManager.isShareTo(cb.getString("shareTo"), user)) continue;
+            if (!isAgentConfigAvailable(cb, user)) continue;
             avail.add(cb);
         }
 
@@ -262,12 +260,23 @@ public class AibotConfigManager implements ConfigManager {
 
         for (ConfigBean cb : getAgentConfigs()) {
             if (!agentId.equals(cb.getID("id"))) continue;
-            if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) continue;
-            if (cb.getJSON("config") == null) continue;
-            return UserHelper.isAdmin(user)
-                    || ShareToManager.isShareTo(cb.getString("shareTo"), user);
+            return isAgentConfigAvailable(cb, user);
         }
         return false;
+    }
+
+    /**
+     * 智能体配置是否对用户可用（列表与按 ID 校验共用同一口径）
+     *
+     * @param cb
+     * @param user
+     * @return
+     */
+    private static boolean isAgentConfigAvailable(ConfigBean cb, ID user) {
+        if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) return false;
+        if (cb.getJSON("config") == null) return false;
+        return UserHelper.isAdmin(user)
+                || ShareToManager.isShareTo(cb.getString("shareTo"), user);
     }
 
     /**
