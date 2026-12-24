@@ -30,7 +30,6 @@ import org.apache.commons.lang3.StringUtils;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -227,11 +226,7 @@ public class BuildChart implements Tool {
         if (filter != null && !filter.isEmpty()) config.put("filter", filter);
 
         // Schema 校验（商业版生效，免费版返回 null 跳过）
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.CHART_CONFIG, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("图表配置不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=chart-config) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.CHART_CONFIG, config, "图表配置");
 
         // 解析可选仪表盘 ID（先校验存在与权限，避免图表创建后才失败留下孤儿图表）
         String dashidStr = args.getString("dashid");
@@ -274,12 +269,7 @@ public class BuildChart implements Tool {
             probeItem.put("h", 4);
             dashConfig.add(probeItem);
 
-            List<String> dashErrors = JsonSchemaValidator.validateErrors(
-                    JsonSchemaValidator.DASHBOARD_CONFIG, dashConfig.toJSONString());
-            if (dashErrors != null && !dashErrors.isEmpty()) {
-                throw new KnownToolException("仪表盘配置不符合规范 : " + ToolHelper.joinErrors(dashErrors)
-                        + "。可用 GetConfigSchema(schema=dashboard-config) 查看完整定义");
-            }
+            ToolHelper.validateSchema(JsonSchemaValidator.DASHBOARD_CONFIG, dashConfig.toJSONString(), "仪表盘配置");
             dashConfig.remove(dashConfig.size() - 1);
         }
 

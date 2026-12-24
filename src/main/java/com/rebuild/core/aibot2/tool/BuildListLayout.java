@@ -27,8 +27,6 @@ import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.List;
-
 /**
  * @author devezhao
  * @since 2026/8/27
@@ -70,11 +68,7 @@ public class BuildListLayout implements Tool, AdminGuard {
         validateListColumns(entity, config);
 
         // Schema 兜底校验
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.LIST_LAYOUT, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("布局数据不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=list-layout) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.LIST_LAYOUT, config, "布局数据");
 
         String name = StringUtils.trimToNull(args.getString("name"));
 

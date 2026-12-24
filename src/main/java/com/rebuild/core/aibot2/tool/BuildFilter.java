@@ -24,8 +24,6 @@ import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 
-import java.util.List;
-
 /**
  * @author devezhao
  * @since 2026/8/16
@@ -61,11 +59,7 @@ public class BuildFilter implements Tool {
             throw new KnownToolException("过滤条件 (config) 不能为空，请先用 GetConfigSchema(schema=adv-filter) 获取其结构定义");
         }
 
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.ADV_FILTER, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("过滤条件不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=adv-filter) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.ADV_FILTER, config, "过滤条件");
 
         ToolHelper.validateFilter(entity, config);
 

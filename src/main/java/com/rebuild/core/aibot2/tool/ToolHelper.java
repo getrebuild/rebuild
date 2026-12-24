@@ -18,6 +18,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.aibot2.JsonSchemaValidator;
 import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.MultiSelectManager;
@@ -778,6 +779,21 @@ public class ToolHelper {
         List<String> use = errors.size() > 5 ? errors.subList(0, 5) : errors;
         String s = StringUtils.join(use, "；");
         return errors.size() > 5 ? s + "（等共 " + errors.size() + " 条错误）" : s;
+    }
+
+    /**
+     * 校验 JSON Schema，不符合规范则抛出 KnownToolException（供 AI 反馈自修复）
+     *
+     * @param schemaName
+     * @param data
+     * @param label 数据名称（如「图表配置」），用于错误提示
+     */
+    public static void validateSchema(String schemaName, Object data, String label) {
+        List<String> errors = JsonSchemaValidator.validateErrors(schemaName, data);
+        if (errors == null || errors.isEmpty()) return;
+
+        throw new KnownToolException(label + "不符合规范 : " + joinErrors(errors)
+                + "。请修正后重试，可用 GetConfigSchema(schema=" + schemaName + ") 查看完整定义");
     }
 
     /**

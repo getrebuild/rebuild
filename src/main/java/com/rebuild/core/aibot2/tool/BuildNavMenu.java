@@ -29,7 +29,6 @@ import org.jsoup.parser.Parser;
 
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -81,11 +80,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
         validateNavItems(config, "config");
 
         // Schema 兜底校验
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.NAV_MENU, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("菜单数据不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=nav-menu) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.NAV_MENU, config, "菜单数据");
 
         // 导航菜单固定共享给全部用户
         ID editor = UserService.AIBOT_USER;
