@@ -88,6 +88,7 @@ public class ChatStreamExecutor {
 
     // 单轮次状态
     private final StringBuilder fullContent = new StringBuilder();
+    private boolean roundContentStarted;
     private final Map<Integer, String[]> toolCallAccumulator = new LinkedHashMap<>();
     private boolean interrupted;
     private boolean clientGone;
@@ -174,6 +175,7 @@ public class ChatStreamExecutor {
      */
     private void runRound(int maxRounds) {
         fullContent.setLength(0);
+        roundContentStarted = false;
         toolCallAccumulator.clear();
         interrupted = false;
         finishReason = null;
@@ -210,6 +212,14 @@ public class ChatStreamExecutor {
 
                         // 换行/空白 delta 必须保留，否则流式累加与落库内容会丢失段落与列表的换行
                         if (StringUtils.isNotEmpty(content)) {
+                            if (!roundContentStarted) {
+                                roundContentStarted = true;
+                                String sep = roundContentSeparator(fullContentAll);
+                                if (StringUtils.isNotEmpty(sep)) {
+                                    echoText(sep);
+                                    fullContentAll.append(sep);
+                                }
+                            }
                             echoText(content);
                             fullContent.append(content);
                             fullContentAll.append(content);
@@ -449,6 +459,29 @@ public class ChatStreamExecutor {
         if (clientGone) {
             chatLogger().logEvent("Client disconnected, continuing stream");
         }
+    }
+
+    /**
+     * 跨轮次正文之间的段落分隔，避免上一轮叙述与下一轮标题等 Markdown 块粘连
+     *
+     * @param all
+     * @return
+     */
+    static String roundContentSeparator(CharSequence all) {
+        if (all == null || all.length() == 0) return "";
+
+        int newlines = 0;
+        for (int i = all.length() - 1; i >= 0; i--) {
+            char c = all.charAt(i);
+            if (c == '\n') {
+                newlines++;
+            } else if (c == '\r') {
+                if (i + 1 >= all.length() || all.charAt(i + 1) != '\n') newlines++;
+            } else {
+                break;
+            }
+        }
+        return newlines >= 2 ? "" : newlines == 1 ? "\n" : "\n\n";
     }
 
     /**

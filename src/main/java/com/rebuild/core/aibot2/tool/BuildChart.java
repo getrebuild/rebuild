@@ -196,7 +196,7 @@ public class BuildChart implements Tool {
 
             // 数值级过滤条件校验
             JSONObject numFilter = num.getJSONObject("filter");
-            if (numFilter != null && !numFilter.isEmpty()) {
+            if (numFilter != null) {
                 ToolHelper.validateFilter(entity, numFilter);
             }
         }
@@ -213,7 +213,7 @@ public class BuildChart implements Tool {
 
         // 解析可选 filter
         JSONObject filter = args.getJSONObject("filter");
-        if (filter != null && !filter.isEmpty()) {
+        if (filter != null) {
             ToolHelper.validateFilter(entity, filter);
         }
 
@@ -264,6 +264,25 @@ public class BuildChart implements Tool {
             return ConfirmSupport.pendingResult(changes);
         }
 
+        // 先校验仪表盘配置，避免校验失败时已创建图表留下孤儿数据
+        JSONArray dashConfig = null;
+        if (dash != null) {
+            dashConfig = JSON.parseArray((String) dash[0]);
+            if (dashConfig == null) dashConfig = new JSONArray();
+            JSONObject probeItem = JSONUtils.toJSONObject("chart", "preview");
+            probeItem.put("w", 4);
+            probeItem.put("h", 4);
+            dashConfig.add(probeItem);
+
+            List<String> dashErrors = JsonSchemaValidator.validateErrors(
+                    JsonSchemaValidator.DASHBOARD_CONFIG, dashConfig.toJSONString());
+            if (dashErrors != null && !dashErrors.isEmpty()) {
+                throw new KnownToolException("仪表盘配置不符合规范 : " + ToolHelper.joinErrors(dashErrors)
+                        + "。可用 GetConfigSchema(schema=dashboard-config) 查看完整定义");
+            }
+            dashConfig.remove(dashConfig.size() - 1);
+        }
+
         // 创建图表配置记录
         Record record = EntityHelper.forNew(EntityHelper.ChartConfig, user);
         record.setString("config", config.toJSONString());
@@ -277,7 +296,6 @@ public class BuildChart implements Tool {
 
         // 添加到仪表盘
         if (dash != null) {
-            JSONArray dashConfig = JSON.parseArray((String) dash[0]);
             JSONObject item = JSONUtils.toJSONObject("chart", chartId);
             item.put("w", 4);
             item.put("h", 4);

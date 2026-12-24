@@ -33,6 +33,7 @@ import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.dataimport.RecordCheckout;
 import com.rebuild.core.service.query.AdvFilterParser;
+import com.rebuild.core.service.query.ParseHelper;
 import com.rebuild.core.service.trigger.aviator.AviatorUtils;
 import com.rebuild.core.support.general.ContentWithFieldVars;
 import com.rebuild.core.support.general.FieldValueHelper;
@@ -471,14 +472,28 @@ public class ToolHelper {
             }
         }
 
+        boolean validFilter;
+        try {
+            validFilter = ParseHelper.validAdvFilter(filterExpr);
+        } catch (Exception ex) {
+            throw new KnownToolException("过滤条件无效 : items 必须是条件数组，请按 GetConfigSchema(schema=adv-filter) 填写");
+        }
+        if (!validFilter) {
+            throw new KnownToolException("过滤条件无效 : 缺少有效的条件项 (items)，请按 GetConfigSchema(schema=adv-filter) 填写条件数组");
+        }
+
         AdvFilterParser parser;
+        String whereClause;
         try {
             parser = new AdvFilterParser(filterExpr, entity);
-            parser.toSqlWhere();
+            whereClause = parser.toSqlWhere();
         } catch (Exception ex) {
             throw new KnownToolException("过滤条件解析失败 : " + CommonsUtils.getRootMessage(ex), ex);
         }
         checkParseErrors(parser);
+        if (StringUtils.isBlank(whereClause)) {
+            throw new KnownToolException("过滤条件无效 : 未生成有效查询条件，请确认条件字段、操作符与值");
+        }
     }
 
     /**
@@ -620,14 +635,18 @@ public class ToolHelper {
     public static String parseFilterToWhere(Entity entity, JSONArray filter, String equation) {
         if (filter == null || filter.isEmpty()) return null;
         JSONObject filterExpr = buildFilterExpr(entity, filter, equation);
-        AdvFilterParser parser = new AdvFilterParser(filterExpr, entity);
+        AdvFilterParser parser;
         String whereClause;
         try {
+            parser = new AdvFilterParser(filterExpr, entity);
             whereClause = parser.toSqlWhere();
         } catch (Exception ex) {
             throw new KnownToolException("过滤条件解析失败 : " + CommonsUtils.getRootMessage(ex), ex);
         }
         checkParseErrors(parser);
+        if (StringUtils.isBlank(whereClause)) {
+            throw new KnownToolException("过滤条件无效 : 未生成有效查询条件，请确认条件字段、操作符与值");
+        }
         return whereClause;
     }
 
