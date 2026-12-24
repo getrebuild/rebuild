@@ -368,6 +368,94 @@ See LICENSE and COMMERCIAL in the project root for license information.
   margin-left: 0;
 }
 
+.ai-process-log > summary {
+  display: flex;
+  align-items: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ai-process-log > summary::-webkit-details-marker {
+  display: none;
+}
+
+.ai-process-log > summary .J_logArrow {
+  color: #999;
+  font-size: 16px;
+  margin-right: 4px;
+  transition: transform 0.15s;
+}
+
+.ai-process-log[open] > summary .J_logArrow {
+  transform: rotate(90deg);
+}
+
+.ai-process-log .log-details {
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background-color: #f5f6f8;
+  color: #555;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.ai-process-log .log-meta {
+  display: flex;
+  align-items: flex-start;
+}
+
+.ai-process-log .log-meta + .log-meta {
+  margin-top: 2px;
+}
+
+.ai-process-log .log-meta-label {
+  flex: 0 0 44px;
+  color: #999;
+}
+
+.ai-process-log .log-meta-value {
+  flex: 1;
+  min-width: 0;
+}
+
+.ai-process-log .log-reviews {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e3e5e8;
+}
+
+.ai-process-log .log-review + .log-review {
+  margin-top: 8px;
+}
+
+.ai-process-log .log-review-title {
+  font-weight: 600;
+  color: #444;
+}
+
+.ai-process-log .log-details .badge {
+  font-size: 12px;
+  font-weight: normal;
+}
+
+html.theme-dark2 .ai-process-log .log-reviews {
+  border-top-color: #3a424c;
+}
+
+html.theme-dark2 .ai-process-log .log-review-title {
+  color: #d5dce4;
+}
+
+html.theme-dark2 .ai-process-log .log-details {
+  background-color: var(--rb-dark-panel);
+  color: #c9d1da;
+}
+
 .table.table-logs p {
   margin: 0;
   line-height: 1.4;
