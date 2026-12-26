@@ -1,6 +1,66 @@
 -- Database upgrade scripts for rebuild 1.x and 2.x
 -- Each upgraded starts with `-- #VERSION`
 
+-- #88 (v4.6)
+alter table `aibot_chat`
+  add column `PARENT_CHAT` char(20) comment '父会话',
+  add index IX2_aibot_chat (`PARENT_CHAT`);
+
+-- #87 (v4.6)
+-- ************ Entity [AiflowInstance] DDL ************
+create table if not exists `aiflow_instance` (
+  `INSTANCE_ID`        char(20) not null,
+  `FLOW_ID`            char(20) not null comment '流程定义',
+  `MAIN_RECORD_ID`     char(20) not null comment '主业务记录',
+  `CURRENT_RECORD_ID`  char(20) comment '当前节点记录',
+  `STATE`              smallint(6) not null default '1' comment '状态 (1运行 2等待 3完成 4失败 5终止 6等待齐套)',
+  `CURRENT_NODE`       varchar(100) comment '当前节点',
+  `WAIT_KIND`          smallint(6) comment '等待类型 (1待条件 2待人工复审 3待确认 4待选路 5待齐套)',
+  `CONTEXT`            text(65535) comment '上下文 (定义快照与节点产出)',
+  `STATE_CONTENT`      varchar(1000) comment '状态说明',
+  `DEPTH`              int(11) not null default '0' comment '分叉深度',
+  `PARENT_INSTANCE`    char(20) comment '父流程任务',
+  `START_USER`         char(20) comment '启动人',
+  `STARTED_ON`         datetime null default null comment '开始时间',
+  `FINISHED_ON`        datetime null default null comment '结束时间',
+  `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
+  `MODIFIED_BY`        char(20) not null comment '修改人',
+  `CREATED_BY`         char(20) not null comment '创建人',
+  `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
+  primary key  (`INSTANCE_ID`),
+  index IX0_aiflow_instance (`FLOW_ID`, `STATE`),
+  index IX1_aiflow_instance (`MAIN_RECORD_ID`),
+  index IX2_aiflow_instance (`CURRENT_RECORD_ID`, `STATE`),
+  index IX3_aiflow_instance (`PARENT_INSTANCE`, `STATE`)
+)Engine=InnoDB;
+-- ************ Entity [AiflowStep] DDL ************
+create table if not exists `aiflow_step` (
+  `STEP_ID`            char(20) not null,
+  `INSTANCE_ID`        char(20) not null comment '流程任务',
+  `NODE`               varchar(100) not null comment '节点',
+  `NODE_TYPE`          varchar(20) not null comment '节点类型 (START/BIZ/ROUTE/END)',
+  `RECORD_ID`          char(20) comment '节点记录',
+  `STATE`              smallint(6) not null default '1' comment '状态 (1执行 2成功 3失败 4跳过 5等待条件 6等待确认 7等待选路 8等待齐套)',
+  `GATE_SNAPSHOT`      text(65535) comment '条件评估快照',
+  `ROUTE_DECISION`     text(65535) comment '路由决策 (next/reason/confidence)',
+  `OPERATOR`           char(20) comment '操作人',
+  `CONFIRM_USER`       char(20) comment '确认人',
+  `CONFIRM_ON`         datetime null default null comment '确认时间',
+  `STARTED_ON`         datetime null default null comment '开始时间',
+  `FINISHED_ON`        datetime null default null comment '结束时间',
+  `EXEC_CONTENT`       text(65535) comment '执行内容 (工具调用/复核/错误)',
+  `IDEMPOTENCY_KEY`    varchar(200) comment '幂等键',
+  `PREV_STEP`          char(20) comment '上一步',
+  `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
+  `MODIFIED_BY`        char(20) not null comment '修改人',
+  `CREATED_BY`         char(20) not null comment '创建人',
+  `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
+  primary key  (`STEP_ID`),
+  index IX0_aiflow_step (`INSTANCE_ID`, `NODE`),
+  index IX1_aiflow_step (`RECORD_ID`, `STATE`),
+  index IX2_aiflow_step (`IDEMPOTENCY_KEY`)
+)Engine=InnoDB;
+
 -- #86 (v4.6)
 alter table `aibot_wiki_page`
   add column `SOURCE_PAGES` varchar(1000) comment '来源文档页码 (JSON)';

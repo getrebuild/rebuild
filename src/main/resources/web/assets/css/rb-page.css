@@ -4361,6 +4361,7 @@ a.icon-link > .zmdi {
 .announcement-wrapper > div {
   margin: 0;
   border-radius: 0;
+  background-color: var(--rb-announcement-bg, #fbbc05);
   color: #fff;
   padding: 15px 25px;
   font-size: 1rem;
@@ -6265,6 +6266,46 @@ div.formula-code {
 
 .badge.badge-dark {
   border: 0 none;
+}
+
+.badge.badge-outline-primary,
+.badge.badge-outline-secondary,
+.badge.badge-outline-success,
+.badge.badge-outline-info,
+.badge.badge-outline-warning,
+.badge.badge-outline-danger {
+  background-color: transparent;
+  border-color: currentColor;
+}
+
+.badge.badge-outline-primary {
+  color: var(--rex-primary-strong, #1f57e6);
+}
+
+.badge.badge-outline-secondary {
+  color: #6f7681;
+}
+
+.badge.badge-outline-success {
+  color: #0d7f4a;
+}
+
+.badge.badge-outline-info {
+  color: #1265ff;
+}
+
+/* 琥珀色明度天生偏高，比其余色多降一档才够对比度 */
+.badge.badge-outline-warning {
+  color: #a96205;
+}
+
+.badge.badge-outline-danger {
+  color: var(--rex-err-strong, #d92d20);
+}
+
+a.badge[class*='badge-outline-']:hover {
+  background-color: rgba(128, 128, 128, 0.12);
+  text-decoration: none;
 }
 
 .modal-dialog-centered-unset .modal-dialog.modal-dialog-centered {

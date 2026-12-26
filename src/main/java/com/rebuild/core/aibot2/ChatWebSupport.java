@@ -13,7 +13,6 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.support.i18n.Language;
-import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -138,8 +137,8 @@ public final class ChatWebSupport {
             ServletUtils.writeJson(resp, respJson.toJSONString());
         } catch (Throwable ex) {
             log.error("chat-post", ex);
-            String errorMsg = Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex);
-            ServletUtils.writeJson(resp, Message.error(errorMsg).toJSONString());
+            String errorMsg = ModelErrors.userMessage(ex);
+            ServletUtils.writeJson(resp, Message.error(errorMsg, errorCodeOf(ex)).toJSONString());
 
             // 错误落库
             try {
@@ -171,9 +170,9 @@ public final class ChatWebSupport {
             chat.stream(chatRequest, resp);
         } catch (Throwable ex) {
             log.error(logTag, ex);
-            String errorMsg = Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex);
+            String errorMsg = ModelErrors.userMessage(ex);
             try {
-                StreamEcho.error(errorMsg, resp.getWriter());
+                StreamEcho.error(errorMsg, errorCodeOf(ex), resp.getWriter());
             } catch (Exception ignored) {
                 // writer 可能已关闭
             }
@@ -187,5 +186,15 @@ public final class ChatWebSupport {
         } finally {
             chat.endRun();
         }
+    }
+
+    private static String errorCodeOf(Throwable ex) {
+        for (int i = 0; ex != null && i < 10; i++, ex = ex.getCause()) {
+            if (ex instanceof AiBotException) {
+                String code = ((AiBotException) ex).getCode();
+                if (code != null) return code;
+            }
+        }
+        return null;
     }
 }

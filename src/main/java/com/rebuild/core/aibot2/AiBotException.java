@@ -16,11 +16,26 @@ import com.rebuild.core.RebuildException;
 public class AiBotException extends RebuildException {
     private static final long serialVersionUID = -7857788803842596826L;
 
+    private String code;
+
     public AiBotException(String message) {
         super(message);
     }
 
     public AiBotException(String message, Throwable cause) {
         super(message, cause);
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    /**
+     * @param code
+     * @return
+     */
+    public AiBotException setCode(String code) {
+        this.code = code;
+        return this;
     }
 }

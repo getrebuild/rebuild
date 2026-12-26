@@ -29,7 +29,7 @@ const RBV_TRIGGERS = {
   'CREATETASK': $L('新建任务'),
   'AUTOGENREPORT': $L('导出报表'),
   'AUTOAPPROVAL': $L('自动审批'),
-  'AIPROCESS': $L('AI 编排'),
+  'AIPROCESS': $L('AI 执行'),
 }
 
 const WHENS = {

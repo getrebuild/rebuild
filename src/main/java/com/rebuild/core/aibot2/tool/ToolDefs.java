@@ -100,7 +100,9 @@ public class ToolDefs {
         register(new BuildNavMenu());
         register(new BuildAviatorFormula());
         // @rbv
+        register(new BuildApproval());
         register(new BuildTrigger());
+        register(new BuildAiflow());
         register(new BuildTransform());
         register(new BuildReportTemplate());
         register(new BuildApp());

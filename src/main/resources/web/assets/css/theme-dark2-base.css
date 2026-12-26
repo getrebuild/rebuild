@@ -523,6 +523,30 @@ html.theme-dark2 .badge-light {
   color: var(--rb-dark-text);
 }
 
+html.theme-dark2 .badge.badge-outline-primary {
+  color: #4e81ff;
+}
+
+html.theme-dark2 .badge.badge-outline-secondary {
+  color: #9fa5ac;
+}
+
+html.theme-dark2 .badge.badge-outline-success {
+  color: #15d37a;
+}
+
+html.theme-dark2 .badge.badge-outline-info {
+  color: #6ea1ff;
+}
+
+html.theme-dark2 .badge.badge-outline-warning {
+  color: #f89d27;
+}
+
+html.theme-dark2 .badge.badge-outline-danger {
+  color: #f25f54;
+}
+
 html.theme-dark2 .alert-secondary {
   background-color: rgba(255, 255, 255, 0.08);
   border-color: var(--rb-dark-border);

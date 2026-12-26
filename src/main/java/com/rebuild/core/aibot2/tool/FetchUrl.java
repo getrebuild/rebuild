@@ -9,10 +9,11 @@ package com.rebuild.core.aibot2.tool;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
 import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.ObjectUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -61,7 +62,7 @@ public class FetchUrl implements Tool {
         if (StringUtils.isBlank(url)) {
             throw new KnownToolException("URL 不能为空");
         }
-        CommonsUtils.checkUrlSafe(url);
+        HttpUrl targetUrl = ToolHelper.checkUrlSafe(url);
 
         String method = args.getString("method");
         if (StringUtils.isBlank(method)) method = "GET";
@@ -85,12 +86,13 @@ public class FetchUrl implements Tool {
         }
 
         String result;
+        OkHttpClient client = ToolHelper.newSafeHttpClient(REQ_TIMEOUT, true);
         if ("POST".equals(method)) {
             String body = args.getString("body");
             Object postData = ObjectUtils.getIfNull(ToolHelper.parseJsonOrRaw(body), "");
-            result = OkHttpUtils.post(url, postData, headers, REQ_TIMEOUT);
+            result = OkHttpUtils.post(client, targetUrl, postData, headers);
         } else if ("GET".equals(method)) {
-            result = OkHttpUtils.get(url, headers, null, REQ_TIMEOUT);
+            result = OkHttpUtils.get(client, targetUrl, headers, null);
         } else {
             // JSON 的 enum 已限定 GET/POST，此处为服务端兜底，不能把 PUT/DELETE 静默当 GET 发出
             throw new KnownToolException("不支持的请求方法 (method) : " + method + "，可用值: GET, POST");

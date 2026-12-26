@@ -14,11 +14,14 @@ import com.openai.models.chat.completions.ChatCompletionContentPartImage;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AiBotException;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.ModelErrors;
+import com.rebuild.core.aibot2.tool.ToolHelper;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.integration.QiniuCloud;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.HttpUrl;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -124,7 +127,7 @@ public class FileData implements VectorData {
             else if (imagesDir == null) content = VectorData.truncate(content);
 
         } catch (Throwable e) {
-            throw new AiBotException("无法识别文件:" + CommonsUtils.getRootMessage(e));
+            throw new AiBotException("无法识别文件:" + ModelErrors.userMessage(e));
         }
 
         String name = QiniuCloud.parseFileName(filePath);
@@ -179,9 +182,9 @@ public class FileData implements VectorData {
             file = ((Path) fileOrPath).toFile();
 
         } else if (CommonsUtils.isExternalUrl(filePath)) {
-            CommonsUtils.checkUrlSafe(filePath);
+            HttpUrl targetUrl = ToolHelper.checkUrlSafe(filePath);
             try {
-                file = OkHttpUtils.readBinary(filePath);
+                file = OkHttpUtils.readBinary(ToolHelper.newSafeHttpClient(0, true), targetUrl);
             } catch (IOException e) {
                 log.error("Reading file error : {}", filePath, e);
             }

@@ -11,6 +11,7 @@ import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AgentQuota;
+import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
@@ -104,48 +105,55 @@ public class AiBot2PageController extends BaseController {
 
     // - AI 编排
 
-    @GetMapping("aiprocesses")
-    public ModelAndView pageAiProcesses() {
+    @GetMapping("aiflows")
+    public ModelAndView pageAiflow() {
         ModelAndView free = checkFree();
         if (free != null) return free;
-        return createModelAndView("/admin/aibot2/aiprocess-list");
+        return createModelAndView("/admin/aibot2/aiflow-list");
     }
 
-    @GetMapping("aiprocess/{aiprocessId}")
-    public ModelAndView pageAiProcess(@PathVariable String aiprocessId, HttpServletResponse response) throws IOException {
+    @GetMapping("aiflow/instances")
+    public ModelAndView pageAiflowInstances() {
+        ModelAndView free = checkFree();
+        if (free != null) return free;
+        return createModelAndView("/admin/aibot2/aiflow-instances");
+    }
+
+    @GetMapping("aiflow/{flowId}")
+    public ModelAndView pageAiflowDesign(@PathVariable String flowId, HttpServletResponse response) throws IOException {
         ModelAndView free = checkFree();
         if (free != null) return free;
 
-        ID aiprocessId2 = ID.isId(aiprocessId) ? ID.valueOf(aiprocessId) : null;
-        if (aiprocessId2 == null) {
+        ID flowId2 = ID.isId(flowId) ? ID.valueOf(flowId) : null;
+        if (flowId2 == null) {
             response.sendError(404);
             return null;
         }
 
-        Object[] aiprocess = Application.createQueryNoFilter(
-                        "select belongEntity,when,whenFilter,actionContent,name,whenTimer,isDisabled from RobotTriggerConfig"
-                                + " where configId = ? and actionType = 'AIPROCESS'")
-                .setParameter(1, aiprocessId2)
+        Object[] flow = Application.createQueryNoFilter(
+                        "select name,config,isDisabled from AibotConfig where configId = ? and type = ?")
+                .setParameter(1, flowId2)
+                .setParameter(2, AibotConfigManager.TYPE_AIFLOW)
                 .unique();
-        if (aiprocess == null) {
+        if (flow == null) {
             response.sendError(404);
             return null;
         }
 
-        ModelAndView mv = createModelAndView("/admin/aibot2/aiprocess-design");
-        mv.getModelMap().put("aiprocessId", aiprocessId2);
-        mv.getModelMap().put("aiprocessName", StringUtils.defaultIfBlank((String) aiprocess[4], "AI 编排"));
-        mv.getModelMap().put("aiprocessIsDisabled", aiprocess[6] == null ? false : aiprocess[6]);
+        JSONObject conf = (JSONObject) JSONUtils.parseSafe((String) flow[1]);
+        if (conf == null) conf = new JSONObject();
 
-        String sourceEntity = StringUtils.defaultString((String) aiprocess[0]);
-        mv.getModelMap().put("sourceEntity", sourceEntity);
-        mv.getModelMap().put("sourceEntityLabel",
-                StringUtils.isNotBlank(sourceEntity) && MetadataHelper.containsEntity(sourceEntity)
-                        ? EasyMetaFactory.getLabel(MetadataHelper.getEntity(sourceEntity)) : "");
-        mv.getModelMap().put("when", aiprocess[1] == null ? 0 : aiprocess[1]);
-        mv.getModelMap().put("whenTimer", aiprocess[5] == null ? StringUtils.EMPTY : aiprocess[5]);
-        mv.getModelMap().put("whenFilter", JSONUtils.toSafeJson(aiprocess[2]));
-        mv.getModelMap().put("actionContent", JSONUtils.toSafeJson(aiprocess[3]));
+        ModelAndView mv = createModelAndView("/admin/aibot2/aiflow-design");
+        mv.getModelMap().put("flowId", flowId2);
+        mv.getModelMap().put("flowName", StringUtils.defaultIfBlank((String) flow[0], "AI 编排"));
+        mv.getModelMap().put("flowIsDisabled", flow[2] != null && (Boolean) flow[2]);
+        mv.getModelMap().put("flowConfig", JSONUtils.toSafeJson(conf));
+
+        String belongEntity = conf.getString("belongEntity");
+        mv.getModelMap().put("belongEntity", StringUtils.defaultString(belongEntity));
+        mv.getModelMap().put("belongEntityLabel",
+                StringUtils.isNotBlank(belongEntity) && MetadataHelper.containsEntity(belongEntity)
+                        ? EasyMetaFactory.getLabel(MetadataHelper.getEntity(belongEntity)) : "");
         return mv;
     }
 

@@ -41,6 +41,7 @@ public class AibotConfigManager implements ConfigManager {
     public static final String TYPE_AIBOT_SCHEDULE = "AIBOT_SCHEDULE";
     public static final String TYPE_AIBOT_USERMEMORY = "AIBOT_USERMEMORY";
     public static final String TYPE_CUSTOM_TOOL = "CUSTOM_TOOL";
+    public static final String TYPE_AIFLOW = "AIFLOW";
 
     public static final AibotConfigManager instance = new AibotConfigManager();
 
@@ -93,6 +94,15 @@ public class AibotConfigManager implements ConfigManager {
     }
 
     /**
+     * 获取 AI 编排配置列表
+     *
+     * @return
+     */
+    public ConfigBean[] getAiflowConfigs() {
+        return getConfig(TYPE_AIFLOW);
+    }
+
+    /**
      * 获取指定用户可访问的微应用页面（按记录 ID 匹配，访问地址 /pages/minapp/{id}）
      *
      * @param pageId
@@ -124,11 +134,23 @@ public class AibotConfigManager implements ConfigManager {
      * @return
      */
     public ConfigBean getConfigById(ID cfgid, String type) {
+        return getConfigById(cfgid, type, false);
+    }
+
+    /**
+     * 按记录 ID 获取指定类型的配置（无 config 返回 null）
+     *
+     * @param cfgid
+     * @param type
+     * @param includeDisabled true 时已禁用配置也返回，由调用方自行判断
+     * @return
+     */
+    public ConfigBean getConfigById(ID cfgid, String type, boolean includeDisabled) {
         if (cfgid == null) return null;
 
         for (ConfigBean cb : getConfig(type)) {
             if (!cfgid.equals(cb.getID("id"))) continue;
-            if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) return null;
+            if (!includeDisabled && Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) return null;
             if (cb.getJSON("config") == null) return null;
             return cb;
         }
@@ -207,9 +229,7 @@ public class AibotConfigManager implements ConfigManager {
     public JSONArray listAgentsForUser(ID user) {
         List<ConfigBean> avail = new ArrayList<>();
         for (ConfigBean cb : getAgentConfigs()) {
-            if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) continue;
-            if (cb.getJSON("config") == null) continue;
-            if (!ShareToManager.isShareTo(cb.getString("shareTo"), user)) continue;
+            if (!isAgentConfigAvailable(cb, user)) continue;
             avail.add(cb);
         }
 
@@ -262,12 +282,23 @@ public class AibotConfigManager implements ConfigManager {
 
         for (ConfigBean cb : getAgentConfigs()) {
             if (!agentId.equals(cb.getID("id"))) continue;
-            if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) continue;
-            if (cb.getJSON("config") == null) continue;
-            return UserHelper.isAdmin(user)
-                    || ShareToManager.isShareTo(cb.getString("shareTo"), user);
+            return isAgentConfigAvailable(cb, user);
         }
         return false;
+    }
+
+    /**
+     * 智能体配置是否对用户可用（列表与按 ID 校验共用同一口径）
+     *
+     * @param cb
+     * @param user
+     * @return
+     */
+    private static boolean isAgentConfigAvailable(ConfigBean cb, ID user) {
+        if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) return false;
+        if (cb.getJSON("config") == null) return false;
+        return UserHelper.isAdmin(user)
+                || ShareToManager.isShareTo(cb.getString("shareTo"), user);
     }
 
     /**

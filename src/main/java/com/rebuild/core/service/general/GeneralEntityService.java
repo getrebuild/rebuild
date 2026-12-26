@@ -44,6 +44,7 @@ import com.rebuild.core.service.trigger.RobotTriggerObserver;
 import com.rebuild.core.service.trigger.TriggerAction;
 import com.rebuild.core.service.trigger.TriggerWhen;
 import com.rebuild.core.service.trigger.impl.FieldAggregation;
+import com.rebuild.core.support.RbvFunction;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.lock.CommonsLock;
 import com.rebuild.core.support.lock.RecordAlertsBean;
@@ -96,6 +97,9 @@ public class GeneralEntityService extends ObservableService implements EntitySer
         } catch (Exception ignoredRbvClassMiss){}
         try {
             addObserver((SafeObserver) ReflectUtils.newObject("com.rebuild.rbv.datasubscribe.service.DataSubscribeObserver"));
+        } catch (Exception ignoredRbvClassMiss){}
+        try {
+            addObserver((SafeObserver) ReflectUtils.newObject("com.rebuild.rbv.aibot2.aiflow.AiflowObserver"));
         } catch (Exception ignoredRbvClassMiss){}
     }
 
@@ -975,6 +979,10 @@ public class GeneralEntityService extends ObservableService implements EntitySer
 
         // 手动记录历史
         new RevisionHistoryObserver().onApprovalManual(
+                OperatingContext.create(approvalUser, InternalPermission.APPROVAL, before, approvalRecord));
+
+        // 审批写库走 delegateService 不经观察者，AI 编排沿用手动触发模式
+        RbvFunction.call().onAiflowApprovalManual(
                 OperatingContext.create(approvalUser, InternalPermission.APPROVAL, before, approvalRecord));
     }
 

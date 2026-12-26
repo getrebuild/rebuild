@@ -25,9 +25,9 @@ import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
-
-import java.util.List;
 
 /**
  * @author devezhao
@@ -62,7 +62,7 @@ public class BuildListLayout implements Tool, AdminGuard {
 
         // 布局数据
         JSONArray config = args.getJSONArray("config");
-        if (config == null || config.isEmpty()) {
+        if (CollectionUtils.isEmpty(config)) {
             throw new KnownToolException("布局数据 (config) 不能为空，请先用 GetConfigSchema(schema=list-layout) 获取其结构定义");
         }
 
@@ -70,11 +70,7 @@ public class BuildListLayout implements Tool, AdminGuard {
         validateListColumns(entity, config);
 
         // Schema 兜底校验
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.LIST_LAYOUT, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("布局数据不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=list-layout) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.LIST_LAYOUT, config, "布局数据");
 
         String name = StringUtils.trimToNull(args.getString("name"));
 
@@ -97,7 +93,7 @@ public class BuildListLayout implements Tool, AdminGuard {
             changes.put("操作", "新建列表布局（共享给全部用户）");
             changes.put("所属实体", EasyMetaFactory.getLabel(entity));
             if (name != null) changes.put("布局名称", name);
-            if (sameName != null && sameName.length > 0) changes.put("注意", "该实体已存在同名列表布局，新建后将共存，请确认是否需要");
+            if (!ArrayUtils.isEmpty(sameName)) changes.put("注意", "该实体已存在同名列表布局，新建后将共存，请确认是否需要");
             changes.put("显示列数", config.size() + " 列");
             changes.put("布局数据", config);
             return ConfirmSupport.pendingResult(changes);

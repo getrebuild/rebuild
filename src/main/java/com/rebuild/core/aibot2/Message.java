@@ -13,6 +13,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.utils.JSONUtils;
 import lombok.Getter;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.Serializable;
@@ -30,6 +31,9 @@ public class Message implements Serializable {
     public static final String ROLE_SYSTEM = "system";
     public static final String ROLE_USER = "user";
     public static final String ROLE_AI = "assistant";
+
+    // 会话绑定的智能体不可用，前端据此切换禁用提示（不按文案匹配）
+    public static final String CODE_AGENT_DISABLED = "AGENT_DISABLED";
 
     private final String role;
     private final String content;
@@ -120,7 +124,7 @@ public class Message implements Serializable {
             d = toSimpleJSON();
             if (reasoning != null) d.put("reasoning", reasoning);
             if (toolHistory != null) d.put("toolHistory", toolHistory);
-            if (images != null && !images.isEmpty()) d.put("images", images);
+            if (!CollectionUtils.isEmpty(images)) d.put("images", images);
         }
 
         d.put("_chatid", userReqChatid);
@@ -132,6 +136,17 @@ public class Message implements Serializable {
      * @return
      */
     public static JSON error(String error) {
-        return JSONUtils.toJSONObject("error", StringUtils.defaultIfBlank(error, "UnknowError"));
+        return error(error, null);
+    }
+
+    /**
+     * @param error
+     * @param errorCode
+     * @return
+     */
+    public static JSON error(String error, String errorCode) {
+        JSONObject json = JSONUtils.toJSONObject("error", StringUtils.defaultIfBlank(error, "UnknowError"));
+        if (StringUtils.isNotBlank(errorCode)) json.put("errorCode", errorCode);
+        return json;
     }
 }

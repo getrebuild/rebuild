@@ -18,6 +18,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.aibot2.JsonSchemaValidator;
 import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.MultiSelectManager;
@@ -33,20 +34,28 @@ import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.dataimport.RecordCheckout;
 import com.rebuild.core.service.query.AdvFilterParser;
+import com.rebuild.core.service.query.ParseHelper;
 import com.rebuild.core.service.trigger.aviator.AviatorUtils;
 import com.rebuild.core.support.general.ContentWithFieldVars;
 import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
+import com.rebuild.utils.OkHttpUtils;
+import okhttp3.Dns;
+import okhttp3.HttpUrl;
+import okhttp3.OkHttpClient;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import java.net.InetAddress;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
 /**
@@ -58,6 +67,64 @@ import java.util.regex.Pattern;
 public class ToolHelper {
 
     private ToolHelper() {}
+
+    // ----------------------------------------------------------------
+    //  外部 URL 安全校验
+    // ----------------------------------------------------------------
+
+    private static final String URL_NOT_ALLOWED = "该地址不允许访问，仅支持公网 HTTP/HTTPS 地址";
+
+    /**
+     * 归一化并校验外部 URL；请求须使用返回值，保证校验与请求地址一致
+     *
+     * @param url
+     * @return
+     */
+    public static HttpUrl checkUrlSafe(String url) {
+        HttpUrl parsed = HttpUrl.parse(StringUtils.trimToEmpty(url));
+        if (parsed == null || !("http".equals(parsed.scheme()) || "https".equals(parsed.scheme()))
+                || StringUtils.isBlank(parsed.host())
+                || StringUtils.isNotBlank(parsed.username()) || StringUtils.isNotBlank(parsed.password())) {
+            throw new KnownToolException("地址格式不正确，需为不含用户名密码的 http/https 完整地址");
+        }
+        try {
+            CommonsUtils.checkUrlSafe(parsed.toString());
+        } catch (Exception ex) {
+            throw new KnownToolException(URL_NOT_ALLOWED);
+        }
+        return parsed;
+    }
+
+    /**
+     * 构建外部 URL 请求客户端，对每个实际请求（含重定向）做地址安全校验
+     *
+     * @param timeoutSeconds <=0 使用默认超时
+     * @param followRedirects
+     * @return
+     */
+    public static OkHttpClient newSafeHttpClient(int timeoutSeconds, boolean followRedirects) {
+        OkHttpClient.Builder builder = OkHttpUtils.getHttpClient().newBuilder()
+                .followRedirects(followRedirects)
+                .dns(hostname -> {
+                    List<InetAddress> addrs = Dns.SYSTEM.lookup(hostname);
+                    for (InetAddress addr : addrs) {
+                        if (CommonsUtils.isInternalAddress(addr)) {
+                            throw new KnownToolException(URL_NOT_ALLOWED);
+                        }
+                    }
+                    return addrs;
+                })
+                .addNetworkInterceptor(chain -> {
+                    checkUrlSafe(chain.request().url().toString());
+                    return chain.proceed(chain.request());
+                });
+        if (timeoutSeconds > 0) {
+            builder.connectTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                    .readTimeout(timeoutSeconds, TimeUnit.SECONDS)
+                    .writeTimeout(timeoutSeconds, TimeUnit.SECONDS);
+        }
+        return builder.build();
+    }
 
     // ----------------------------------------------------------------
     //  参数解析
@@ -471,14 +538,28 @@ public class ToolHelper {
             }
         }
 
+        boolean validFilter;
+        try {
+            validFilter = ParseHelper.validAdvFilter(filterExpr);
+        } catch (Exception ex) {
+            throw new KnownToolException("过滤条件无效 : items 必须是条件数组，请按 GetConfigSchema(schema=adv-filter) 填写");
+        }
+        if (!validFilter) {
+            throw new KnownToolException("过滤条件无效 : 缺少有效的条件项 (items)，请按 GetConfigSchema(schema=adv-filter) 填写条件数组");
+        }
+
         AdvFilterParser parser;
+        String whereClause;
         try {
             parser = new AdvFilterParser(filterExpr, entity);
-            parser.toSqlWhere();
+            whereClause = parser.toSqlWhere();
         } catch (Exception ex) {
             throw new KnownToolException("过滤条件解析失败 : " + CommonsUtils.getRootMessage(ex), ex);
         }
         checkParseErrors(parser);
+        if (StringUtils.isBlank(whereClause)) {
+            throw new KnownToolException("过滤条件无效 : 未生成有效查询条件，请确认条件字段、操作符与值");
+        }
     }
 
     /**
@@ -618,16 +699,20 @@ public class ToolHelper {
      * @return
      */
     public static String parseFilterToWhere(Entity entity, JSONArray filter, String equation) {
-        if (filter == null || filter.isEmpty()) return null;
+        if (CollectionUtils.isEmpty(filter)) return null;
         JSONObject filterExpr = buildFilterExpr(entity, filter, equation);
-        AdvFilterParser parser = new AdvFilterParser(filterExpr, entity);
+        AdvFilterParser parser;
         String whereClause;
         try {
+            parser = new AdvFilterParser(filterExpr, entity);
             whereClause = parser.toSqlWhere();
         } catch (Exception ex) {
             throw new KnownToolException("过滤条件解析失败 : " + CommonsUtils.getRootMessage(ex), ex);
         }
         checkParseErrors(parser);
+        if (StringUtils.isBlank(whereClause)) {
+            throw new KnownToolException("过滤条件无效 : 未生成有效查询条件，请确认条件字段、操作符与值");
+        }
         return whereClause;
     }
 
@@ -755,10 +840,25 @@ public class ToolHelper {
      * @return
      */
     public static String joinErrors(List<String> errors) {
-        if (errors == null || errors.isEmpty()) return "";
+        if (CollectionUtils.isEmpty(errors)) return "";
         List<String> use = errors.size() > 5 ? errors.subList(0, 5) : errors;
         String s = StringUtils.join(use, "；");
         return errors.size() > 5 ? s + "（等共 " + errors.size() + " 条错误）" : s;
+    }
+
+    /**
+     * 校验 JSON Schema，不符合规范则抛出 KnownToolException（供 AI 反馈自修复）
+     *
+     * @param schemaName
+     * @param data
+     * @param label 数据名称（如「图表配置」），用于错误提示
+     */
+    public static void validateSchema(String schemaName, Object data, String label) {
+        List<String> errors = JsonSchemaValidator.validateErrors(schemaName, data);
+        if (CollectionUtils.isEmpty(errors)) return;
+
+        throw new KnownToolException(label + "不符合规范 : " + joinErrors(errors)
+                + "。请修正后重试，可用 GetConfigSchema(schema=" + schemaName + ") 查看完整定义");
     }
 
     /**

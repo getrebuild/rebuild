@@ -98,7 +98,7 @@ public abstract class CustomTool extends RbvTool {
     public abstract String title();
 
     /**
-     * 用户需要配置的字段。每项包含 name/label/type(text|password|radio|select)/required/secret/options/default
+     * 用户需要配置的字段。每项包含 name/label/type(text|password|radio|select|textarea)/required/secret/options/default/placeholder
      *
      * @return
      */

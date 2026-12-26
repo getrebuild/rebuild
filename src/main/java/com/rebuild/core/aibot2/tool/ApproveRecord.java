@@ -27,6 +27,7 @@ import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -153,7 +154,7 @@ public class ApproveRecord implements Tool {
         }
 
         FlowDefinition[] defs = RobotApprovalManager.instance.getFlowDefinitions(recordId, UserContextHolder.getUser());
-        if (defs.length == 0) {
+        if (ArrayUtils.isEmpty(defs)) {
             throw new KnownToolException("实体 [" + EasyMetaFactory.getLabel(entity) + "] 未配置审批流程，无法提交审批。"
                     + "请管理员在「配置中心 - 审批流程」中为该实体配置审批流程");
         }

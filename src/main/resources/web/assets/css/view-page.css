@@ -67,9 +67,7 @@ body {
   width: 100%;
   z-index: 1001;
   background-color: #fff;
-  background-color: rgba(230, 230, 230, 0.8);
-  border-bottom-color: rgba(230, 230, 230, 1);
-  /* background: linear-gradient(to bottom, rgba(230, 230, 230, 1), rgba(230, 230, 230, 0.7)); */
+  border-bottom-color: #e6e6e6;
 }
 
 .view-header .header-icon {

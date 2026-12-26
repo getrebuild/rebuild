@@ -25,12 +25,12 @@ import com.rebuild.core.service.dashboard.DashboardConfigService;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -127,7 +127,7 @@ public class BuildChart implements Tool {
 
         // 解析轴配置
         JSONObject axis = args.getJSONObject("axis");
-        if (axis == null || axis.isEmpty()) {
+        if (MapUtils.isEmpty(axis)) {
             throw new KnownToolException("轴配置 (axis) 不能为空，含 dimension（维度数组）和 numerical（数值数组）");
         }
 
@@ -196,7 +196,7 @@ public class BuildChart implements Tool {
 
             // 数值级过滤条件校验
             JSONObject numFilter = num.getJSONObject("filter");
-            if (numFilter != null && !numFilter.isEmpty()) {
+            if (numFilter != null) {
                 ToolHelper.validateFilter(entity, numFilter);
             }
         }
@@ -213,7 +213,7 @@ public class BuildChart implements Tool {
 
         // 解析可选 filter
         JSONObject filter = args.getJSONObject("filter");
-        if (filter != null && !filter.isEmpty()) {
+        if (filter != null) {
             ToolHelper.validateFilter(entity, filter);
         }
 
@@ -223,15 +223,11 @@ public class BuildChart implements Tool {
         config.put("title", title);
         config.put("type", type);
         config.put("axis", cleanAxis);
-        if (option != null && !option.isEmpty()) config.put("option", option);
-        if (filter != null && !filter.isEmpty()) config.put("filter", filter);
+        if (!MapUtils.isEmpty(option)) config.put("option", option);
+        if (!MapUtils.isEmpty(filter)) config.put("filter", filter);
 
         // Schema 校验（商业版生效，免费版返回 null 跳过）
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.CHART_CONFIG, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("图表配置不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=chart-config) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.CHART_CONFIG, config, "图表配置");
 
         // 解析可选仪表盘 ID（先校验存在与权限，避免图表创建后才失败留下孤儿图表）
         String dashidStr = args.getString("dashid");
@@ -264,6 +260,20 @@ public class BuildChart implements Tool {
             return ConfirmSupport.pendingResult(changes);
         }
 
+        // 先校验仪表盘配置，避免校验失败时已创建图表留下孤儿数据
+        JSONArray dashConfig = null;
+        if (dash != null) {
+            dashConfig = JSON.parseArray((String) dash[0]);
+            if (dashConfig == null) dashConfig = new JSONArray();
+            JSONObject probeItem = JSONUtils.toJSONObject("chart", "preview");
+            probeItem.put("w", 4);
+            probeItem.put("h", 4);
+            dashConfig.add(probeItem);
+
+            ToolHelper.validateSchema(JsonSchemaValidator.DASHBOARD_CONFIG, dashConfig.toJSONString(), "仪表盘配置");
+            dashConfig.remove(dashConfig.size() - 1);
+        }
+
         // 创建图表配置记录
         Record record = EntityHelper.forNew(EntityHelper.ChartConfig, user);
         record.setString("config", config.toJSONString());
@@ -277,7 +287,6 @@ public class BuildChart implements Tool {
 
         // 添加到仪表盘
         if (dash != null) {
-            JSONArray dashConfig = JSON.parseArray((String) dash[0]);
             JSONObject item = JSONUtils.toJSONObject("chart", chartId);
             item.put("w", 4);
             item.put("h", 4);

@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.Serializable;
@@ -259,7 +260,7 @@ public class AibotAgent implements Serializable {
     }
 
     public boolean hasSubAgents() {
-        return subAgents != null && !subAgents.isEmpty();
+        return !CollectionUtils.isEmpty(subAgents);
     }
 
     public String buildSystemPrompt(String skillName) {

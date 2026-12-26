@@ -69,7 +69,7 @@ class RbModal extends React.Component {
                   <span className="mdi mdi-window-maximize" />
                 </button>
               )}
-              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (Esc)`}>
+              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (ESC)`}>
                 <span className="zmdi zmdi-close" />
               </button>
             </div>
@@ -203,7 +203,7 @@ class RbHeroModal extends RbModal {
         <div className="modal-dialog modal-dialog-centered" style={{ maxWidth: ~~(props.width || 551) }}>
           <div className="modal-content">
             <div className="rbheromodal-hero">
-              <span className="rbheromodal-close" onClick={() => this.hide()} title={`${$L('关闭')} (Esc)`}>
+              <span className="rbheromodal-close" onClick={() => this.hide()} title={`${$L('关闭')} (ESC)`}>
                 <i className="zmdi zmdi-close" />
               </span>
               {props.icon && <div className="rbheromodal-icon">{props.icon}</div>}
@@ -301,7 +301,7 @@ class SelectList extends React.Component {
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content">
             <div className="modal-header pb-0">
-              <button className="close" type="button" onClick={this.hide} title={`${$L('关闭')} (Esc)`}>
+              <button className="close" type="button" onClick={this.hide} title={`${$L('关闭')} (ESC)`}>
                 <i className="zmdi zmdi-close" />
               </button>
             </div>
@@ -379,7 +379,7 @@ class RbAlert extends React.Component {
         <div className={`modal-dialog modal-dialog-centered ${this.props.useScrollable && 'modal-dialog-scrollable'}`} style={style2}>
           <div className="modal-content">
             <div className="modal-header pb-0">
-              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (Esc)`}>
+              <button className="close" type="button" onClick={() => this.hide()} title={`${$L('关闭')} (ESC)`}>
                 <span className="zmdi zmdi-close" />
               </button>
             </div>
@@ -657,17 +657,7 @@ class RbAlertBox extends React.Component {
 
 // ~~ 加载动画 @see spinner.html
 function RbSpinner({ fully }) {
-  const spinner = (
-    <div className="rb-spinner">
-      {$.browser.msie ? (
-        <span className="spinner-border spinner-border-xl text-primary" />
-      ) : (
-        <svg width="40px" height="40px" viewBox="0 0 66 66" xmlns="http://www.w3.org/2000/svg">
-          <circle fill="none" strokeWidth="4" strokeLinecap="round" cx="33" cy="33" r="30" className="circle" />
-        </svg>
-      )}
-    </div>
-  )
+  const spinner = <div className="spinner" />
 
   if (fully === true) return <div className="rb-loading rb-loading-active">{spinner}</div>
   return spinner

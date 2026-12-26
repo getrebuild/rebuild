@@ -325,7 +325,7 @@ public class Config {
 
         } catch (Exception e) {
             log.error("Failed to test aibot api connectivity", e);
-            return Language.L("API 连接失败") + ":" + CommonsUtils.getRootMessage(e);
+            return Language.L("API 连接失败") + ":" + ModelErrors.userMessage(e);
         } finally {
             client.close();
         }

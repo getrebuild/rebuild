@@ -17,6 +17,7 @@ import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.i18n.Language;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -182,7 +183,7 @@ public class AgentDefs {
 
     // 协作智能体：校验 ID、跳过自身、去重、限制数量与角色说明长度
     private static List<AibotAgent.SubAgentDef> toSubAgents(JSONArray array, ID selfId) {
-        if (array == null || array.isEmpty()) return null;
+        if (CollectionUtils.isEmpty(array)) return null;
 
         List<AibotAgent.SubAgentDef> list = new ArrayList<>();
         Set<String> seen = new HashSet<>();

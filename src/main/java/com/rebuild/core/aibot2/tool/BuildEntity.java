@@ -21,6 +21,7 @@ import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -77,7 +78,7 @@ public class BuildEntity implements Tool, AdminGuard {
         boolean haveSeriesField = args.getBooleanValue("seriesField");
 
         JSONArray fields = args.getJSONArray("fields");
-        if (fields != null && !fields.isEmpty()) {
+        if (!CollectionUtils.isEmpty(fields)) {
             validateFields(fields);
         }
 
@@ -87,7 +88,7 @@ public class BuildEntity implements Tool, AdminGuard {
             return ConfirmSupport.pendingResult(changes);
         }
 
-        if (fields != null && !fields.isEmpty() && ToolDefs.isToolDisabled("BuildField", ToolDefs.currentAgentTools())) {
+        if (!CollectionUtils.isEmpty(fields) && ToolDefs.isToolDisabled("BuildField", ToolDefs.currentAgentTools())) {
             throw new KnownToolException("本工具依赖 BuildField，但该工具当前不可用");
         }
 
@@ -96,7 +97,7 @@ public class BuildEntity implements Tool, AdminGuard {
 
         String entityUrl = AppUtils.getContextPath("/admin/entity/" + entityName + "/base");
 
-        if (fields != null && !fields.isEmpty()) {
+        if (!CollectionUtils.isEmpty(fields)) {
             return createFields(entityName, entityLabel, mainEntity != null, fields, entityUrl);
         }
 
@@ -129,7 +130,7 @@ public class BuildEntity implements Tool, AdminGuard {
         if (entityName != null) changes.put("内部标识", entityName);
         if (haveNameField) changes.put("同时创建", "名称字段" + (haveSeriesField ? "、自动编号字段" : ""));
         else if (haveSeriesField) changes.put("同时创建", "自动编号字段");
-        if (fields != null && !fields.isEmpty()) {
+        if (!CollectionUtils.isEmpty(fields)) {
             List<String> fieldDescs = new ArrayList<>();
             for (int i = 0; i < fields.size(); i++) {
                 JSONObject f = fields.getJSONObject(i);

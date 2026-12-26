@@ -19,6 +19,7 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -102,7 +103,7 @@ public class StatisticsData implements Tool {
         }
 
         Object[] result = Application.createQuery(sql).unique();
-        Object value = (result != null && result.length > 0) ? result[0] : null;
+        Object value = !ArrayUtils.isEmpty(result) ? result[0] : null;
 
         JSONObject ret = new JSONObject(true);
         ret.put("status", "ok");

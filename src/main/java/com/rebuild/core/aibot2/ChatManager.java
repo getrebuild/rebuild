@@ -110,6 +110,18 @@ public abstract class ChatManager {
      * @return
      */
     public static ID initChat(ID user, String subject, ID agentId, String source) {
+        return initChat(user, subject, agentId, source, null);
+    }
+
+    /**
+     * @param user
+     * @param subject
+     * @param agentId 使用的智能体（空为默认）
+     * @param source 会话来源（空为用户会话；SYS: 前缀为系统调用；其他为渠道来源，如 PUB 公开访问、企微）
+     * @param parentChat 父会话（仅内部调用产生的子会话设置）
+     * @return
+     */
+    public static ID initChat(ID user, String subject, ID agentId, String source, ID parentChat) {
         Record chat = EntityHelper.forNew(AibotChat, user);
 
         if (StringUtils.isBlank(subject)) subject = "新会话";
@@ -117,6 +129,7 @@ public abstract class ChatManager {
         chat.setString("subject", subject);
         if (agentId != null) chat.setID("agentId", agentId);
         if (StringUtils.isNotBlank(source)) chat.setString("source", source);
+        if (parentChat != null) chat.setID("parentChat", parentChat);
 
         chat = Application.getCommonsService().createOrUpdate(chat);
         return chat.getPrimary();
@@ -240,7 +253,8 @@ public abstract class ChatManager {
             if (quotaExceeded != null) throw new AiBotException(quotaExceeded);
 
             chatid = initChat(user, params.getUserContent(),
-                    params.getAgent() == null ? null : params.getAgent().getAgentId(), params.getSource());
+                    params.getAgent() == null ? null : params.getAgent().getAgentId(),
+                    params.getSource(), params.getParentChat());
         }
 
         Chat chat;
@@ -256,7 +270,7 @@ public abstract class ChatManager {
             // 绑定智能体已被禁用/删除时不再静默回退默认智能体
             ID boundAgentId = chat.getBoundAgentId();
             if (boundAgentId != null && AgentDefs.getAgentQuietly(boundAgentId) == null) {
-                throw new AiBotException(Language.L("智能体已禁用，不能继续对话"));
+                throw new AiBotException(Language.L("智能体已禁用，不能继续对话")).setCode(Message.CODE_AGENT_DISABLED);
             }
 
             String modelConfigError = getModelConfigError(chat.getAgent());
@@ -308,7 +322,7 @@ public abstract class ChatManager {
             } catch (Exception ex) {
                 // 失败时落库用户消息与错误消息，避免历史中出现无回复的提问（落库失败不掩盖原始异常）
                 try {
-                    chat.completionError(Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex), null);
+                    chat.completionError(ModelErrors.userMessage(ex), null);
                 } catch (Exception storeEx) {
                     log.error("Cannot store chat on failure : {}", chatid, storeEx);
                 }

@@ -32,6 +32,7 @@ import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletResponse;
@@ -88,6 +89,7 @@ public class ChatStreamExecutor {
 
     // 单轮次状态
     private final StringBuilder fullContent = new StringBuilder();
+    private boolean roundContentStarted;
     private final Map<Integer, String[]> toolCallAccumulator = new LinkedHashMap<>();
     private boolean interrupted;
     private boolean clientGone;
@@ -174,6 +176,7 @@ public class ChatStreamExecutor {
      */
     private void runRound(int maxRounds) {
         fullContent.setLength(0);
+        roundContentStarted = false;
         toolCallAccumulator.clear();
         interrupted = false;
         finishReason = null;
@@ -210,6 +213,14 @@ public class ChatStreamExecutor {
 
                         // 换行/空白 delta 必须保留，否则流式累加与落库内容会丢失段落与列表的换行
                         if (StringUtils.isNotEmpty(content)) {
+                            if (!roundContentStarted) {
+                                roundContentStarted = true;
+                                String sep = roundContentSeparator(fullContentAll);
+                                if (StringUtils.isNotEmpty(sep)) {
+                                    echoText(sep);
+                                    fullContentAll.append(sep);
+                                }
+                            }
                             echoText(content);
                             fullContent.append(content);
                             fullContentAll.append(content);
@@ -287,7 +298,7 @@ public class ChatStreamExecutor {
         boolean noReply = StringUtils.isBlank(content)
                 && fullReasoning.length() == 0
                 && toolHistory.isEmpty()
-                && (images == null || images.isEmpty());
+                && CollectionUtils.isEmpty(images);
         if (noReply && !interrupted && (headless || !clientGone)) {
             throw new AiBotException(Language.L("AI 服务未返回有效响应，请稍后重试"));
         }
@@ -295,11 +306,11 @@ public class ChatStreamExecutor {
         finalMessage = chat.completionAfter(content,
                 fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,
                 toolHistory.isEmpty() ? null : toolHistory,
-                images == null || images.isEmpty() ? null : images);
+                CollectionUtils.isEmpty(images) ? null : images);
     }
 
     private void echoImages() {
-        if (images == null || images.isEmpty() || clientGone || writer == null) return;
+        if (CollectionUtils.isEmpty(images) || clientGone || writer == null) return;
         try {
             StreamEcho.echo(images.toJSONString(), writer, "_images");
         } catch (Exception e) {
@@ -369,7 +380,7 @@ public class ChatStreamExecutor {
      */
     private void appendToolImageParts(List<String> results) {
         AibotAgent agent = chat.getAgent();
-        if (results == null || results.isEmpty() || agent == null || !agent.visionNative()) return;
+        if (CollectionUtils.isEmpty(results) || agent == null || !agent.visionNative()) return;
 
         List<ChatCompletionContentPart> parts = new ArrayList<>();
         for (String result : results) {
@@ -381,7 +392,7 @@ public class ChatStreamExecutor {
             } catch (Exception e) {
                 continue;
             }
-            if (found == null) continue;
+            if (CollectionUtils.isEmpty(found)) continue;
 
             for (Object o : found) {
                 if (!(o instanceof JSONObject)) continue;
@@ -449,6 +460,29 @@ public class ChatStreamExecutor {
         if (clientGone) {
             chatLogger().logEvent("Client disconnected, continuing stream");
         }
+    }
+
+    /**
+     * 跨轮次正文之间的段落分隔，避免上一轮叙述与下一轮标题等 Markdown 块粘连
+     *
+     * @param all
+     * @return
+     */
+    static String roundContentSeparator(CharSequence all) {
+        if (StringUtils.isEmpty(all)) return "";
+
+        int newlines = 0;
+        for (int i = all.length() - 1; i >= 0; i--) {
+            char c = all.charAt(i);
+            if (c == '\n') {
+                newlines++;
+            } else if (c == '\r') {
+                if (i + 1 >= all.length() || all.charAt(i + 1) != '\n') newlines++;
+            } else {
+                break;
+            }
+        }
+        return newlines >= 2 ? "" : newlines == 1 ? "\n" : "\n\n";
     }
 
     /**
@@ -710,7 +744,7 @@ public class ChatStreamExecutor {
      * @return
      */
     static JSONArray collectToolImages(JSONArray images, List<String> results) {
-        if (results == null || results.isEmpty()) return images;
+        if (CollectionUtils.isEmpty(results)) return images;
 
         for (String result : results) {
             if (StringUtils.isBlank(result) || !result.contains("\"images\"")) continue;
@@ -721,7 +755,7 @@ public class ChatStreamExecutor {
             } catch (Exception e) {
                 continue;
             }
-            if (found == null || found.isEmpty()) continue;
+            if (CollectionUtils.isEmpty(found)) continue;
 
             if (images == null) images = new JSONArray();
             for (Object o : found) {
@@ -807,9 +841,10 @@ public class ChatStreamExecutor {
      */
     private static void logError(OpenAIServiceException ex, ChatCompletionCreateParams params, ChatLogger chatLogger) {
         String requestJson = paramsToJson(params);
-        log.error("Chat API error : {}\nREQUEST\n{}", CommonsUtils.getRootMessage(ex), requestJson);
+        String detail = ModelErrors.logDetail(ex);
+        log.error("Chat API error : {}\nREQUEST\n{}", detail, requestJson);
         if (chatLogger != null) {
-            chatLogger.log("ERROR", "Chat API error : " + CommonsUtils.getRootMessage(ex) + "\n\n```json\n" + requestJson + "\n```");
+            chatLogger.log("ERROR", "Chat API error : " + detail + "\n\n```json\n" + requestJson + "\n```");
         }
     }
 

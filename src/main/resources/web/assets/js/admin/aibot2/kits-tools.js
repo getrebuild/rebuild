@@ -78,7 +78,6 @@ class ToolList extends React.Component {
     const kw = (this.props.keyword || '').toLowerCase()
     const data = (this.props.data || [])
       .filter((item) => !TOOL_HIDES.includes(item.name))
-      .sort((a, b) => toolOrderOf(a.name) - toolOrderOf(b.name))
       .filter((item) => {
         if (!kw) return true
         const desc = item.userDescription || item.description || ''
@@ -104,7 +103,7 @@ class ToolList extends React.Component {
 
     const rows = []
     TOOL_GROUPS.forEach((group) => {
-      const items = grouped[group.key] || []
+      const items = (grouped[group.key] || []).sort((a, b) => toolOrderOf(a.name, group.key) - toolOrderOf(b.name, group.key))
       if (!items.length) return
 
       // 分组样式与知识库分类保持一致
@@ -447,7 +446,7 @@ class DlgCustomToolEdit extends RbModalHandler {
           {fields.map((f) => this._renderField(f, conf, isEdit))}
           <div className="form-group row footer">
             <div className="col-sm-7 offset-sm-3" ref={(c) => (this._$btn = c)}>
-              {typeDef && typeDef.type === 'DatabaseOpTool' && (
+              {typeDef && typeDef.testable && (
                 <button className="btn btn-secondary mr-2 J_test" type="button" onClick={() => this._onTest()}>
                   {$L('测试连接')}
                 </button>
@@ -528,6 +527,26 @@ class DlgCustomToolEdit extends RbModalHandler {
       )
     }
 
+    if (f.type === 'textarea') {
+      return (
+        <div className="form-group row" key={f.name}>
+          <label className="col-sm-3 col-form-label text-sm-right">
+            {label}
+            {required && <span className="text-danger">*</span>}
+          </label>
+          <div className="col-sm-7">
+            <textarea
+              className="form-control form-control-sm"
+              rows={4}
+              placeholder={f.placeholder || ''}
+              defaultValue={value}
+              ref={(c) => (this._$fields[f.name] = c)}
+            />
+          </div>
+        </div>
+      )
+    }
+
     const secret = f.secret === true || f.type === 'password'
     return (
       <div className="form-group row" key={f.name}>
@@ -540,7 +559,7 @@ class DlgCustomToolEdit extends RbModalHandler {
             className="form-control form-control-sm"
             type={secret ? 'password' : 'text'}
             autoComplete={secret ? 'new-password' : 'off'}
-            placeholder={secret && isEdit ? $L('留空保持不变') : ''}
+            placeholder={secret ? (isEdit ? $L('留空保持不变') : '') : f.placeholder || ''}
             defaultValue={secret ? '' : value}
             ref={(c) => (this._$fields[f.name] = c)}
           />

@@ -1,0 +1,28 @@
+{
+  "type": "function",
+  "userDescription": "构建审批流程。为实体设计多级审批、条件分支、审批人与抄送人",
+  "aiShortDescription": "新建实体审批流程（多级审批、条件分支、审批/抄送节点），配置发起人范围、指定审批人（用户/角色/部门/团队/用户字段）、会签或签、可修改字段与抄送",
+  "function": {
+    "name": "BuildApproval",
+    "description": "新建实体审批流程。当用户想让某实体走审批（如请假审批、报销多级审批、按金额走不同分支）时使用。调用前必须先 GetConfigSchema(schema=approval-config) 获取 flowDefinition 结构定义，并用 ListEntities 查询实体真实字段名。flowDefinition.nodes 第一个节点必须为发起人节点（type=start，nodeId=ROOT），各节点 nodeId 须唯一；后续配置审批人（approver）、抄送人（cc）、条件（condition，branches 至少两个并列分支，每个 branch 的 nodes 非空，除最终默认分支外 data.filter 为分支条件），且至少需要一个审批节点（type=approver）。人员配置 data.users：发起人节点可用 ALL（所有人）、OWNS（记录所属用户），审批人节点可用 SELF（发起人自己），抄送人只用具体人员；具体人员支持用户/部门/角色/团队 ID、用户全名或用户名、记录上的用户字段名/路径（如 owningUser、相关客户.负责人），以及 $SUBMITOR$.字段 / $APPROVER$.字段 虚拟字段（字段须为用户/部门引用字段；指定用户时直接传具体人员，无需 SPEC 占位）。发起人节点 data.filter 为发起条件，branches[].data.filter 为分支条件，均为 AdvFilter 结构（字段须真实存在，见 GetConfigSchema(schema=adv-filter)）。审批节点 editableMode=10 时须指定 editableFields，skipNoApprover 与 freeApproval 不能同时启用；解析失败会返回错误提示。修改已有审批流程请引导用户到审批流程管理页操作",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "entity": {
+          "type": "string",
+          "description": "审批流程应用实体名称（ListEntities 返回的 name）"
+        },
+        "name": {
+          "type": "string",
+          "description": "审批流程名称，应简洁描述其作用，如「请假审批」「费用报销审批」"
+        },
+        "flowDefinition": {
+          "type": "object",
+          "description": "审批流程定义，含 nodes 节点数组，节点类型、节点字段与人员格式见 approval-config Schema（用 GetConfigSchema 获取），不要编造 Schema 中未定义的字段"
+        }
+      },
+      "required": ["entity", "name", "flowDefinition"],
+      "additionalProperties": false
+    }
+  }
+}

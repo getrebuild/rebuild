@@ -334,6 +334,7 @@ public class FeedsListController extends BaseController {
         List<JSON> list = new ArrayList<>();
         for (Object[] o : array) {
             JSONObject item = formatBase(o, user);
+            if (o[7] != null) item.put("replyTo", o[7]);
             list.add(item);
         }
 
@@ -373,7 +374,6 @@ public class FeedsListController extends BaseController {
         item.put("content", FeedsHelper.formatContent((String) o[4]));
         if (o[5] != null) item.put("images", JSON.parse((String) o[5]));
         if (o[6] != null) item.put("attachments", JSON.parse((String) o[6]));
-        if (o[7] != null) item.put("replyTo", o[7]);
 
         int numLike = FeedsHelper.getNumOfLike((ID) o[0]);
         item.put("numLike", numLike);

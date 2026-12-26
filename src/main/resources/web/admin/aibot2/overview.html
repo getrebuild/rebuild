@@ -19,7 +19,9 @@
               <p>[[${bundle.L('统一管理模型与会话，查看用量与状态，让 AI 能力在业务中持续生长')}]]</p>
               <div class="hero-actions">
                 <a class="btn btn-glass" th:href="@{/admin/aibot2/chats}">[[${bundle.L('查看会话')}]]</a>
-                <a class="btn btn-glass" href="https://getrebuild.com/market/build-your-system#ai-custom" target="_blank">[[${bundle.L('定制智能应用')}]]</a>
+                <a class="btn btn-glass" href="https://getrebuild.com/market/build-your-system#ai-custom" target="_blank" rel="noopener noreferrer"
+                  ><i class="icon mdi mdi-ruler-square-compass icon-left"></i>[[${bundle.L('定制智能应用')}]]</a
+                >
               </div>
             </div>
             <div class="config-overview">
@@ -34,10 +36,10 @@
                   <span class="config-name">[[${bundle.L('微应用')}]]</span>
                   <b class="J_cfg-minapps">0</b>
                 </a>
-                <a class="config-item" th:href="@{/admin/aibot2/aiprocesses}">
+                <a class="config-item" th:href="@{/admin/aibot2/aiflows}">
                   <span class="config-icon"><i class="icon mdi mdi-auto-fix"></i></span>
                   <span class="config-name">[[${bundle.L('AI 编排')}]]</span>
-                  <b class="J_cfg-aiprocess">0</b>
+                  <b class="J_cfg-aiflow">0</b>
                 </a>
                 <a class="config-item" th:href="@{/admin/aibot2/kb}">
                   <span class="config-icon"><i class="icon mdi mdi-book-search-outline"></i></span>

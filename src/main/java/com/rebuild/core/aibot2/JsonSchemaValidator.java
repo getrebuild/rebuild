@@ -18,6 +18,7 @@ import com.rebuild.core.support.License;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -47,6 +48,7 @@ public class JsonSchemaValidator {
     public static final String CHART_CONFIG = "chart-config";
     public static final String DASHBOARD_CONFIG = "dashboard-config";
     public static final String USER_SELECTOR = "user-selector";
+    public static final String AIFLOW_CONFIG = "aiflow-config";
 
     private static final Map<String, String> SCHEMA_RES_MAP = new HashMap<>();
 
@@ -61,6 +63,7 @@ public class JsonSchemaValidator {
         SCHEMA_RES_MAP.put(CHART_CONFIG, "json-schema/chart-config-schema.json");
         SCHEMA_RES_MAP.put(DASHBOARD_CONFIG, "json-schema/dashboard-config-schema.json");
         SCHEMA_RES_MAP.put(USER_SELECTOR, "json-schema/user-selector-schema.json");
+        SCHEMA_RES_MAP.put(AIFLOW_CONFIG, "json-schema/aiflow-config-schema.json");
     }
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
@@ -76,7 +79,7 @@ public class JsonSchemaValidator {
      */
     public static boolean validate(String schemaName, Object data) {
         List<String> errors = validateErrors(schemaName, data);
-        if (errors == null || errors.isEmpty()) return true;
+        if (CollectionUtils.isEmpty(errors)) return true;
 
         for (String error : errors) {
             log.warn("JsonSchema invalid : {} : {}", error, data);

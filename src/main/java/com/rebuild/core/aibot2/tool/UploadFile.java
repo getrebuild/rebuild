@@ -16,6 +16,7 @@ import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.HttpUrl;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -68,9 +69,9 @@ public class UploadFile implements Tool {
                 CommonsUtils.base64ToFile(base64, tmpFile);
 
             } else {
-                CommonsUtils.checkUrlSafe(url);
+                HttpUrl targetUrl = ToolHelper.checkUrlSafe(url);
 
-                tmpFile = OkHttpUtils.readBinary(url);
+                tmpFile = OkHttpUtils.readBinary(ToolHelper.newSafeHttpClient(0, true), targetUrl);
                 if (tmpFile == null || !tmpFile.exists()) {
                     throw new KnownToolException("无法从 URL 下载文件: " + url);
                 }

@@ -22,9 +22,8 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
-
-import java.util.List;
 
 /**
  * @author devezhao
@@ -57,15 +56,11 @@ public class BuildFilter implements Tool {
         }
 
         JSONObject config = args.getJSONObject("config");
-        if (config == null || config.isEmpty()) {
+        if (MapUtils.isEmpty(config)) {
             throw new KnownToolException("过滤条件 (config) 不能为空，请先用 GetConfigSchema(schema=adv-filter) 获取其结构定义");
         }
 
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.ADV_FILTER, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("过滤条件不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=adv-filter) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.ADV_FILTER, config, "过滤条件");
 
         ToolHelper.validateFilter(entity, config);
 
