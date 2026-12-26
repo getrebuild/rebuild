@@ -1383,6 +1383,11 @@ html:not(.theme-dark2) body .badge {
   font-weight: 600;
 }
 
+/* outline 变体靠描边表达，主题统一去边框后在此恢复 */
+html:not(.theme-dark2) body .badge[class*='badge-outline-'] {
+  border: 1px solid currentColor;
+}
+
 /* 只调背景，文字色沿用基础样式，避免覆盖页面自定义字色 */
 html:not(.theme-dark2) body .badge-primary {
   background-color: var(--rex-primary);

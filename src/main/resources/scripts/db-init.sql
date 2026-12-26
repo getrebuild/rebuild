@@ -1002,13 +1002,15 @@ create table if not exists `aibot_chat` (
   `AGENT_ID`           char(20) comment '使用的智能体',
   `SOURCE`             varchar(40) comment '会话来源',
   `SUMMARY`            longtext comment '会话摘要',
+  `PARENT_CHAT`        char(20) comment '父会话',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
   `MODIFIED_BY`        char(20) not null comment '修改人',
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`CHAT_ID`),
   index IX0_aibot_chat (`CREATED_BY`, `MODIFIED_ON`, `CREATED_ON`),
-  index IX1_aibot_chat (`AGENT_ID`, `CREATED_ON`)
+  index IX1_aibot_chat (`AGENT_ID`, `CREATED_ON`),
+  index IX2_aibot_chat (`PARENT_CHAT`)
 )Engine=InnoDB;
 
 -- ************ Entity [ShortUrl] DDL ************

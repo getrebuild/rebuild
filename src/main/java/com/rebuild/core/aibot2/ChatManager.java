@@ -110,6 +110,18 @@ public abstract class ChatManager {
      * @return
      */
     public static ID initChat(ID user, String subject, ID agentId, String source) {
+        return initChat(user, subject, agentId, source, null);
+    }
+
+    /**
+     * @param user
+     * @param subject
+     * @param agentId 使用的智能体（空为默认）
+     * @param source 会话来源（空为用户会话；SYS: 前缀为系统调用；其他为渠道来源，如 PUB 公开访问、企微）
+     * @param parentChat 父会话（仅内部调用产生的子会话设置）
+     * @return
+     */
+    public static ID initChat(ID user, String subject, ID agentId, String source, ID parentChat) {
         Record chat = EntityHelper.forNew(AibotChat, user);
 
         if (StringUtils.isBlank(subject)) subject = "新会话";
@@ -117,6 +129,7 @@ public abstract class ChatManager {
         chat.setString("subject", subject);
         if (agentId != null) chat.setID("agentId", agentId);
         if (StringUtils.isNotBlank(source)) chat.setString("source", source);
+        if (parentChat != null) chat.setID("parentChat", parentChat);
 
         chat = Application.getCommonsService().createOrUpdate(chat);
         return chat.getPrimary();
@@ -240,7 +253,8 @@ public abstract class ChatManager {
             if (quotaExceeded != null) throw new AiBotException(quotaExceeded);
 
             chatid = initChat(user, params.getUserContent(),
-                    params.getAgent() == null ? null : params.getAgent().getAgentId(), params.getSource());
+                    params.getAgent() == null ? null : params.getAgent().getAgentId(),
+                    params.getSource(), params.getParentChat());
         }
 
         Chat chat;

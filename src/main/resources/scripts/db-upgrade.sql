@@ -1,6 +1,11 @@
 -- Database upgrade scripts for rebuild 1.x and 2.x
 -- Each upgraded starts with `-- #VERSION`
 
+-- #88 (v4.6)
+alter table `aibot_chat`
+  add column `PARENT_CHAT` char(20) comment '父会话',
+  add index IX2_aibot_chat (`PARENT_CHAT`);
+
 -- #87 (v4.6)
 -- ************ Entity [AiflowInstance] DDL ************
 create table if not exists `aiflow_instance` (

@@ -517,14 +517,12 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   text-decoration: none;
 }
 
-.aibot-chats .aibot-chat-system-tag {
+.aibot-chats .aibot-chat-title .badge {
   flex: none;
-  padding: 0 5px;
-  color: #8f959e;
-  font-size: 12px;
-  line-height: 18px;
-  border: 1px solid #dcdfe6;
-  border-radius: 3px;
+}
+
+.aibot-chats .aibot-chat-title .badge + .badge {
+  margin-left: 0;
 }
 
 .aibot-chats .aibot-chat-summary {

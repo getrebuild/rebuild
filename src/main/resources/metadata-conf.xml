@@ -722,8 +722,10 @@
         <field name="agentId" type="reference" ref-entity="AibotConfig" cascade="ignore" description="使用的智能体"/>
         <field name="source" type="string" max-length="40" description="会话来源"/>
         <field name="summary" type="ntext" description="会话摘要"/>
+        <field name="parentChat" type="reference" ref-entity="AibotChat" cascade="ignore" description="父会话"/>
         <index field-list="createdBy,modifiedOn,createdOn"/>
         <index field-list="agentId,createdOn"/>
+        <index field-list="parentChat"/>
     </entity>
 
     <entity name="AibotChatAttach" type-code="095" description="AI 会话附件" queryable="false" parent="false">
