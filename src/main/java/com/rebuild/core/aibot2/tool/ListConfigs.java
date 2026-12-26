@@ -353,38 +353,32 @@ public class ListConfigs implements Tool, AdminGuard {
      * @return
      */
     private JSONObject listAiflows(Entity sourceEntity, boolean enabledOnly, boolean summary, ID filterConfigId) {
-        StringBuilder sql = new StringBuilder(
-                "select configId,name,config,isDisabled from AibotConfig where type = ?");
-        List<Object> params = new ArrayList<>();
-        params.add(AibotConfigManager.TYPE_AIFLOW);
-        if (enabledOnly) sql.append(" and isDisabled = 'F'");
-        if (filterConfigId != null) {
-            sql.append(" and configId = ?");
-            params.add(filterConfigId);
-        }
-        sql.append(" order by modifiedOn desc");
+        List<ConfigBean> matched = new ArrayList<>();
+        for (ConfigBean cb : AibotConfigManager.instance.getAiflowConfigs()) {
+            if (filterConfigId != null && !filterConfigId.equals(cb.getID("id"))) continue;
+            boolean isDisabled = Boolean.TRUE.equals(cb.getBoolean("isDisabled"));
+            if (enabledOnly && isDisabled) continue;
 
-        Query query = Application.createQueryNoFilter(sql.toString()).setLimit(MAX_CONFIGS);
-        for (int i = 0; i < params.size(); i++) {
-            query = query.setParameter(i + 1, params.get(i));
-        }
-
-        int matched = 0;
-        int enabled = 0;
-        JSONArray configs = new JSONArray();
-        for (Object[] row : query.array()) {
-            JSONObject conf = ToolHelper.parseObject((String) row[2]);
+            JSONObject conf = (JSONObject) cb.getJSON("config");
             String belongEntity = conf == null ? null : conf.getString("belongEntity");
             if (sourceEntity != null && !sourceEntity.getName().equals(belongEntity)) continue;
+            matched.add(cb);
+        }
 
-            matched++;
-            boolean isDisabled = ObjectUtils.toBool(row[3]);
+        int count = Math.min(matched.size(), MAX_CONFIGS);
+        int enabled = 0;
+        JSONArray configs = new JSONArray();
+        for (int i = 0; i < count; i++) {
+            ConfigBean cb = matched.get(i);
+            boolean isDisabled = Boolean.TRUE.equals(cb.getBoolean("isDisabled"));
             if (!isDisabled) enabled++;
 
-            ID configId = (ID) row[0];
-            JSONObject t = buildCommonItem(configId, row[1], belongEntity, isDisabled,
+            JSONObject conf = (JSONObject) cb.getJSON("config");
+            String belongEntity = conf == null ? null : conf.getString("belongEntity");
+            ID configId = cb.getID("id");
+            JSONObject t = buildCommonItem(configId, cb.getString("name"), belongEntity, isDisabled,
                     "/admin/aibot2/aiflow/" + configId);
-            if (!summary) putContent(t, "config", (String) row[2]);
+            if (!summary && conf != null) putContent(t, "config", conf.toJSONString());
             configs.add(t);
         }
 
@@ -392,8 +386,8 @@ public class ListConfigs implements Tool, AdminGuard {
                         + "请基于 config 分析后向用户报告：梳理入口时机与条件、从开始到结束的节点与连线、AI 节点指令与智能体、条件与路由去向、人工确认与等待节点；"
                         + "结合 ListEntities 核对条件与引用字段是否仍然存在，指出无效引用、孤立节点、缺少结束节点等问题；"
                         + "涉及智能体或跨实体关联时一并说明影响范围。修改现有 AI 编排请直接引导用户到设计页操作（见各流程的 url 字段）",
-                matched, enabled, matched - enabled);
-        return buildResult(TYPE_AIFLOW, matched, enabled, configs, message);
+                count, enabled, count - enabled);
+        return buildResult(TYPE_AIFLOW, count, enabled, configs, message);
     }
 
     /**
