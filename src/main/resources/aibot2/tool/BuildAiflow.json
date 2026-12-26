@@ -1,6 +1,6 @@
 {
   "type": "function",
-  "userDescription": "搭建 AI 编排。创建多步骤 AI 流程，按条件判断、路由、人工确认、等待与跨实体关联自动处理记录",
+  "userDescription": "构建 AI 编排。创建多步骤 AI 流程，按条件判断、路由、人工确认、等待与跨实体关联自动处理记录",
   "aiShortDescription": "新建 AI 编排流程（挂在实体上的多步骤 AI 工作流），按记录事件、审批通过、定时或手动进入，支持 AI 节点、条件判断、智能路由、人工确认、等待与汇合、分拆和跨实体关联",
   "function": {
     "name": "BuildAiflow",

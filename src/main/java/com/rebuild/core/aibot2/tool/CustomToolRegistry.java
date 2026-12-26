@@ -92,6 +92,7 @@ public final class CustomToolRegistry {
             item.put("type", tool.type());
             item.put("title", tool.title());
             item.put("configFields", tool.configFields());
+            item.put("testable", tool instanceof TestableCustomTool);
             JSONArray templates = tool.templates();
             if (templates != null && !templates.isEmpty()) item.put("templates", templates);
             list.add(item);
