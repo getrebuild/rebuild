@@ -133,12 +133,7 @@ public class TodoController extends BaseController {
                 merged.add(it);
             }
         }
-        merged.sort(new Comparator<Object>() {
-            @Override
-            public int compare(Object o1, Object o2) {
-                return Long.compare(timeOf((JSONObject) o1), timeOf((JSONObject) o2));
-            }
-        });
+        merged.sort(Comparator.comparingLong(o -> timeOf((JSONObject) o)));
 
         JSONArray page = new JSONArray();
         if (fromLong < merged.size()) {
@@ -194,12 +189,7 @@ public class TodoController extends BaseController {
         Map<String, TodoSource> beans = Application.getContext().getBeansOfType(TodoSource.class);
         if (MapUtils.isEmpty(beans)) return Collections.emptyList();
         List<TodoSource> list = new ArrayList<>(beans.values());
-        Collections.sort(list, new Comparator<TodoSource>() {
-            @Override
-            public int compare(TodoSource o1, TodoSource o2) {
-                return Integer.compare(o1.getOrder(), o2.getOrder());
-            }
-        });
+        list.sort(Comparator.comparingInt(TodoSource::getOrder));
         return list;
     }
 

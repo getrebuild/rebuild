@@ -31,7 +31,8 @@ create table if not exists `aiflow_instance` (
   index IX0_aiflow_instance (`FLOW_ID`, `STATE`),
   index IX1_aiflow_instance (`MAIN_RECORD_ID`),
   index IX2_aiflow_instance (`CURRENT_RECORD_ID`, `STATE`),
-  index IX3_aiflow_instance (`PARENT_INSTANCE`, `STATE`)
+  index IX3_aiflow_instance (`PARENT_INSTANCE`, `STATE`),
+  index IX4_aiflow_instance (`STATE`, `WAIT_KIND`)
 )Engine=InnoDB;
 -- ************ Entity [AiflowStep] DDL ************
 create table if not exists `aiflow_step` (

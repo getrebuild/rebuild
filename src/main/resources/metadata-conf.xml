@@ -381,6 +381,7 @@
         <index field-list="mainRecordId"/>
         <index field-list="currentRecordId,state"/>
         <index field-list="parentInstance,state"/>
+        <index field-list="state,waitKind"/>
     </entity>
 
     <entity name="AiflowStep" type-code="074" description="AI 编排节点执行" queryable="false">

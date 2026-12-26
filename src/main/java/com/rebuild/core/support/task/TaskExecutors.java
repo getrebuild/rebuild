@@ -146,15 +146,6 @@ public class TaskExecutors extends DistributedJobLock {
     }
 
     /**
-     * 异步执行（即发即忘）。与异步任务共用线程池，并行度按 CPU 推导，任务不拒绝
-     *
-     * @param command
-     */
-    public static void exec(Runnable command) {
-        EXEC.execute(command);
-    }
-
-    /**
      * 超时功能的执行
      *
      * @param task
@@ -291,11 +282,6 @@ public class TaskExecutors extends DistributedJobLock {
         Queue<Runnable> queue = ((ThreadPoolExecutor) SINGLE_QUEUE).getQueue();
         if (!queue.isEmpty()) {
             log.info("{} command(s) in the single-queue", queue.size());
-        }
-
-        queue = ((ThreadPoolExecutor) EXEC).getQueue();
-        if (!queue.isEmpty()) {
-            log.info("{} command(s) in the exec-queue", queue.size());
         }
     }
 }
