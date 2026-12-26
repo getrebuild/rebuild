@@ -16,7 +16,9 @@ import com.rebuild.core.aibot2.AiBotException;
 import com.rebuild.core.aibot2.AibotAgent;
 import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.ModelErrors;
 import com.rebuild.utils.CommonsUtils;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -34,6 +36,7 @@ import java.util.Set;
  * @author Zixin
  * @since 2026/11/29
  */
+@Slf4j
 class AudioTranscriber {
 
     /**
@@ -130,7 +133,8 @@ class AudioTranscriber {
             throw new AiBotException("语音识别返回内容为空");
 
         } catch (IOException e) {
-            throw new AiBotException("语音识别失败:" + CommonsUtils.getRootMessage(e));
+            log.warn("Audio transcribe failed : {}", file, e);
+            throw new AiBotException("语音识别失败:" + ModelErrors.userMessage(e));
         } finally {
             if (asrFile != file) FileUtils.deleteQuietly(asrFile);
         }

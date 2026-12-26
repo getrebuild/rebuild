@@ -16,6 +16,7 @@ import com.rebuild.core.UserContextHolder;
 import com.rebuild.core.aibot2.AskRequest;
 import com.rebuild.core.aibot2.ChatManager;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.ModelErrors;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.privileges.UserService;
@@ -27,7 +28,6 @@ import com.rebuild.core.service.notification.MessageBuilder;
 import com.rebuild.core.support.CommandArgs;
 import com.rebuild.core.support.general.RecordBuilder;
 import com.rebuild.core.support.i18n.Language;
-import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 
@@ -128,7 +128,7 @@ public abstract class BaseFeedsService extends ObservableService {
                         aiReply = ChatManager.ask(new AskRequest(userContent).setSource(ChatManager.SOURCE_SYS + "BaseFeedsService").setUser(publishUser))[0];
                     } catch (Exception ex) {
                         log.error("AiBot error during ask", ex);
-                        aiReply = "错误:" + CommonsUtils.getRootMessage(ex);
+                        aiReply = ModelErrors.userMessage(ex);
                     }
                 } else {
                     aiReply = Language.L("请联系管理员配置 Rex AI 助手后使用");

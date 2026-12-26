@@ -14,6 +14,7 @@ import com.openai.models.chat.completions.ChatCompletionContentPartImage;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AiBotException;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.ModelErrors;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.integration.QiniuCloud;
 import com.rebuild.utils.CommonsUtils;
@@ -124,7 +125,7 @@ public class FileData implements VectorData {
             else if (imagesDir == null) content = VectorData.truncate(content);
 
         } catch (Throwable e) {
-            throw new AiBotException("无法识别文件:" + CommonsUtils.getRootMessage(e));
+            throw new AiBotException("无法识别文件:" + ModelErrors.userMessage(e));
         }
 
         String name = QiniuCloud.parseFileName(filePath);

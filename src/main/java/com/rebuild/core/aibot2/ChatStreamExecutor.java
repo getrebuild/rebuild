@@ -840,9 +840,10 @@ public class ChatStreamExecutor {
      */
     private static void logError(OpenAIServiceException ex, ChatCompletionCreateParams params, ChatLogger chatLogger) {
         String requestJson = paramsToJson(params);
-        log.error("Chat API error : {}\nREQUEST\n{}", CommonsUtils.getRootMessage(ex), requestJson);
+        String detail = ModelErrors.logDetail(ex);
+        log.error("Chat API error : {}\nREQUEST\n{}", detail, requestJson);
         if (chatLogger != null) {
-            chatLogger.log("ERROR", "Chat API error : " + CommonsUtils.getRootMessage(ex) + "\n\n```json\n" + requestJson + "\n```");
+            chatLogger.log("ERROR", "Chat API error : " + detail + "\n\n```json\n" + requestJson + "\n```");
         }
     }
 

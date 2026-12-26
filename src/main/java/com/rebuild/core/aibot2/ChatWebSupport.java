@@ -13,7 +13,6 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.support.i18n.Language;
-import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -138,7 +137,7 @@ public final class ChatWebSupport {
             ServletUtils.writeJson(resp, respJson.toJSONString());
         } catch (Throwable ex) {
             log.error("chat-post", ex);
-            String errorMsg = Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex);
+            String errorMsg = ModelErrors.userMessage(ex);
             ServletUtils.writeJson(resp, Message.error(errorMsg).toJSONString());
 
             // 错误落库
@@ -171,7 +170,7 @@ public final class ChatWebSupport {
             chat.stream(chatRequest, resp);
         } catch (Throwable ex) {
             log.error(logTag, ex);
-            String errorMsg = Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex);
+            String errorMsg = ModelErrors.userMessage(ex);
             try {
                 StreamEcho.error(errorMsg, resp.getWriter());
             } catch (Exception ignored) {

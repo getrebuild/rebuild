@@ -308,7 +308,7 @@ public abstract class ChatManager {
             } catch (Exception ex) {
                 // 失败时落库用户消息与错误消息，避免历史中出现无回复的提问（落库失败不掩盖原始异常）
                 try {
-                    chat.completionError(Language.L("请求错误") + ":" + CommonsUtils.getRootMessage(ex), null);
+                    chat.completionError(ModelErrors.userMessage(ex), null);
                 } catch (Exception storeEx) {
                     log.error("Cannot store chat on failure : {}", chatid, storeEx);
                 }

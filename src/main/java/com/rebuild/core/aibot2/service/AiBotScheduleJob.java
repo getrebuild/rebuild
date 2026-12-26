@@ -18,6 +18,7 @@ import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.AskRequest;
 import com.rebuild.core.aibot2.ChatManager;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.ModelErrors;
 import com.rebuild.core.aibot2.tool.ScheduleTask;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.service.notification.Message;
@@ -157,13 +158,13 @@ public class AiBotScheduleJob extends DistributedJobLock {
         } catch (Exception e) {
             log.error("AI scheduled task failed: {} ({})", subject, taskIdStr, e);
 
-            String rootMessage = CommonsUtils.maxstr(CommonsUtils.getRootMessage(e), 200);
-            task.put("lastError", rootMessage);
+            String errorMessage = ModelErrors.userMessage(e);
+            task.put("lastError", CommonsUtils.maxstr(errorMessage, 200));
 
             try {
-                String errorMessage = String.format("**[%s]**\n\n定时任务执行失败: %s", subject, rootMessage);
+                String notifyMessage = String.format("**[%s]**\n\n定时任务执行失败: %s", subject, errorMessage);
                 Application.getNotifications().send(
-                        MessageBuilder.createMessage(user, errorMessage, Message.TYPE_DEFAULT));
+                        MessageBuilder.createMessage(user, notifyMessage, Message.TYPE_DEFAULT));
             } catch (Exception ex) {
                 log.error("Failed to send error notification for task: {}", taskIdStr, ex);
             }
