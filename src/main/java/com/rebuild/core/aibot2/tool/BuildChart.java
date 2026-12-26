@@ -25,6 +25,7 @@ import com.rebuild.core.service.dashboard.DashboardConfigService;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
@@ -126,7 +127,7 @@ public class BuildChart implements Tool {
 
         // 解析轴配置
         JSONObject axis = args.getJSONObject("axis");
-        if (axis == null || axis.isEmpty()) {
+        if (MapUtils.isEmpty(axis)) {
             throw new KnownToolException("轴配置 (axis) 不能为空，含 dimension（维度数组）和 numerical（数值数组）");
         }
 
@@ -222,8 +223,8 @@ public class BuildChart implements Tool {
         config.put("title", title);
         config.put("type", type);
         config.put("axis", cleanAxis);
-        if (option != null && !option.isEmpty()) config.put("option", option);
-        if (filter != null && !filter.isEmpty()) config.put("filter", filter);
+        if (!MapUtils.isEmpty(option)) config.put("option", option);
+        if (!MapUtils.isEmpty(filter)) config.put("filter", filter);
 
         // Schema 校验（商业版生效，免费版返回 null 跳过）
         ToolHelper.validateSchema(JsonSchemaValidator.CHART_CONFIG, config, "图表配置");

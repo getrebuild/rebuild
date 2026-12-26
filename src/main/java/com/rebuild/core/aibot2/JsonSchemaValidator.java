@@ -18,6 +18,7 @@ import com.rebuild.core.support.License;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -78,7 +79,7 @@ public class JsonSchemaValidator {
      */
     public static boolean validate(String schemaName, Object data) {
         List<String> errors = validateErrors(schemaName, data);
-        if (errors == null || errors.isEmpty()) return true;
+        if (CollectionUtils.isEmpty(errors)) return true;
 
         for (String error : errors) {
             log.warn("JsonSchema invalid : {} : {}", error, data);

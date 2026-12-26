@@ -134,11 +134,23 @@ public class AibotConfigManager implements ConfigManager {
      * @return
      */
     public ConfigBean getConfigById(ID cfgid, String type) {
+        return getConfigById(cfgid, type, false);
+    }
+
+    /**
+     * 按记录 ID 获取指定类型的配置（无 config 返回 null）
+     *
+     * @param cfgid
+     * @param type
+     * @param includeDisabled true 时已禁用配置也返回，由调用方自行判断
+     * @return
+     */
+    public ConfigBean getConfigById(ID cfgid, String type, boolean includeDisabled) {
         if (cfgid == null) return null;
 
         for (ConfigBean cb : getConfig(type)) {
             if (!cfgid.equals(cb.getID("id"))) continue;
-            if (Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) return null;
+            if (!includeDisabled && Boolean.TRUE.equals(cb.getBoolean("isDisabled"))) return null;
             if (cb.getJSON("config") == null) return null;
             return cb;
         }

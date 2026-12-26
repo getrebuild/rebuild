@@ -45,8 +45,9 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class TaskExecutors extends DistributedJobLock {
 
-    // CPU*2
-    private static final int MAX_TASKS_NUMBER = Integer.max(Runtime.getRuntime().availableProcessors() / 2, 2);
+    // CPU 核数，下限 4 上限 8。容器里老 JDK8 报的是宿主机核数，不封顶会开出过多线程与模型并发
+    private static final int MAX_TASKS_NUMBER = Integer.min(8,
+            Integer.max(Runtime.getRuntime().availableProcessors(), 4));
 
     // 线程池
     private static final ExecutorService EXEC = new ThreadPoolExecutor(
@@ -145,6 +146,15 @@ public class TaskExecutors extends DistributedJobLock {
     }
 
     /**
+     * 异步执行（即发即忘）。与异步任务共用线程池，并行度按 CPU 推导，任务不拒绝
+     *
+     * @param command
+     */
+    public static void exec(Runnable command) {
+        EXEC.execute(command);
+    }
+
+    /**
      * 超时功能的执行
      *
      * @param task
@@ -230,22 +240,6 @@ public class TaskExecutors extends DistributedJobLock {
     }
 
     /**
-     * @param command
-     * @param delayInMs
-     * @param periodInMs
-     */
-    public static void scheduleAtFixedRate(Runnable command, int delayInMs, int periodInMs) {
-        SCHEDULED41.scheduleAtFixedRate(() -> {
-            // 包住以便异常被吞掉/中断
-            try {
-                command.run();
-            } catch (Throwable ex) {
-                log.error("Command run failed", ex);
-            }
-        }, delayInMs, periodInMs, TimeUnit.MILLISECONDS);
-    }
-
-    /**
      * 停止任务执行器
      */
     public static void shutdown() {
@@ -297,6 +291,11 @@ public class TaskExecutors extends DistributedJobLock {
         Queue<Runnable> queue = ((ThreadPoolExecutor) SINGLE_QUEUE).getQueue();
         if (!queue.isEmpty()) {
             log.info("{} command(s) in the single-queue", queue.size());
+        }
+
+        queue = ((ThreadPoolExecutor) EXEC).getQueue();
+        if (!queue.isEmpty()) {
+            log.info("{} command(s) in the exec-queue", queue.size());
         }
     }
 }

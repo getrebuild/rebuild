@@ -26,6 +26,7 @@ import com.rebuild.core.service.notification.MessageBuilder;
 import com.rebuild.core.support.distributed.DistributedJobLock;
 import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -59,7 +60,7 @@ public class AiBotScheduleJob extends DistributedJobLock {
                 .setParameter(1, AibotConfigManager.TYPE_AIBOT_SCHEDULE)
                 .array();
 
-        if (array.length == 0) return;
+        if (ArrayUtils.isEmpty(array)) return;
 
         Calendar nowCal = CalendarUtils.getInstance();
         nowCal.set(Calendar.SECOND, 0);

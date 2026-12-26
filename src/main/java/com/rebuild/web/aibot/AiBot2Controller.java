@@ -39,6 +39,7 @@ import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
 import com.rebuild.web.InvalidParameterException;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.util.Assert;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -68,9 +69,10 @@ public class AiBot2Controller extends BaseController {
 
     @PostMapping("post/chat")
     public void chat(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String unavailable = getUnavailableMsg(req);
+        JSONObject unavailable = getUnavailable(req);
         if (unavailable != null) {
-            ServletUtils.writeJson(resp, Message.error(unavailable).toJSONString());
+            ServletUtils.writeJson(resp,
+                    Message.error(unavailable.getString("error"), unavailable.getString("errorCode")).toJSONString());
             return;
         }
 
@@ -95,9 +97,9 @@ public class AiBot2Controller extends BaseController {
 
     @PostMapping("post/chat-stream")
     public void chatStream(HttpServletRequest req, HttpServletResponse resp) throws IOException {
-        String unavailable = getUnavailableMsg(req);
+        JSONObject unavailable = getUnavailable(req);
         if (unavailable != null) {
-            StreamEcho.error(unavailable, resp.getWriter());
+            StreamEcho.error(unavailable.getString("error"), unavailable.getString("errorCode"), resp.getWriter());
             return;
         }
 
@@ -121,14 +123,14 @@ public class AiBot2Controller extends BaseController {
     }
 
     // 默认助手不可用（未配置或已禁用）时，若所使用的智能体具备自有模型连接（含回退系统配置）则放行
-    private String getUnavailableMsg(HttpServletRequest req) {
+    private JSONObject getUnavailable(HttpServletRequest req) {
         ID user = getRequestUser(req);
         AibotAgent agent = null;
         boolean useDefault;
         ID chatid = getOwnedChatId(req);
         if (chatid != null) {
             JSONObject viewing = getViewing(chatid, user);
-            if (viewing != null) return getViewingHint(viewing);
+            if (viewing != null) return unavailable(getViewingHint(viewing));
             Chat chat = ChatManager.getChat(chatid);
             agent = chat.getAgent();
             // 以库中绑定的智能体 ID 判断，避免禁用后回退默认智能体导致拦截失效
@@ -136,40 +138,53 @@ public class AiBot2Controller extends BaseController {
             useDefault = agentId == null;
             // 会话所用智能体已被禁用、取消共享或删除
             if (!useDefault && !AibotConfigManager.instance.isAgentAvailable(agentId, user)) {
-                return Language.L("智能体已禁用，不能继续对话");
+                return unavailable(Language.L("智能体已禁用，不能继续对话"), Message.CODE_AGENT_DISABLED);
             }
         } else {
             ID agentId = getIdParameter(req, "agent");
             useDefault = agentId == null;
             if (agentId != null) {
                 if (!AibotConfigManager.instance.isAgentAvailable(agentId, user)) {
-                    return Language.L("智能体不存在或已被删除");
+                    return unavailable(Language.L("智能体不存在或已被删除"));
                 }
                 agent = AgentDefs.getAgentQuietly(agentId);
             }
         }
 
         if (agent != null && StringUtils.isNotBlank(agent.getModelConfigError())) {
-            return agent.getModelConfigError();
+            return unavailable(agent.getModelConfigError());
         }
 
         if (useDefault) {
             if (Config.defaultAgentAvailable()) return null;
             if (Config.availableAiBot()) {
                 // 历史会话无法切换智能体，只能提示不能继续
-                if (chatid != null) return Language.L("智能体已禁用，不能继续对话");
-                return Language.L("请先选择智能体");
+                if (chatid != null) {
+                    return unavailable(Language.L("智能体已禁用，不能继续对话"), Message.CODE_AGENT_DISABLED);
+                }
+                return unavailable(Language.L("请先选择智能体"));
             }
-            return UserHelper.isAdmin(user)
+            return unavailable(UserHelper.isAdmin(user)
                     ? Language.L("请配置 [Rex AI 助手](/admin/integration/aibot) 后使用")
-                    : Language.L("请联系管理员配置 Rex AI 助手后使用");
+                    : Language.L("请联系管理员配置 Rex AI 助手后使用"));
         }
 
         if (agent != null && agent.usable()) return null;
 
-        return UserHelper.isAdmin(user)
+        return unavailable(UserHelper.isAdmin(user)
                 ? Language.L("请配置 [Rex AI 助手](/admin/integration/aibot) 后使用")
-                : Language.L("请联系管理员配置 Rex AI 助手后使用");
+                : Language.L("请联系管理员配置 Rex AI 助手后使用"));
+    }
+
+    private static JSONObject unavailable(String message) {
+        return unavailable(message, null);
+    }
+
+    private static JSONObject unavailable(String message, String errorCode) {
+        JSONObject o = new JSONObject(true);
+        o.put("error", message);
+        if (errorCode != null) o.put("errorCode", errorCode);
+        return o;
     }
 
     private ChatRequest buildChatRequest(HttpServletRequest req) {
@@ -334,7 +349,7 @@ public class AiBot2Controller extends BaseController {
                 + ChatManager.VISIBLE_WHERE);
         // 仅轮询指定会话（回答中）时使用
         String[] filterChatids = req.getParameterValues("chatid");
-        if (filterChatids != null && filterChatids.length > 0) {
+        if (!ArrayUtils.isEmpty(filterChatids)) {
             List<String> ids = new ArrayList<>();
             for (String s : filterChatids) {
                 if (ID.isId(s)) ids.add("'" + s + "'");

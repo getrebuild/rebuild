@@ -28,6 +28,8 @@ import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -67,7 +69,7 @@ public class BuildFormLayout implements Tool, AdminGuard {
 
         // 布局数据
         JSONArray config = args.getJSONArray("config");
-        if (config == null || config.isEmpty()) {
+        if (CollectionUtils.isEmpty(config)) {
             throw new KnownToolException("布局数据 (config) 不能为空，请先用 GetConfigSchema(schema=form-layout) 获取其结构定义");
         }
 
@@ -99,7 +101,7 @@ public class BuildFormLayout implements Tool, AdminGuard {
             changes.put("操作", "新建表单布局");
             changes.put("所属实体", EasyMetaFactory.getLabel(entity));
             if (name != null) changes.put("布局名称", name);
-            if (sameName != null && sameName.length > 0) changes.put("注意", "该实体已存在同名表单布局，新建后将共存，请确认是否需要");
+            if (!ArrayUtils.isEmpty(sameName)) changes.put("注意", "该实体已存在同名表单布局，新建后将共存，请确认是否需要");
             changes.put("共享范围", shareSelf ? "仅创建人可见" : "全部用户");
             changes.put("布局项数", config.size() + " 项");
             changes.put("布局数据", config);

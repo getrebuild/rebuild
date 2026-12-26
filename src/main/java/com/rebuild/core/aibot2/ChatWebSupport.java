@@ -138,7 +138,7 @@ public final class ChatWebSupport {
         } catch (Throwable ex) {
             log.error("chat-post", ex);
             String errorMsg = ModelErrors.userMessage(ex);
-            ServletUtils.writeJson(resp, Message.error(errorMsg).toJSONString());
+            ServletUtils.writeJson(resp, Message.error(errorMsg, errorCodeOf(ex)).toJSONString());
 
             // 错误落库
             try {
@@ -172,7 +172,7 @@ public final class ChatWebSupport {
             log.error(logTag, ex);
             String errorMsg = ModelErrors.userMessage(ex);
             try {
-                StreamEcho.error(errorMsg, resp.getWriter());
+                StreamEcho.error(errorMsg, errorCodeOf(ex), resp.getWriter());
             } catch (Exception ignored) {
                 // writer 可能已关闭
             }
@@ -186,5 +186,15 @@ public final class ChatWebSupport {
         } finally {
             chat.endRun();
         }
+    }
+
+    private static String errorCodeOf(Throwable ex) {
+        for (int i = 0; ex != null && i < 10; i++, ex = ex.getCause()) {
+            if (ex instanceof AiBotException) {
+                String code = ((AiBotException) ex).getCode();
+                if (code != null) return code;
+            }
+        }
+        return null;
     }
 }

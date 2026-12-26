@@ -12,9 +12,13 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.api.RespBody;
 import com.rebuild.core.Application;
+import com.rebuild.core.RebuildException;
 import com.rebuild.core.UserContextHolder;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.web.BaseController;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -36,12 +40,15 @@ import java.util.Map;
  * @author RB
  * @since 4.6
  */
+@Slf4j
 @RestController
 @RequestMapping("/todo/")
 public class TodoController extends BaseController {
 
     // 任务中心待办角标（伪过滤 ID，见 CommonOperatingController#filterBadge）
     public static final ID FILTER_BADGE = ID.valueOf("014-0490000000000001");
+    // 全部来源合并时单次向每个来源拉取的最大条数
+    private static final int MAX_MERGE_FETCH = 1000;
 
     @GetMapping("home")
     public ModelAndView home() {
@@ -102,15 +109,23 @@ public class TodoController extends BaseController {
         return RespBody.ok(res);
     }
 
-    // 全部来源：各取首页合并按时间排序
+    // 全部来源：取各来源覆盖当前页的条数合并按时间排序，total 取各来源真实总数
     private JSONObject itemsAll(ID user, int pageNo, int pageSize) {
+        long fromLong = (long) (pageNo - 1) * pageSize;
+        long need = fromLong + pageSize;
+        boolean truncated = need > MAX_MERGE_FETCH;
+        int fetch = (int) Math.min(need, MAX_MERGE_FETCH);
         JSONArray merged = new JSONArray();
+        int total = 0;
         List<TodoSource> sources = getSources();
         for (TodoSource s : sources) {
-            JSONObject r = s.items(user, 1, 100);
+            JSONObject r = s.items(user, 1, fetch);
             if (r == null) continue;
             JSONArray arr = r.getJSONArray("items");
-            if (arr == null) continue;
+            int sourceTotal = r.getIntValue("total");
+            if (sourceTotal <= 0 && !CollectionUtils.isEmpty(arr)) sourceTotal = arr.size();
+            total += Math.max(sourceTotal, 0);
+            if (CollectionUtils.isEmpty(arr)) continue;
             for (int i = 0; i < arr.size(); i++) {
                 JSONObject it = arr.getJSONObject(i);
                 it.put("source", s.getSource());
@@ -125,17 +140,20 @@ public class TodoController extends BaseController {
             }
         });
 
-        int total = merged.size();
         JSONArray page = new JSONArray();
-        int from = (pageNo - 1) * pageSize;
-        for (int i = from; i < Math.min(from + pageSize, total); i++) {
-            page.add(merged.get(i));
+        if (fromLong < merged.size()) {
+            int from = (int) fromLong;
+            int to = Math.min(from + pageSize, merged.size());
+            for (int i = from; i < to; i++) {
+                page.add(merged.get(i));
+            }
         }
 
         JSONObject res = new JSONObject(true);
         res.put("total", total);
         res.put("items", page);
         res.put("label", "全部");
+        res.put("truncated", truncated);
         res.put("pageNo", pageNo);
         res.put("pageSize", pageSize);
         return res;
@@ -161,15 +179,20 @@ public class TodoController extends BaseController {
         if (s == null) return RespBody.error("来源不存在");
         try {
             s.action(UserContextHolder.getUser(), id, action, data);
+        } catch (RebuildException ex) {
+            String msg = StringUtils.defaultIfBlank(CommonsUtils.getRootMessage(ex), "操作失败");
+            log.warn("Todo action failed : {} {} {} - {}", source, id, action, msg);
+            return RespBody.error(msg);
         } catch (Exception ex) {
-            return RespBody.error(CommonsUtils.getRootMessage(ex));
+            log.error("Todo action error : {} {} {}", source, id, action, ex);
+            return RespBody.error("操作失败，请稍后重试");
         }
         return RespBody.ok();
     }
 
     private static List<TodoSource> getSources() {
         Map<String, TodoSource> beans = Application.getContext().getBeansOfType(TodoSource.class);
-        if (beans == null || beans.isEmpty()) return Collections.emptyList();
+        if (MapUtils.isEmpty(beans)) return Collections.emptyList();
         List<TodoSource> list = new ArrayList<>(beans.values());
         Collections.sort(list, new Comparator<TodoSource>() {
             @Override

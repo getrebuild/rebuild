@@ -30,6 +30,7 @@ import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.BooleanUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -106,7 +107,7 @@ public class DatabaseFixer {
             });
         }
 
-        if (dbVer <= 86 && !BooleanUtils.toBoolean(KVStorage.getCustomValue(KEY_46))) {
+        if (dbVer <= 87 && !BooleanUtils.toBoolean(KVStorage.getCustomValue(KEY_46))) {
             log.info("Database fixing `{}` ...", KEY_46);
             ThreadPool.exec(() -> {
                 try {
@@ -126,7 +127,7 @@ public class DatabaseFixer {
             if (EasyMetaFactory.valueOf(entity).isBuiltin()) continue;
 
             Field[] n2nFields = MetadataSorter.sortFields(entity, DisplayType.N2NREFERENCE);
-            if (n2nFields.length == 0) continue;
+            if (ArrayUtils.isEmpty(n2nFields)) continue;
 
             int count = 0;
             for (Field field : n2nFields) {
@@ -136,7 +137,7 @@ public class DatabaseFixer {
 
                 for (Object[] o : array) {
                     ID[] n2nIds = (ID[]) o[1];
-                    if (n2nIds == null || n2nIds.length == 0) continue;
+                    if (ArrayUtils.isEmpty(n2nIds)) continue;
 
                     final Record record = EntityHelper.forNew(EntityHelper.NreferenceItem, UserService.SYSTEM_USER);
                     record.setString("belongEntity", entity.getName());
@@ -164,7 +165,7 @@ public class DatabaseFixer {
             if (EasyMetaFactory.valueOf(entity).isBuiltin()) continue;
 
             Field[] tagFields = MetadataSorter.sortFields(entity, DisplayType.TAG);
-            if (tagFields.length == 0) continue;
+            if (ArrayUtils.isEmpty(tagFields)) continue;
 
             int count = 0;
             for (Field field : tagFields) {

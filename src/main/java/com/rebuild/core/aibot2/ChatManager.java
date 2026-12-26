@@ -256,7 +256,7 @@ public abstract class ChatManager {
             // 绑定智能体已被禁用/删除时不再静默回退默认智能体
             ID boundAgentId = chat.getBoundAgentId();
             if (boundAgentId != null && AgentDefs.getAgentQuietly(boundAgentId) == null) {
-                throw new AiBotException(Language.L("智能体已禁用，不能继续对话"));
+                throw new AiBotException(Language.L("智能体已禁用，不能继续对话")).setCode(Message.CODE_AGENT_DISABLED);
             }
 
             String modelConfigError = getModelConfigError(chat.getAgent());

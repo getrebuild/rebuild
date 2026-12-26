@@ -17,6 +17,7 @@ import com.rebuild.core.aibot2.knowledge.WikiCompiler;
 import com.rebuild.core.aibot2.knowledge.WikiPageResult;
 import com.rebuild.core.aibot2.knowledge.WikiRetriever;
 import com.rebuild.utils.JSONUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Set;
@@ -45,7 +46,7 @@ public class ReadWikiPage implements Tool {
 
         AibotAgent agent = AibotContextHolder.getAgent();
         Set<ID> scope = agent != null ? agent.getKnowledgeBases() : null;
-        if (scope != null && scope.isEmpty()) {
+        if (CollectionUtils.isEmpty(scope)) {
             return JSONUtils.toJSONObject(
                     new String[]{"status", "message"},
                     new Object[]{"ok", "当前智能体未绑定知识库，请如实告知用户暂无知识库可读取"});

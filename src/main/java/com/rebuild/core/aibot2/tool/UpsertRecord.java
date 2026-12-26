@@ -33,6 +33,9 @@ import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.collections4.MapUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -67,7 +70,7 @@ public class UpsertRecord implements Tool {
         if (StringUtils.isBlank(entityName)) {
             throw new KnownToolException("实体名称不能为空");
         }
-        if (recordData == null || recordData.isEmpty()) {
+        if (MapUtils.isEmpty(recordData)) {
             throw new KnownToolException("记录数据 recordData 不能为空");
         }
 
@@ -332,7 +335,7 @@ public class UpsertRecord implements Tool {
 
         Record record = EntityHelper.parse(cleanedMain, userId);
 
-        if (detailsJson != null && !detailsJson.isEmpty()) {
+        if (!CollectionUtils.isEmpty(detailsJson)) {
             List<Record> detailsList = new ArrayList<>();
             for (Object d : detailsJson) {
                 JSONObject detailJson = (JSONObject) d;
@@ -413,7 +416,7 @@ public class UpsertRecord implements Tool {
 
     private Entity getDetailEntity(Entity mainEntity, String hint) {
         Entity[] details = MetadataSorter.sortDetailEntities(mainEntity);
-        if (details.length == 0) return null;
+        if (ArrayUtils.isEmpty(details)) return null;
 
         hint = StringUtils.trimToNull(hint);
         if (hint == null) {

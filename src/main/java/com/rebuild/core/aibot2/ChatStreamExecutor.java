@@ -32,6 +32,7 @@ import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletResponse;
@@ -297,7 +298,7 @@ public class ChatStreamExecutor {
         boolean noReply = StringUtils.isBlank(content)
                 && fullReasoning.length() == 0
                 && toolHistory.isEmpty()
-                && (images == null || images.isEmpty());
+                && CollectionUtils.isEmpty(images);
         if (noReply && !interrupted && (headless || !clientGone)) {
             throw new AiBotException(Language.L("AI 服务未返回有效响应，请稍后重试"));
         }
@@ -305,11 +306,11 @@ public class ChatStreamExecutor {
         finalMessage = chat.completionAfter(content,
                 fullReasoning.length() > 0 ? fullReasoning.toString() : null, chatRequest,
                 toolHistory.isEmpty() ? null : toolHistory,
-                images == null || images.isEmpty() ? null : images);
+                CollectionUtils.isEmpty(images) ? null : images);
     }
 
     private void echoImages() {
-        if (images == null || images.isEmpty() || clientGone || writer == null) return;
+        if (CollectionUtils.isEmpty(images) || clientGone || writer == null) return;
         try {
             StreamEcho.echo(images.toJSONString(), writer, "_images");
         } catch (Exception e) {
@@ -379,7 +380,7 @@ public class ChatStreamExecutor {
      */
     private void appendToolImageParts(List<String> results) {
         AibotAgent agent = chat.getAgent();
-        if (results == null || results.isEmpty() || agent == null || !agent.visionNative()) return;
+        if (CollectionUtils.isEmpty(results) || agent == null || !agent.visionNative()) return;
 
         List<ChatCompletionContentPart> parts = new ArrayList<>();
         for (String result : results) {
@@ -391,7 +392,7 @@ public class ChatStreamExecutor {
             } catch (Exception e) {
                 continue;
             }
-            if (found == null) continue;
+            if (CollectionUtils.isEmpty(found)) continue;
 
             for (Object o : found) {
                 if (!(o instanceof JSONObject)) continue;
@@ -468,7 +469,7 @@ public class ChatStreamExecutor {
      * @return
      */
     static String roundContentSeparator(CharSequence all) {
-        if (all == null || all.length() == 0) return "";
+        if (StringUtils.isEmpty(all)) return "";
 
         int newlines = 0;
         for (int i = all.length() - 1; i >= 0; i--) {
@@ -743,7 +744,7 @@ public class ChatStreamExecutor {
      * @return
      */
     static JSONArray collectToolImages(JSONArray images, List<String> results) {
-        if (results == null || results.isEmpty()) return images;
+        if (CollectionUtils.isEmpty(results)) return images;
 
         for (String result : results) {
             if (StringUtils.isBlank(result) || !result.contains("\"images\"")) continue;
@@ -754,7 +755,7 @@ public class ChatStreamExecutor {
             } catch (Exception e) {
                 continue;
             }
-            if (found == null || found.isEmpty()) continue;
+            if (CollectionUtils.isEmpty(found)) continue;
 
             if (images == null) images = new JSONArray();
             for (Object o : found) {

@@ -15,6 +15,7 @@ import com.rebuild.utils.CommonsUtils;
 import com.vladsch.flexmark.ast.Image;
 import com.vladsch.flexmark.util.ast.Node;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.io.FilenameUtils;
 import org.apache.commons.io.IOUtils;
@@ -288,7 +289,7 @@ class DocumentContentParser {
      * 将已归一化的图片复制到知识库图片目录，文件名为图片序号。
      */
     private boolean persistImages(EmbeddedImages embeddedImages) {
-        if (imagesDir == null || embeddedImages.items.isEmpty()) return true;
+        if (imagesDir == null || CollectionUtils.isEmpty(embeddedImages.items)) return true;
 
         try {
             FileUtils.forceMkdir(imagesDir);
@@ -318,7 +319,7 @@ class DocumentContentParser {
     }
 
     private void writeImagesManifest(EmbeddedImages embeddedImages) {
-        if (imagesDir == null || embeddedImages.items.isEmpty()) return;
+        if (imagesDir == null || CollectionUtils.isEmpty(embeddedImages.items)) return;
         JSONArray entries = new JSONArray();
         for (EmbeddedImage item : embeddedImages.items) {
             if (StringUtils.isBlank(item.persistedName)) continue;

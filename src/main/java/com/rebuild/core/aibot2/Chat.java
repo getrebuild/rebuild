@@ -21,6 +21,7 @@ import com.openai.models.chat.completions.ChatCompletionToolMessageParam;
 import com.rebuild.core.service.query.QueryHelper;
 import lombok.Getter;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import javax.servlet.http.HttpServletResponse;
@@ -294,7 +295,7 @@ public class Chat implements Serializable {
 
             if (isUser) {
                 boolean currentUser = userMessage != null && i == reqMessages.size() - 1;
-                if (currentUser && imageParts != null && !imageParts.isEmpty()) {
+                if (currentUser && !CollectionUtils.isEmpty(imageParts)) {
                     List<ChatCompletionContentPart> parts = new ArrayList<>();
                     parts.add(ChatCompletionContentPart.ofText(
                             ChatCompletionContentPartText.builder().text(content).build()));
@@ -361,7 +362,7 @@ public class Chat implements Serializable {
         for (Object o : toolHistory) {
             JSONObject round = (JSONObject) o;
             JSONArray calls = round.getJSONArray("calls");
-            if (calls == null || calls.isEmpty()) {
+            if (CollectionUtils.isEmpty(calls)) {
                 log.warn("Tool history round skipped (no calls) : chatid={}", getChatid());
                 continue;
             }
@@ -389,7 +390,7 @@ public class Chat implements Serializable {
                     .build());
 
             JSONArray results = round.getJSONArray("results");
-            if (results == null || results.isEmpty()) {
+            if (CollectionUtils.isEmpty(results)) {
                 log.warn("Tool history round has no results : chatid={}, tools={}", getChatid(), toolCallsText(toolCalls));
                 continue;
             }

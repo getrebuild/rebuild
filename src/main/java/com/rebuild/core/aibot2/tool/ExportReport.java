@@ -36,6 +36,8 @@ import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.File;
@@ -164,7 +166,7 @@ public class ExportReport implements Tool {
 
         Object[][] array = Application.createQuery(sql).setLimit(MAX_SEARCH_RESULTS).array();
 
-        if (array == null || array.length == 0) {
+        if (ArrayUtils.isEmpty(array)) {
             return JSONUtils.toJSONObject(
                     new String[]{"status", "message"},
                     new Object[]{"ok", String.format("未找到匹配 \"%s\" 的记录，请尝试其他关键词", keyword)});
@@ -302,7 +304,7 @@ public class ExportReport implements Tool {
         else format = "xls";
 
         JSONObject queryData = buildListQueryData(entity, keyword, filter, equation);
-        if (exportFields != null && !exportFields.isEmpty()) {
+        if (!CollectionUtils.isEmpty(exportFields)) {
             // 指定导出字段，名称或标签均可，需可导出
             JSONArray fields = new JSONArray();
             for (Object o : exportFields) {
@@ -380,7 +382,7 @@ public class ExportReport implements Tool {
         queryData.put("filter", filterObj);
 
         // 优先使用 filter 条件，其次使用关键词搜索
-        if (filter != null && !filter.isEmpty()) {
+        if (!CollectionUtils.isEmpty(filter)) {
             filterObj.put("items", filter);
             ToolHelper.validateFilter(entity, filterObj);  // 校验模型传入的字段名是否真实存在
         } else if (StringUtils.isNotBlank(keyword)) {

@@ -30,22 +30,22 @@ public class NavManager extends BaseLayoutManager {
 
     // 父菜单
     public static final String NAV_PARENT = "$PARENT$";
-    // 文件
-    public static final String NAV_FILEMRG = "$FILEMRG$";
-    // 动态
-    public static final String NAV_FEEDS = "$FEEDS$";
-    // 项目
-    public static final String NAV_PROJECT = "$PROJECT$";
-    // 通讯录
-    public static final String NAV_CONTACT = "$CONTACT$";
     // 仪表盘
     public static final String NAV_DASHBOARD = "$DASHBOARD$";
+    // 动态
+    public static final String NAV_FEEDS = "$FEEDS$";
+    // 文件
+    public static final String NAV_FILEMRG = "$FILEMRG$";
+    // 通讯录
+    public static final String NAV_CONTACT = "$CONTACT$";
     // 审批中心
     public static final String NAV_APPROVAL = "$APPROVAL$";
-    // 任务中心
-    public static final String NAV_TODO = "$TODO$";
     // 微应用
     public static final String NAV_MINAPP = "$MINAPP$";
+    // 任务中心
+    public static final String NAV_TODO = "$TODO$";
+    // 项目
+    public static final String NAV_PROJECT = "$PROJECT$";
 
     // 分栏
     public static final String NAV_DIVIDER = "$DIVIDER$";
@@ -59,9 +59,9 @@ public class NavManager extends BaseLayoutManager {
                     new Object[]{"chart-donut", "动态", "BUILTIN", NAV_FEEDS},
                     new Object[]{"folder", "文件", "BUILTIN", NAV_FILEMRG},
                     new Object[]{"account-box-phone", "通讯录", "BUILTIN", NAV_CONTACT},
-                    new Object[]{"mdi-format-list-checks", "任务中心", "BUILTIN", NAV_TODO},
-                    new Object[]{"mdi-progress-check", "审批中心", "BUILTIN", NAV_APPROVAL},
                     new Object[]{"shape", "项目", "BUILTIN", NAV_PROJECT},
+                    new Object[]{"mdi-progress-check", "审批中心", "BUILTIN", NAV_APPROVAL},
+                    new Object[]{"mdi-format-list-checks", "任务中心", "BUILTIN", NAV_TODO},
                     new Object[]{"mdi-hexagon-multiple", "微应用", "BUILTIN", NAV_MINAPP},
             });
 

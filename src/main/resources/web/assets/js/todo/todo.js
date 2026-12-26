@@ -40,6 +40,7 @@ class TodoList extends React.Component {
   render() {
     const items = this.props.items || []
     const loading = this.props.loading
+    const acting = !!this.props.acting
     if (loading && items.length === 0) {
       return (
         <div className="list-nodata">
@@ -57,7 +58,7 @@ class TodoList extends React.Component {
       )
     }
 
-    const showMore = items.length < (this.props.total || 0)
+    const showMore = items.length < (this.props.total || 0) && !this.props.truncated
 
     return (
       <div className="file-list file-list-striped">
@@ -114,7 +115,11 @@ class TodoList extends React.Component {
         {!showMore && (
           <div className="mt-6" style={{ paddingBottom: 7 }}>
             <div className="loadmore-line">
-              <span>{$L('已显示全部')}</span>
+              <span>
+                {this.props.truncated
+                  ? $L('仅显示部分任务，更多请到对应来源查看')
+                  : $L('已显示全部')}
+              </span>
             </div>
           </div>
         )}
@@ -123,6 +128,7 @@ class TodoList extends React.Component {
   }
 
   _ops(item) {
+    const acting = !!this.props.acting
     const actions = item.actions || []
     return actions.map((act) => {
       if (act.options && act.options.length > 0) {
@@ -134,6 +140,7 @@ class TodoList extends React.Component {
                 type="button"
                 className="btn btn-light btn-sm ml-1"
                 title={act.label}
+                disabled={acting}
                 onClick={() => this.props.onAction(item, act, { target: opt.value })}>
                 {$L('选择')} {opt.label}
               </button>
@@ -146,6 +153,7 @@ class TodoList extends React.Component {
           key={act.action}
           type="button"
           className={`btn ${act.style === 'primary' ? 'btn-primary' : 'btn-light'} btn-sm ml-1`}
+          disabled={acting}
           onClick={() => this.props.onAction(item, act, null)}>
           {act.label}
         </button>
@@ -155,7 +163,7 @@ class TodoList extends React.Component {
 }
 
 class TodoCommentDlg extends RbAlert {
-  state = { comment: '' }
+  state = { comment: '', submitting: false }
 
   componentDidMount() {
     super.componentDidMount()
@@ -174,10 +182,18 @@ class TodoCommentDlg extends RbAlert {
           onChange={(e) => this.setState({ comment: e.target.value })}
         />
         <div className="mt-3">
-          <button type="button" className="btn btn-secondary btn-space" onClick={() => this.hide()}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-space"
+            disabled={this.state.submitting}
+            onClick={() => this.hide()}>
             {$L('取消')}
           </button>
-          <button type="button" className="btn btn-danger btn-space" onClick={() => this._submit()}>
+          <button
+            type="button"
+            className="btn btn-danger btn-space"
+            disabled={this.state.submitting}
+            onClick={() => this._submit()}>
             {this.props.submitText || $L('确定')}
           </button>
         </div>
@@ -186,9 +202,11 @@ class TodoCommentDlg extends RbAlert {
   }
 
   _submit() {
+    if (this.state.submitting) return
     const cb = this.props.onDone
-    this.hide()
-    typeof cb === 'function' && cb(this.state.comment)
+    this.setState({ submitting: true }, () => {
+      typeof cb === 'function' && cb(this.state.comment, () => this.hide())
+    })
   }
 }
 
@@ -200,6 +218,8 @@ $(document).ready(function () {
     items: [],
     total: 0,
     loading: true,
+    acting: false,
+    truncated: false,
     pageNo: 1,
   }
 
@@ -219,8 +239,10 @@ $(document).ready(function () {
     renderRbcomp(
       <TodoList
         loading={state.loading}
+        acting={state.acting}
         items={state.items}
         total={state.total}
+        truncated={state.truncated}
         onAction={handleAction}
         onMore={() => {
           state.pageNo += 1
@@ -243,6 +265,7 @@ $(document).ready(function () {
       state.pageNo = 1
       state.items = []
       state.total = 0
+      state.truncated = false
     }
     state.loading = true
     renderList()
@@ -256,6 +279,7 @@ $(document).ready(function () {
         const items = data.items || []
         state.items = pageNo === 1 ? items : state.items.concat(items)
         state.total = data.total || 0
+        state.truncated = !!data.truncated
         if (state.currentSource) state.sourceLabel = data.label || state.sourceLabel
         updateTitle()
       } else {
@@ -279,17 +303,34 @@ $(document).ready(function () {
   }
 
   function handleAction(item, act, extra) {
-    const submit = (params) => {
+    const submit = (params, onClose) => {
+      if (state.acting) {
+        onClose && onClose()
+        return
+      }
+      state.acting = true
+      renderList()
+      const finish = (okMsg, errMsg) => {
+        state.acting = false
+        onClose && onClose()
+        if (okMsg) RbHighbar.success(okMsg)
+        if (errMsg) RbHighbar.error(errMsg)
+        loadItems()
+        loadSources()
+      }
       $.post(
         '/todo/action',
         JSON.stringify({ source: item.source, id: item.id, action: act.action, ...(params || {}) }),
         (res) => {
-          if (res.error_code === 0) RbHighbar.success($L('操作已提交'))
-          else RbHighbar.error(res.error_msg || $L('操作失败'))
-          loadItems()
-          loadSources()
+          if (res.error_code === 0) finish($L('操作已提交'), null)
+          else finish(null, res.error_msg || $L('操作失败'))
         },
-      ).fail(() => RbHighbar.error($L('网络请求失败，请稍后重试')))
+      ).fail(() => {
+        state.acting = false
+        onClose && onClose()
+        RbHighbar.error($L('网络请求失败，请稍后重试'))
+        renderList()
+      })
     }
 
     if (act.options && act.options.length > 0) {
@@ -302,7 +343,7 @@ $(document).ready(function () {
           title={act.label}
           message={act.confirm || ''}
           submitText={act.label}
-          onDone={(comment) => submit({ comment: comment })}
+          onDone={(comment, close) => submit({ comment: comment }, close)}
         />,
       )
       return

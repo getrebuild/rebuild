@@ -71,9 +71,6 @@ public class NavBuilder extends NavManager {
             NAV_ITEM_PROPS,
             new String[]{"plus", "添加项目", "BUILTIN", NAV_PROJECT + "--add"}
     );
-    // 项目所在位置
-    private static final int NAV_PROJECT__INDEX = 4;
-
     // 新建微应用
     private static final JSONObject NAV_MINAPP__MANAGE = JSONUtils.toJSONObject(
             NAV_ITEM_PROPS,
@@ -154,12 +151,13 @@ public class NavBuilder extends NavManager {
         }
         if (config == null) {
             JSONArray useDefault = useBlankNav(user);
-            ((JSONObject) useDefault.get(NAV_PROJECT__INDEX)).put("sub", buildAvailableProjects(user));
             for (Object item : useDefault) {
                 JSONObject nav = (JSONObject) item;
-                if (NAV_MINAPP.equals(nav.getString("value"))) {
+                String value = nav.getString("value");
+                if (NAV_PROJECT.equals(value)) {
+                    nav.put("sub", buildAvailableProjects(user));
+                } else if (NAV_MINAPP.equals(value)) {
                     nav.put("sub", buildAvailableMinApps(user));
-                    break;
                 }
             }
             return useDefault;

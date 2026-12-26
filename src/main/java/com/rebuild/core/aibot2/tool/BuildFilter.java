@@ -22,6 +22,7 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -55,7 +56,7 @@ public class BuildFilter implements Tool {
         }
 
         JSONObject config = args.getJSONObject("config");
-        if (config == null || config.isEmpty()) {
+        if (MapUtils.isEmpty(config)) {
             throw new KnownToolException("过滤条件 (config) 不能为空，请先用 GetConfigSchema(schema=adv-filter) 获取其结构定义");
         }
 

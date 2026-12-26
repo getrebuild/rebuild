@@ -17,6 +17,7 @@ import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.RebuildConfiguration;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -215,7 +216,7 @@ public class SuggestQuestions {
         try {
             String sql = String.format("select %s from %s",
                     entity.getPrimaryField().getName(), entity.getName());
-            return Application.createQuery(sql).setLimit(1).array().length > 0;
+            return !ArrayUtils.isEmpty(Application.createQuery(sql).setLimit(1).array());
         } catch (Exception ex) {
             log.warn("Failed to check records for entity: {}", entity.getName(), ex);
         }

@@ -13,6 +13,8 @@ import com.alibaba.fastjson.JSONObject;
 import lombok.extern.slf4j.Slf4j;
 
 import java.lang.reflect.Constructor;
+import org.apache.commons.collections4.CollectionUtils;
+
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -94,7 +96,7 @@ public final class CustomToolRegistry {
             item.put("configFields", tool.configFields());
             item.put("testable", tool instanceof TestableCustomTool);
             JSONArray templates = tool.templates();
-            if (templates != null && !templates.isEmpty()) item.put("templates", templates);
+            if (!CollectionUtils.isEmpty(templates)) item.put("templates", templates);
             list.add(item);
         }
         return list;

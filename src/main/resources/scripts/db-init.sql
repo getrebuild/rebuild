@@ -303,7 +303,7 @@ create table if not exists `classification_data` (
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`ITEM_ID`),
   index IX0_classification_data (`DATA_ID`, `PARENT`, `CODE`),
-  index IX1_classification_data (`DATA_ID`, `FULL_NAME`, `QUICK_CODE`, `CODE`(250))
+  index IX1_classification_data (`DATA_ID`, `FULL_NAME`(250), `QUICK_CODE`, `CODE`)
 )Engine=InnoDB;
 
 -- ************ Entity [ShareAccess] DDL ************

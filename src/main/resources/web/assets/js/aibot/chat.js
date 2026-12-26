@@ -950,7 +950,9 @@ class ChatMessage extends React.Component {
         if (data.error) {
           this._clearStallTimers()
           const msg = typeof data.error === 'string' ? data.error : (data.error && data.error.message) || $L('请求错误')
-          if (msg === $L('智能体已禁用，不能继续对话')) {
+          // 与后端 Message.CODE_AGENT_DISABLED 对应，不按错误文案匹配
+          const errorCode = data.errorCode || (data.error && typeof data.error === 'object' ? data.error.errorCode : null)
+          if (errorCode === 'AGENT_DISABLED') {
             const _Chat = this.props._ChatMessages.props._Chat
             _Chat && _Chat.setState({ agentAvailable: false })
           }
@@ -1542,14 +1544,18 @@ function fetchStream(url, data, onChunk, onDone) {
       if (!response.ok) {
         return response.text().then((text) => {
           let msg = null
+          let errorCode = null
           try {
             const j = JSON.parse(text)
             msg = j.error_msg || j.error || null
+            errorCode = j.errorCode || null
           } catch (e) {
             // 非 JSON 错误响应（如网关页面），使用通用提示
           }
           if (!msg) msg = `${$L('请求错误')} (${response.status})`
-          typeof onChunk === 'function' && onChunk({ error: String(msg) })
+          const err = { error: String(msg) }
+          if (errorCode) err.errorCode = errorCode
+          typeof onChunk === 'function' && onChunk(err)
           finish(false)
         })
       }
