@@ -1055,6 +1055,9 @@ class ChatMessage extends React.Component {
 
     const contentChanged = prevState.content !== this.state.content || prevState.reasoning !== this.state.reasoning || prevState.error !== this.state.error
     if (contentChanged) this.props._ChatMessages.scrollToBottom()
+    if (this.state.reasoningOpen && this.state.waitResp === 2 && prevState.reasoning !== this.state.reasoning && this._reasoningBody) {
+      this._reasoningBody.scrollTop = this._reasoningBody.scrollHeight
+    }
   }
 
   renderImages() {
@@ -1229,7 +1232,7 @@ class ChatMessage extends React.Component {
                 <span>{thinking ? $L('思考中...') : $L('思考过程')}</span>
               </div>
               {this.state.reasoningOpen && (
-                <div className="reasoning-body">
+                <div className="reasoning-body" ref={(el) => (this._reasoningBody = el)}>
                   <RichContent content={this.state.reasoning} ready={ready} md={ready ? undefined : false} noRich />
                 </div>
               )}
