@@ -18,7 +18,7 @@
         },
         "value": {
           "type": "string",
-          "description": "值。BUILTIN: $PARENT$/$FILEMRG$/$FEEDS$/$PROJECT$/$CONTACT$/$DASHBOARD$/$APPROVAL$/$MINAPP$/$DIVIDER$；ENTITY: 实体名；URL: 链接地址（可选 ::Entity 绑定权限）"
+          "description": "值。BUILTIN: $PARENT$/$FILEMRG$/$FEEDS$/$PROJECT$/$CONTACT$/$DASHBOARD$/$TODO$/$APPROVAL$/$MINAPP$/$DIVIDER$；ENTITY: 实体名；URL: 链接地址（可选 ::Entity 绑定权限）"
         },
         "sub": {
           "type": "array",
