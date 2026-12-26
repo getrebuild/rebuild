@@ -102,6 +102,7 @@ public class ToolDefs {
         // @rbv
         register(new BuildApproval());
         register(new BuildTrigger());
+        register(new BuildAiflow());
         register(new BuildTransform());
         register(new BuildReportTemplate());
         register(new BuildApp());

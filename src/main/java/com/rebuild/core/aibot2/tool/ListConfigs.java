@@ -16,6 +16,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.general.TransformManager;
 import com.rebuild.core.metadata.EntityHelper;
@@ -24,6 +25,7 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.AdminGuard;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.datareport.DataReportManager;
+import com.rebuild.core.service.query.QueryHelper;
 import com.rebuild.core.service.trigger.ActionType;
 import com.rebuild.core.service.trigger.TriggerWhen;
 import com.rebuild.core.support.i18n.Language;
@@ -39,7 +41,7 @@ import java.util.Map;
 import static com.rebuild.core.service.trigger.TriggerHelper.tryParseTargetEntity;
 
 /**
- * 查询现有配置（触发器/审批流程/记录转换/报表模板）
+ * 查询现有配置（触发器/审批流程/记录转换/报表模板/AI 编排）
  *
  * @author devezhao
  * @since 2026/11/6
@@ -55,8 +57,9 @@ public class ListConfigs implements Tool, AdminGuard {
     private static final String TYPE_APPROVAL = "approval";
     private static final String TYPE_TRANSFORM = "transform";
     private static final String TYPE_REPORT_TEMPLATE = "report-template";
+    private static final String TYPE_AIFLOW = "aiflow";
 
-    private static final String TYPE_ALL = "trigger、approval、transform、report-template";
+    private static final String TYPE_ALL = "trigger、approval、transform、report-template、aiflow";
 
     // 不限定实体时的返回上限，避免大量配置撑爆模型上下文
     private static final int MAX_CONFIGS = 200;
@@ -119,6 +122,10 @@ public class ListConfigs implements Tool, AdminGuard {
             if (configIdFilter.getEntityCode() != expectedEntityCode) {
                 throw new KnownToolException("配置 ID (id) 与配置类型 (configType) 不匹配 : " + idIdent);
             }
+            if (TYPE_AIFLOW.equals(configType)
+                    && !AibotConfigManager.TYPE_AIFLOW.equals(QueryHelper.queryFieldValue(configIdFilter, "type"))) {
+                throw new KnownToolException("配置 ID (id) 与配置类型 (configType) 不匹配 : " + idIdent);
+            }
         }
         String actionTypeFilter = StringUtils.trimToNull(args.getString("actionType"));
         if (actionTypeFilter != null) {
@@ -144,6 +151,9 @@ public class ListConfigs implements Tool, AdminGuard {
             case TYPE_REPORT_TEMPLATE:
                 result = listReportTemplates(sourceEntity, enabledOnly, summary, configIdFilter);
                 break;
+            case TYPE_AIFLOW:
+                result = listAiflows(sourceEntity, enabledOnly, summary, configIdFilter);
+                break;
             default:
                 throw new KnownToolException("未知的配置类型 : " + configType + "，可用值 " + TYPE_ALL);
         }
@@ -168,6 +178,8 @@ public class ListConfigs implements Tool, AdminGuard {
                 return EntityHelper.TransformConfig;
             case TYPE_REPORT_TEMPLATE:
                 return EntityHelper.DataReportConfig;
+            case TYPE_AIFLOW:
+                return EntityHelper.AibotConfig;
             default:
                 return -1;
         }
@@ -334,6 +346,57 @@ public class ListConfigs implements Tool, AdminGuard {
     }
 
     /**
+     * @param sourceEntity
+     * @param enabledOnly
+     * @param summary
+     * @param filterConfigId
+     * @return
+     */
+    private JSONObject listAiflows(Entity sourceEntity, boolean enabledOnly, boolean summary, ID filterConfigId) {
+        StringBuilder sql = new StringBuilder(
+                "select configId,name,config,isDisabled from AibotConfig where type = ?");
+        List<Object> params = new ArrayList<>();
+        params.add(AibotConfigManager.TYPE_AIFLOW);
+        if (enabledOnly) sql.append(" and isDisabled = 'F'");
+        if (filterConfigId != null) {
+            sql.append(" and configId = ?");
+            params.add(filterConfigId);
+        }
+        sql.append(" order by modifiedOn desc");
+
+        Query query = Application.createQueryNoFilter(sql.toString()).setLimit(MAX_CONFIGS);
+        for (int i = 0; i < params.size(); i++) {
+            query = query.setParameter(i + 1, params.get(i));
+        }
+
+        int matched = 0;
+        int enabled = 0;
+        JSONArray configs = new JSONArray();
+        for (Object[] row : query.array()) {
+            JSONObject conf = ToolHelper.parseObject((String) row[2]);
+            String belongEntity = conf == null ? null : conf.getString("belongEntity");
+            if (sourceEntity != null && !sourceEntity.getName().equals(belongEntity)) continue;
+
+            matched++;
+            boolean isDisabled = ObjectUtils.toBool(row[3]);
+            if (!isDisabled) enabled++;
+
+            ID configId = (ID) row[0];
+            JSONObject t = buildCommonItem(configId, row[1], belongEntity, isDisabled,
+                    "/admin/aibot2/aiflow/" + configId);
+            if (!summary) putContent(t, "config", (String) row[2]);
+            configs.add(t);
+        }
+
+        String message = String.format("共 %d 个 AI 编排（启用 %d 个，停用 %d 个）。"
+                        + "请基于 config 分析后向用户报告：梳理入口时机与条件、从开始到结束的节点与连线、AI 节点指令与智能体、条件与路由去向、人工确认与等待节点；"
+                        + "结合 ListEntities 核对条件与引用字段是否仍然存在，指出无效引用、孤立节点、缺少结束节点等问题；"
+                        + "涉及智能体或跨实体关联时一并说明影响范围。修改现有 AI 编排请直接引导用户到设计页操作（见各流程的 url 字段）",
+                matched, enabled, matched - enabled);
+        return buildResult(TYPE_AIFLOW, matched, enabled, configs, message);
+    }
+
+    /**
      * 按实体/启用状态/配置ID/动作类型过滤查询配置，统一上限截断
      *
      * @param selectFrom
@@ -393,7 +456,7 @@ public class ListConfigs implements Tool, AdminGuard {
         item.put("url", AppUtils.getContextPath(url));
         item.put("isDisabled", isDisabled);
         item.put("entity", belongEntity);
-        if (MetadataHelper.containsEntity(belongEntity)) {
+        if (StringUtils.isNotBlank(belongEntity) && MetadataHelper.containsEntity(belongEntity)) {
             item.put("entityLabel", EasyMetaFactory.getLabel(MetadataHelper.getEntity(belongEntity)));
         } else {
             // 所属实体可能已被删除

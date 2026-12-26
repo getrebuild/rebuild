@@ -33,6 +33,7 @@ window.TOOL_SCENARIOS = [
       'BuildField',
       'BuildTrigger',
       'BuildApproval',
+      'BuildAiflow',
       'BuildTransform',
       'BuildReportTemplate',
       'BuildChart',
