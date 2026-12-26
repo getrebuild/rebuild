@@ -27,7 +27,7 @@
               "TIMER"
             ]
           },
-          "description": "触发时机（可组合）。CREATE=创建时、UPDATE=更新时、UPDATE_BEFORE=更新前、DELETE=删除时、ASSIGN=分配时、SHARE=共享时、UNSHARE=取消共享时、APPROVED=审批通过时、REVOKED=审批撤销时、SUBMIT=审批提交时、REJECTED=审批驳回/撤回时、TIMER=定期执行（按 cron 表达式定时执行，可配合 whenFilter 筛选要处理的记录）"
+          "description": "触发时机（可组合）。CREATE=创建时、UPDATE=更新时、UPDATE_BEFORE=更新前（仅数据校验动作支持更新前校验）、DELETE=删除时、ASSIGN=分配时、SHARE=共享时、UNSHARE=取消共享时、APPROVED=审批通过时、REVOKED=审批撤销时、SUBMIT=审批提交时、REJECTED=审批驳回/撤回时、TIMER=定期执行（按 cron 表达式定时执行，可配合 whenFilter 筛选要处理的记录）"
         },
         "whenTimer": {
           "type": "string",

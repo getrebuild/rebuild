@@ -4,7 +4,7 @@
   "aiShortDescription": "新建 AI 编排流程（挂在实体上的多步骤 AI 工作流），按记录事件、审批通过、定时或手动进入，支持 AI 节点、条件判断、智能路由、人工确认、等待与汇合、分拆和跨实体关联",
   "function": {
     "name": "BuildAiflow",
-    "description": "新建 AI 编排（多步骤 AI 工作流）。当用户想把某实体的处理拆成多个步骤自动推进时使用，例如先由 AI 分析或补全、条件不满足时等待补录、关键步骤人工确认、按 AI 判断走不同分支、跨实体关联处理、分拆多条子流程再汇合。区别于 BuildTrigger 的单次 AI 执行（AIPROCESS 触发器动作）和 BuildApproval 的多人审批流程；用户明确要单次自动执行或多人审批时不要用本工具。调用前必须先 GetConfigSchema(schema=aiflow-config) 获取完整流程定义结构，并用 ListEntities 查询实体真实字段名，过滤条件结构参考 GetConfigSchema(schema=adv-filter)。config 包含入口 start（时机与条件）与 nodes、edges：节点类型 START/BIZ/ROUTE/END，有且仅有一个 START，至少一个 END；START 与 BIZ 节点只能有一条出边，ROUTE 节点的出边为候选去向；不允许有环；带 gate.join 的汇合节点上游必须有 fork 分拆节点；link.mode=REF 时必须提供字段且为引用字段；when=TIMER 时须提供合法 cron；when=APPROVED 时入口实体须启用审批流程。解析失败会返回错误提示。修改已有 AI 编排请引导用户到设计页操作",
+    "description": "新建 AI 编排（多步骤 AI 工作流）。当用户想把某实体的处理拆成多个步骤自动推进时使用，例如先由 AI 分析或补全、条件不满足时等待补录、关键步骤人工确认、按 AI 判断走不同分支、跨实体关联处理、分拆多条子流程再汇合。区别于 BuildTrigger 的单次 AI 执行（AIPROCESS 触发器动作）和 BuildApproval 的多人审批流程；用户明确要单次自动执行或多人审批时不要用本工具。调用前必须先 GetConfigSchema(schema=aiflow-config) 获取完整流程定义结构，并用 ListEntities 查询实体真实字段名，过滤条件结构参考 GetConfigSchema(schema=adv-filter)。config 必含 start（when 必填；when=TIMER 时须提供合法 cron；filter 可选）、nodes、edges：节点类型 START/BIZ/ROUTE/END，有且仅有一个 START，至少一个 END；START 与 BIZ 节点只能有一条出边，ROUTE 节点的出边为候选去向；edges 只含 from/to，路由去向语义写在节点的 route.meanings（ROUTE 节点需 route.instruction 且每条出边都要有 meanings）；BIZ/ROUTE 节点必须提供 entity；启用 AI 的 BIZ 节点（agentId 非空）必须提供 prompt；不允许有环；带 gate.join 的汇合节点上游必须有 fork 分拆节点；link.mode=REF 时必须提供字段（须为当前业务对象上的引用字段，运行时校验）；when=APPROVED 时入口实体须启用审批流程。解析失败会返回错误提示。修改已有 AI 编排请引导用户到设计页操作",
     "parameters": {
       "type": "object",
       "properties": {
