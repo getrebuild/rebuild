@@ -440,5 +440,7 @@ public class EntityHelper {
     public static final int AibotChatAttach = 95;
     public static final int AibotConfig = 94;
     public static final int AibotWikiPage = 92;
+    public static final int AiflowInstance = 73;
+    public static final int AiflowStep = 74;
 
 }

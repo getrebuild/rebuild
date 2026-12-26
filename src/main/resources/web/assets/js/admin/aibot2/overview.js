@@ -159,12 +159,12 @@ $(document).ready(() => {
   )
   const agentsDfd = hasSmartApps || $('.J_cfg-agents').length ? getList('/admin/integration/aibot/agent-list') : $.Deferred().resolve([])
   const minappsDfd = hasSmartApps || $('.J_cfg-minapps').length ? getList('/admin/integration/aibot/minapp-list') : $.Deferred().resolve([])
-  const aiprocessDfd = $('.J_cfg-aiprocess').length ? getList('/admin/robot/trigger/list', { action: 'AIPROCESS' }) : $.Deferred().resolve([])
+  const aiflowDfd = $('.J_cfg-aiflow').length ? getList('/admin/aibot2/aiflow/list') : $.Deferred().resolve([])
   const kbsDfd = $('.J_cfg-kb').length ? getList('/admin/integration/aibot/kb-list', { lite: 1 }) : $.Deferred().resolve([])
   const skillsDfd = $('.J_cfg-skills').length ? getList('/admin/integration/aibot/skill-list') : $.Deferred().resolve([])
   const toolsDfd = $('.J_cfg-tools').length ? getList('/admin/integration/aibot/tool-list') : $.Deferred().resolve([])
 
-  $.when(statsDfd, chatsDfd, agentsDfd, minappsDfd, aiprocessDfd, kbsDfd, skillsDfd, toolsDfd).done((stats, chats, agents, minapps, aiprocesses, kbs, skills, tools) => {
+  $.when(statsDfd, chatsDfd, agentsDfd, minappsDfd, aiflowDfd, kbsDfd, skillsDfd, toolsDfd).done((stats, chats, agents, minapps, aiflows, kbs, skills, tools) => {
     const now = new Date()
 
     const tokenParts = ovTokenParts(stats.aibotCount)
@@ -172,7 +172,7 @@ $(document).ready(() => {
     $('.J_tokens-unit').text(tokenParts[1])
 
     // 配置概览
-    $('.J_cfg-aiprocess').text(aiprocesses.length)
+    $('.J_cfg-aiflow').text(aiflows.length)
     $('.J_cfg-agents').text(agents.length)
     $('.J_cfg-minapps').text(minapps.length)
     $('.J_cfg-kb').text(kbs.length)

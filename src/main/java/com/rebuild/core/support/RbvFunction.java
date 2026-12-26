@@ -71,6 +71,10 @@ public class RbvFunction {
         log.debug("No RbvFunction : onApproveManual");
     }
 
+    public void onAiflowApprovalManual(OperatingContext context) {
+        log.debug("No RbvFunction : onAiflowApprovalManual");
+    }
+
     // -- SOP
 
     public boolean hadSop(Entity entity) {

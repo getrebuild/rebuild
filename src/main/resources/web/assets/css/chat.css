@@ -635,7 +635,7 @@ body:has(.rb-top-header) .aibot.aibot-dock .modal-dialog {
   background: linear-gradient(100deg, #eaf3ff 0%, #dfeaff 50%, #c9f2ea 100%);
 }
 
-.agent-icon-tile.tile-aiprocess {
+.agent-icon-tile.tile-aiflow {
   background: linear-gradient(100deg, #fff3e0 0%, #ffe3cc 45%, #fbc9c8 100%);
 }
 

@@ -31,8 +31,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
 #config-side .header > input {
   padding: 0;
   margin: 0;
-  height: 32px;
-  line-height: 32px;
+  height: 33px;
+  line-height: 33px;
   font-size: 16px;
   background-color: transparent;
   appearance: none;
@@ -51,7 +51,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 #config-side .header > input {
   background-color: rgba(255, 255, 255, 0.4);
-  border-radius: 2px;
+  border-radius: 9px;
   padding: 0;
   transition: padding 0.2s;
 }

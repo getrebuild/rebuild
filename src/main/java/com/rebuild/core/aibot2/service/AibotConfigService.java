@@ -191,7 +191,7 @@ public class AibotConfigService extends BaseConfigurationService {
         super.throwIfNotSelf(cfgid);
     }
 
-    // SKILL/KNOWLEDGE/AGENT/MINAPP 仅管理员可操作
+    // SKILL/KNOWLEDGE/AGENT/MINAPP/AIFLOW 仅管理员可操作
     private void checkTypeGuard(String type) {
         if (UserHelper.isAdmin(UserContextHolder.getUser())) return;
 
@@ -200,6 +200,7 @@ public class AibotConfigService extends BaseConfigurationService {
                 || AibotConfigManager.TYPE_AGENT.equals(type)
                 || AibotConfigManager.TYPE_MINAPP.equals(type)
                 || AibotConfigManager.TYPE_MODEL.equals(type)
+                || AibotConfigManager.TYPE_AIFLOW.equals(type)
                 || AibotConfigManager.TYPE_CUSTOM_TOOL.equals(type)) {
             throw new DataSpecificationException(Language.L("权限不足，访问被阻止"));
         }

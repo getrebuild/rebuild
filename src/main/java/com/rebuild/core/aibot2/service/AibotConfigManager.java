@@ -41,6 +41,7 @@ public class AibotConfigManager implements ConfigManager {
     public static final String TYPE_AIBOT_SCHEDULE = "AIBOT_SCHEDULE";
     public static final String TYPE_AIBOT_USERMEMORY = "AIBOT_USERMEMORY";
     public static final String TYPE_CUSTOM_TOOL = "CUSTOM_TOOL";
+    public static final String TYPE_AIFLOW = "AIFLOW";
 
     public static final AibotConfigManager instance = new AibotConfigManager();
 
@@ -90,6 +91,15 @@ public class AibotConfigManager implements ConfigManager {
      */
     public ConfigBean[] getCustomToolConfigs() {
         return getConfig(TYPE_CUSTOM_TOOL);
+    }
+
+    /**
+     * 获取 AI 编排配置列表
+     *
+     * @return
+     */
+    public ConfigBean[] getAiflowConfigs() {
+        return getConfig(TYPE_AIFLOW);
     }
 
     /**

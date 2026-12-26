@@ -56,7 +56,7 @@
         <field name="roleId" type="reference" ref-entity="Role" nullable="false" updatable="false" cascade="delete"/>
         <field name="entity" type="int" default-value="0" nullable="false" updatable="false" description="哪个实体"/>
         <field name="zeroKey" type="string" max-length="50" description="扩展权限"/>
-        <field name="definition" type="string" max-length="4001" description="实体权限"/>
+        <field name="definition" type="text" description="实体权限"/>
         <index type="unique" field-list="roleId,entity,zeroKey"/>
     </entity>
 
@@ -218,7 +218,7 @@
     <entity name="SystemConfig" type-code="021" description="通用配置" queryable="false" parent="false">
         <field name="configId" type="primary"/>
         <field name="item" type="string" max-length="100" nullable="false" updatable="false"/>
-        <field name="value" type="string" max-length="4001" nullable="false"/>
+        <field name="value" type="text" nullable="false"/>
         <index type="unique" field-list="item"/>
     </entity>
 
@@ -226,7 +226,7 @@
         <field name="messageId" type="primary"/>
         <field name="fromUser" type="reference" ref-entity="User" nullable="false" updatable="false" description="发送人"/>
         <field name="toUser" type="reference" ref-entity="User" nullable="false" updatable="false" description="接收人" cascade="delete"/>
-        <field name="message" type="string" max-length="4001" updatable="false" description="内容" />
+        <field name="message" type="text" updatable="false" description="内容" />
         <field name="unread" type="bool" default-value="T" description="是否未读"/>
         <field name="type" type="small-int" updatable="false" default-value="0" description="消息分类"/>
         <field name="relatedRecord" type="any-reference" updatable="false" description="相关记录" cascade="ignore"/>
@@ -360,6 +360,49 @@
         <field name="achievedContent" type="text" description="达成内容"/>
         <field name="prevStep" type="reference" updatable="false" ref-entity="RobotSopStep"/>
         <index field-list="recordId,sopId,node,prevStep"/>
+    </entity>
+
+    <entity name="AiflowInstance" type-code="073" description="AI 编排流程任务" queryable="false">
+        <field name="instanceId" type="primary"/>
+        <field name="flowId" type="reference" ref-entity="AibotConfig" nullable="false" updatable="false" cascade="ignore" description="流程定义"/>
+        <field name="mainRecordId" type="any-reference" nullable="false" updatable="false" cascade="ignore" description="主业务记录"/>
+        <field name="currentRecordId" type="any-reference" cascade="ignore" description="当前节点记录"/>
+        <field name="state" type="small-int" default-value="1" nullable="false" description="状态 (1运行 2等待 3完成 4失败 5终止 6等待齐套)"/>
+        <field name="currentNode" type="string" max-length="100" description="当前节点"/>
+        <field name="waitKind" type="small-int" description="等待类型 (1待条件 2待人工复审 3待确认 4待选路 5待齐套)"/>
+        <field name="context" type="text" description="上下文 (定义快照与节点产出)"/>
+        <field name="stateContent" type="string" max-length="1000" description="状态说明"/>
+        <field name="depth" type="int" default-value="0" nullable="false" description="分叉深度"/>
+        <field name="parentInstance" type="reference" ref-entity="AiflowInstance" cascade="ignore" description="父流程任务"/>
+        <field name="startUser" type="reference" ref-entity="User" description="启动人"/>
+        <field name="startedOn" type="timestamp" description="开始时间"/>
+        <field name="finishedOn" type="timestamp" description="结束时间"/>
+        <index field-list="flowId,state"/>
+        <index field-list="mainRecordId"/>
+        <index field-list="currentRecordId,state"/>
+        <index field-list="parentInstance,state"/>
+    </entity>
+
+    <entity name="AiflowStep" type-code="074" description="AI 编排节点执行" queryable="false">
+        <field name="stepId" type="primary"/>
+        <field name="instanceId" type="reference" ref-entity="AiflowInstance" nullable="false" updatable="false" cascade="delete" description="流程任务"/>
+        <field name="node" type="string" max-length="100" nullable="false" updatable="false" description="节点"/>
+        <field name="nodeType" type="string" max-length="20" nullable="false" updatable="false" description="节点类型 (START/BIZ/ROUTE/END)"/>
+        <field name="recordId" type="any-reference" cascade="ignore" description="节点记录"/>
+        <field name="state" type="small-int" default-value="1" nullable="false" description="状态 (1执行 2成功 3失败 4跳过 5等待条件 6等待确认 7等待选路 8等待齐套)"/>
+        <field name="gateSnapshot" type="text" description="条件评估快照"/>
+        <field name="routeDecision" type="text" description="路由决策 (next/reason/confidence)"/>
+        <field name="operator" type="reference" ref-entity="User" description="操作人"/>
+        <field name="confirmUser" type="reference" ref-entity="User" description="确认人"/>
+        <field name="confirmOn" type="timestamp" description="确认时间"/>
+        <field name="startedOn" type="timestamp" description="开始时间"/>
+        <field name="finishedOn" type="timestamp" description="结束时间"/>
+        <field name="execContent" type="text" description="执行内容 (工具调用/复核/错误)"/>
+        <field name="idempotencyKey" type="string" max-length="200" description="幂等键"/>
+        <field name="prevStep" type="reference" ref-entity="AiflowStep" updatable="false" description="上一步"/>
+        <index field-list="instanceId,node"/>
+        <index field-list="recordId,state"/>
+        <index field-list="idempotencyKey"/>
     </entity>
 
     <entity name="RebuildApi" type-code="030" description="API 密钥" queryable="false">

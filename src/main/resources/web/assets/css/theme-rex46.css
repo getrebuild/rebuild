@@ -930,7 +930,7 @@ html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:focus
   color: var(--rex-primary-deep);
 }
 
-/* 触发器 AI 编排：多选标签与 UserSelector 已选标签保持一致 */
+/* 触发器 AI 执行：多选标签与 UserSelector 已选标签保持一致 */
 html:not(.theme-dark2) body .ai-process .select2-selection__choice {
   height: 26px;
   padding: 4px 6px;
@@ -1112,6 +1112,16 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-icons-nav > li.dropdo
   border-radius: 12px;
 }
 
+/* 顶部导航自动折叠（...）菜单：仅覆盖经典样式的蓝底配色 */
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.navbar-more41 > .dropdown-menu {
+  background-color: var(--rex-card);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.navbar-more41 > .dropdown-menu > a.dropdown-item.active {
+  background-color: var(--rex-primary-weak);
+  color: var(--rex-primary);
+}
+
 /* 顶栏用户菜单：深色信息块外扩 1px 盖住菜单描边，顶角与菜单圆角对齐 */
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-user-nav > li.dropdown .dropdown-menu .user-info {
   margin: -1px -1px 7px;
@@ -1223,12 +1233,9 @@ html:not(.theme-dark2) body .rbview.show .modal-content:has(.popover.show) {
   overflow: visible;
 }
 
-html:not(.theme-dark2) body .modal-header {
+/* 仅带标题的弹窗头部画分隔线，仅含关闭按钮的头部不画 */
+html:not(.theme-dark2) body .modal-header:has(.modal-title:not(:empty)) {
   border-bottom: 1px solid var(--rex-line);
-}
-
-html:not(.theme-dark2) body .rbalert .modal-header {
-  border-bottom: 0;
 }
 
 html:not(.theme-dark2) body .modal-title {

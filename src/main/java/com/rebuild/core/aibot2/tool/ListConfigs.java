@@ -197,9 +197,7 @@ public class ListConfigs implements Tool, AdminGuard {
             if (!isDisabled) enabled++;
 
             String rawActionType = (String) row[5];
-            String configUrl = "AIPROCESS".equals(rawActionType)
-                    ? "/admin/aibot2/aiprocess/" + configId
-                    : "/admin/robot/trigger/" + configId;
+            String configUrl = "/admin/robot/trigger/" + configId;
             JSONObject t = buildCommonItem(configId, row[1], belongEntity, isDisabled, configUrl);
             t.put("priority", row[7]);
 
