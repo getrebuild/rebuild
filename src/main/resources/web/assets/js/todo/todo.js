@@ -4,7 +4,6 @@ Copyright (c) REBUILD <https://getrebuild.com/> and/or its owners. All rights re
 rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
-/* eslint-disable no-unused-vars */
 
 const TODO_PAGE_SIZE = 20
 
@@ -40,7 +39,6 @@ class TodoList extends React.Component {
   render() {
     const items = this.props.items || []
     const loading = this.props.loading
-    const acting = !!this.props.acting
     if (loading && items.length === 0) {
       return (
         <div className="list-nodata">
@@ -164,10 +162,6 @@ class TodoList extends React.Component {
 
 class TodoCommentDlg extends RbAlert {
   state = { comment: '', submitting: false }
-
-  componentDidMount() {
-    super.componentDidMount()
-  }
 
   renderContent() {
     return (

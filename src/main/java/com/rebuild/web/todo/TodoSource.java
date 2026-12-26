@@ -81,7 +81,7 @@ public interface TodoSource {
     int count(ID user);
 
     /**
-     * 当前用户的待处理列表
+     * 当前用户的待处理列表，须按 time 升序返回（「全部」来源按该顺序合并分页），total 为该来源真实总数
      *
      * @param user
      * @param pageNo

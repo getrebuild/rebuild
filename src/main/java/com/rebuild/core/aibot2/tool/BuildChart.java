@@ -196,7 +196,9 @@ public class BuildChart implements Tool {
 
             // 数值级过滤条件校验
             JSONObject numFilter = num.getJSONObject("filter");
-            if (numFilter != null) {
+            if (MapUtils.isEmpty(numFilter)) {
+                num.remove("filter");
+            } else {
                 ToolHelper.validateFilter(entity, numFilter);
             }
         }
@@ -213,7 +215,7 @@ public class BuildChart implements Tool {
 
         // 解析可选 filter
         JSONObject filter = args.getJSONObject("filter");
-        if (filter != null) {
+        if (MapUtils.isNotEmpty(filter)) {
             ToolHelper.validateFilter(entity, filter);
         }
 
