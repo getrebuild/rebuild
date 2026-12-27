@@ -1248,7 +1248,7 @@ class ChatMessage extends React.Component {
             <div className="msg-text">
               <span className="text-danger">
                 <i className="mdi mdi-alert-circle-outline fs-14 down-1 mr-1" />
-                {this.state.error}
+                {WrapHtml(this.state.error)}
               </span>
             </div>
           )}
@@ -1264,7 +1264,7 @@ class ChatMessage extends React.Component {
   renderError() {
     return (
       <div className="msg-error">
-        <div className="msg-content">{this.state.error || 'UNKNOW ERROR'}</div>
+        <div className="msg-content">{WrapHtml(this.state.error || 'UNKNOW ERROR')}</div>
       </div>
     )
   }
