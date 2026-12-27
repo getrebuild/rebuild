@@ -16,11 +16,9 @@ import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.support.ConfigurationItem;
-import com.rebuild.core.support.License;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
-import com.rebuild.web.commons.RbvMissingController;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,8 +46,6 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("chats")
     public ModelAndView pageChats() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/chats");
     }
 
@@ -98,8 +94,6 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("models")
     public ModelAndView pageModels() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/models");
     }
 
@@ -107,23 +101,16 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("aiflows")
     public ModelAndView pageAiflow() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/aiflow-list");
     }
 
     @GetMapping("aiflow/instances")
     public ModelAndView pageAiflowInstances() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/aiflow-instances");
     }
 
     @GetMapping("aiflow/{flowId}")
     public ModelAndView pageAiflowDesign(@PathVariable String flowId, HttpServletResponse response) throws IOException {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
-
         ID flowId2 = ID.isId(flowId) ? ID.valueOf(flowId) : null;
         if (flowId2 == null) {
             response.sendError(404);
@@ -161,16 +148,11 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("agents")
     public ModelAndView pageAgents() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/agents");
     }
 
     @GetMapping("agent/{agentId}")
     public ModelAndView pageAgent(@PathVariable String agentId, HttpServletResponse response) throws IOException {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
-
         ID agentId2 = ID.isId(agentId) ? ID.valueOf(agentId) : null;
         if (agentId2 == null) {
             response.sendError(404);
@@ -207,16 +189,11 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("minapps")
     public ModelAndView pageMinApps() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/minapps");
     }
 
     @GetMapping("minapp/{minappId}")
     public ModelAndView pageMinApp(@PathVariable String minappId, HttpServletResponse response) throws IOException {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
-
         ID minappId2 = ID.isId(minappId) ? ID.valueOf(minappId) : null;
         if (minappId2 == null) {
             response.sendError(404);
@@ -244,13 +221,5 @@ public class AiBot2PageController extends BaseController {
         mv.getModelMap().put("minappShareTo", StringUtils.defaultIfBlank((String) minapp[3], ShareToManager.SHARE_ALL));
         mv.getModelMap().put("pubUrl", RebuildConfiguration.getHomeUrl("pages/minapp/" + minappId2));
         return mv;
-    }
-
-    /**
-     * 免费版不支持 Rex AI 工作台（概览、知识库、技能、工具除外）
-     */
-    private ModelAndView checkFree() {
-        return License.isCommercial()
-                ? null : RbvMissingController.errorUnsupported(" Rex AI 工作台");
     }
 }

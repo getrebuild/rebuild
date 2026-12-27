@@ -182,6 +182,7 @@ class ToolList extends React.Component {
 
     const _saveFn = (checked, e) => {
       if (rb.commercial < 1) {
+        if (e && e.target) e.target.checked = !checked
         RbAlertFree43.create()
         return
       }
