@@ -702,7 +702,7 @@ class ChatInput extends React.Component {
         this.setState({ attach })
       })
     } else {
-      RbHighbar.createl('当前页没有可使用数据')
+      RbHighbar.createl($L('当前页没有可使用数据'))
     }
   }
 }
@@ -2004,7 +2004,7 @@ class DlgFeedbackInput extends RbAlert {
   }
 
   renderContent() {
-    const presets = ['回答不准确', '缺少内容', '实现不了我的要求', '回答中断了', '内容格式有问题']
+    const presets = [$L('回答不准确'), $L('缺少内容'), $L('实现不了我的要求'), $L('回答中断了'), $L('内容格式有问题')]
     return (
       <div className="ml-6 mr-6">
         <h5 className="mb-2 text-bold">{$L('能告诉我们哪里不对吗')}</h5>
