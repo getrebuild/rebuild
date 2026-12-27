@@ -662,6 +662,12 @@ body:has(.rb-top-header) .aibot.aibot-dock .modal-dialog {
   font-size: 13px;
 }
 
+.chat-message .msg-text .text-danger a,
+.chat-message .msg-error a {
+  color: var(--rb-theme-color);
+  text-decoration: underline;
+}
+
 .chat-message .msg-text .mermaid,
 .chat-message .msg-text .mermaid-to-render,
 .chat-message .msg-text .echarts-to-render,
