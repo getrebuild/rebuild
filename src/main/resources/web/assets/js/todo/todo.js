@@ -215,6 +215,7 @@ $(document).ready(function () {
     acting: false,
     truncated: false,
     pageNo: 1,
+    reqSeq: 0,
   }
 
   function updateTitle() {
@@ -239,7 +240,7 @@ $(document).ready(function () {
         truncated={state.truncated}
         onAction={handleAction}
         onMore={() => {
-          state.pageNo += 1
+          if (state.loading) return
           loadItems(false)
         }}
       />,
@@ -264,13 +265,16 @@ $(document).ready(function () {
     state.loading = true
     renderList()
 
-    const pageNo = state.pageNo
+    const pageNo = reset === false ? state.pageNo + 1 : 1
+    const reqSeq = ++state.reqSeq
     const url = `/todo/items?source=${encodeURIComponent(state.currentSource)}&pageNo=${pageNo}&pageSize=${TODO_PAGE_SIZE}`
     $.get(url, (res) => {
+      if (reqSeq !== state.reqSeq) return
       state.loading = false
       if (res.error_code === 0) {
         const data = res.data || {}
         const items = data.items || []
+        state.pageNo = pageNo
         state.items = pageNo === 1 ? items : state.items.concat(items)
         state.total = data.total || 0
         state.truncated = !!data.truncated
@@ -281,6 +285,7 @@ $(document).ready(function () {
       }
       renderList()
     }).fail(() => {
+      if (reqSeq !== state.reqSeq) return
       state.loading = false
       renderList()
     })

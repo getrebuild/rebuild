@@ -160,6 +160,7 @@ public class AgentDefs {
         return false;
     }
 
+    // 能力配置统一语义：null（未配置）表示默认不限制，空数组表示自定义但未选中任何项
     private static Set<ID> toIds(JSONArray array) {
         if (array == null) return null;
 
@@ -171,6 +172,7 @@ public class AgentDefs {
         return ids;
     }
 
+    // 与 toIds 一致：null 表示默认不限制，空集合表示自定义但未选中任何技能/工具
     private static Set<String> toSet(JSONArray array) {
         if (array == null) return null;
 

@@ -338,9 +338,28 @@ public class CommonsUtils {
         }
         if (ip.length == 16) {
             // fc00::/7 (IPv6 ULA)
-            return (ip[0] & 0xfe) == 0xfc;
+            if ((ip[0] & 0xfe) == 0xfc) return true;
+            // ::/96 (IPv4 兼容) 与 ::ffff:0:0/96 (IPv4 映射)
+            if (isZeroPrefix(ip, 0, 10)) {
+                if (ip[10] == 0 && ip[11] == 0) return true;
+                if (ip[10] == (byte) 0xff && ip[11] == (byte) 0xff) return true;
+            }
+            // 64:ff9b::/96 (NAT64)
+            if (ip[0] == 0x00 && ip[1] == 0x64 && ip[2] == (byte) 0xff && ip[3] == (byte) 0x9b
+                    && isZeroPrefix(ip, 4, 12)) {
+                return true;
+            }
+            // 2002::/16 (6to4)
+            return ip[0] == 0x20 && ip[1] == 0x02;
         }
         return false;
+    }
+
+    private static boolean isZeroPrefix(byte[] ip, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (ip[i] != 0) return false;
+        }
+        return true;
     }
 
     /**

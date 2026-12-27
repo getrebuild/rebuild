@@ -45,6 +45,7 @@ import com.rebuild.utils.OkHttpUtils;
 import okhttp3.Dns;
 import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
+import okhttp3.internal.tls.OkHostnameVerifier;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -104,6 +105,7 @@ public class ToolHelper {
      */
     public static OkHttpClient newSafeHttpClient(int timeoutSeconds, boolean followRedirects) {
         OkHttpClient.Builder builder = OkHttpUtils.getHttpClient().newBuilder()
+                .hostnameVerifier(OkHostnameVerifier.INSTANCE)
                 .followRedirects(followRedirects)
                 .dns(hostname -> {
                     List<InetAddress> addrs = Dns.SYSTEM.lookup(hostname);

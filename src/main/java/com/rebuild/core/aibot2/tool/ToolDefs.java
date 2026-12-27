@@ -151,6 +151,7 @@ public class ToolDefs {
         // 管理员专属工具不提供给非管理员
         boolean isAdmin = isCurrentAdmin();
 
+        // agentTools 为 null 表示默认不限制（全部工具），空集合表示自定义但未选中任何工具
         Set<String> agentTools = agent != null ? agent.getTools() : null;
         // 协作工具不进入智能体普通工具白名单，配置了协作智能体且处于主智能体层级时自动提供
         boolean canDelegate = agent != null && agent.hasSubAgents()
@@ -327,6 +328,7 @@ public class ToolDefs {
 
         boolean anonymous = AibotContextHolder.isAnonymous();
         boolean isAdmin = isCurrentAdmin();
+        // agentTools 为 null 表示默认不限制（全部工具），空集合表示自定义但未选中任何工具
         Set<String> agentTools = agent != null ? agent.getTools() : null;
 
         JSONObject attrs = getToolsAttrs();
@@ -566,7 +568,7 @@ public class ToolDefs {
     }
 
     /**
-     * 当前请求 agent 的工具白名单，null 表示默认 agent
+     * 当前请求 agent 的工具白名单，null 表示默认（不限制工具），空集合表示自定义但未选中任何工具
      *
      * @return
      */

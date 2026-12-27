@@ -95,6 +95,7 @@ public class AibotAgent implements Serializable {
     @Accessors(chain = true)
     private String prompt;
 
+    // 能力范围（知识库/工具/技能）统一语义：null 表示默认不限制，空集合表示自定义但未选中任何项
     @Getter
     @Setter
     @Accessors(chain = true)
@@ -269,6 +270,7 @@ public class AibotAgent implements Serializable {
     }
 
     public String allowedSkill(String skillName) {
+        // skills 为 null 表示默认不限制技能，空集合会过滤掉全部技能（返回 null）
         if (StringUtils.isBlank(skillName) || skills == null) return skillName;
 
         List<String> allowed = new ArrayList<>();
