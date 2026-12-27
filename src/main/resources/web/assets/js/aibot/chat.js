@@ -389,7 +389,6 @@ class ChatInput extends React.Component {
 
   render() {
     const _Chat = this.props._Chat
-    const agents = _Chat.state.agents || []
     const viewing = _Chat.state.viewing
     if (viewing) {
       return (
@@ -404,23 +403,8 @@ class ChatInput extends React.Component {
       )
     }
 
-    if (_Chat.state.agents !== null && agents.length === 0 && !_Chat.state.agentId) {
-      return (
-        <div className="chat-input-container">
-          <div className="chat-input text-muted">
-            <div className="w-100 text-center">
-              <i className="mdi mdi-shimmer mr-1" />
-              {$L('你暂无使用 Rex AI 的权限，请联系管理员开通')}
-            </div>
-          </div>
-        </div>
-      )
-    }
-
-    const currentId = _Chat.state.agentId || null
-    const currentUnavailable = _Chat.state.chatid
-      ? _Chat.state.agentAvailable === false
-      : (currentId !== null && !agents.some((a) => (a.id || null) === currentId)) || (_Chat.state.defaultDisabled && !currentId)
+    // 新对话不做可用性限制，发送消息后由后端提示
+    const currentUnavailable = !!_Chat.state.chatid && _Chat.state.agentAvailable === false
     if (_Chat.state.agents !== null && currentUnavailable) {
       return (
         <div className="chat-input-container">
@@ -553,7 +537,6 @@ class ChatInput extends React.Component {
 
     const _Chat = this.props._Chat
     if (_Chat.state.viewing || _Chat.state.agentAvailable === false) return
-    if (Array.isArray(_Chat.state.agents) && _Chat.state.agents.length === 0 && !_Chat.state.agentId) return
 
     // 无文字但有附件（文件/记录等）或技能时允许发送
     if ($empty(this.state.content) && this.state.attach.length === 0 && !this.state.activeSkill) return
