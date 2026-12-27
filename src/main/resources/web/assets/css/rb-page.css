@@ -6278,29 +6278,29 @@ div.formula-code {
   border-color: currentColor;
 }
 
+/* 六色统一取主题 token（浅色主题变量见 theme-rex46.css） */
 .badge.badge-outline-primary {
-  color: var(--rex-primary-strong, #1f57e6);
+  color: var(--rex-primary, #2f6bff);
 }
 
 .badge.badge-outline-secondary {
-  color: #6f7681;
+  color: var(--rex-muted, #8f959e);
 }
 
 .badge.badge-outline-success {
-  color: #0d7f4a;
+  color: var(--rex-ok, #12b76a);
 }
 
 .badge.badge-outline-info {
-  color: #1265ff;
+  color: var(--rex-info, #4f8dff);
 }
 
-/* 琥珀色明度天生偏高，比其余色多降一档才够对比度 */
 .badge.badge-outline-warning {
-  color: #a96205;
+  color: var(--rex-warn, #f79009);
 }
 
 .badge.badge-outline-danger {
-  color: var(--rex-err-strong, #d92d20);
+  color: var(--rex-err, #f04438);
 }
 
 a.badge[class*='badge-outline-']:hover {

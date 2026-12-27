@@ -122,7 +122,9 @@ public abstract class ChatManager {
      * @return
      */
     public static ID initChat(ID user, String subject, ID agentId, String source, ID parentChat) {
-        Record chat = EntityHelper.forNew(AibotChat, user);
+        // 系统调用会话统一归属 Rex，执行身份仍由调用方用户决定
+        ID owner = source != null && source.startsWith(SOURCE_SYS) ? UserService.AIBOT_USER : user;
+        Record chat = EntityHelper.forNew(AibotChat, owner);
 
         if (StringUtils.isBlank(subject)) subject = "新会话";
         else subject = CommonsUtils.maxstr(subject, 40);

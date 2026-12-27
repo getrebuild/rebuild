@@ -524,11 +524,11 @@ html.theme-dark2 .badge-light {
 }
 
 html.theme-dark2 .badge.badge-outline-primary {
-  color: #4e81ff;
+  color: var(--rb-dark-link);
 }
 
 html.theme-dark2 .badge.badge-outline-secondary {
-  color: #9fa5ac;
+  color: var(--rb-dark-muted);
 }
 
 html.theme-dark2 .badge.badge-outline-success {
