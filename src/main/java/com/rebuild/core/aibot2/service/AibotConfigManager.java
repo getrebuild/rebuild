@@ -373,6 +373,16 @@ public class AibotConfigManager implements ConfigManager {
         return cache;
     }
 
+    /**
+     * 派生缓存键（随配置 {@link #clean(Object)} 一并失效），供调用方缓存由配置推导的数据
+     *
+     * @param type
+     * @return
+     */
+    public static String derivedCacheKey(String type) {
+        return "AibotConfigManager-" + type + "-derived";
+    }
+
     @Override
     public void clean(Object cfgid) {
         Object type = QueryHelper.queryFieldValue((ID) cfgid, "type");
@@ -380,6 +390,7 @@ public class AibotConfigManager implements ConfigManager {
 
         String cKey = "AibotConfigManager-" + type;
         Application.getCommonsCache().evict(cKey);
+        Application.getCommonsCache().evict(derivedCacheKey(String.valueOf(type)));
 
         // 用户记忆按行归属用户清理
         if (TYPE_AIBOT_USERMEMORY.equals(type)) {
