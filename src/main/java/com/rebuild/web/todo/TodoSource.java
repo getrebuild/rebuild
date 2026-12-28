@@ -8,6 +8,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.web.todo;
 
 import cn.devezhao.persist4j.engine.ID;
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import org.apache.commons.lang3.StringUtils;
 
@@ -25,13 +26,12 @@ public interface TodoSource {
      * @param sourceLabel 来源名称
      * @param subject 事项
      * @param detail 说明
-     * @return 如 【任务中心】AI 编排「销售流程 · 经理审批」，复核置信度未达阈值，等待人工复审。请到任务中心处理。
+     * @return
      */
     static String noticeText(String sourceLabel, String subject, String detail) {
-        StringBuilder sb = new StringBuilder("【任务中心】");
-        if (StringUtils.isNotBlank(sourceLabel)) {
-            sb.append(sourceLabel);
-        }
+        if (StringUtils.isNotBlank(sourceLabel)) sourceLabel = "任务中心";
+        StringBuilder sb = new StringBuilder(sourceLabel);
+
         if (StringUtils.isNotBlank(subject)) {
             sb.append("「").append(subject).append("」");
         }
@@ -89,6 +89,31 @@ public interface TodoSource {
      * @return { "total": n, "items": [item...] }
      */
     JSONObject items(ID user, int pageNo, int pageSize);
+
+    /**
+     * 当前用户的已处理数，用于任务中心「已处理」视图，不支持则返回 0
+     *
+     * @param user
+     * @return
+     */
+    default int doneCount(ID user) {
+        return 0;
+    }
+
+    /**
+     * 当前用户的已处理列表，须按 time 降序返回（「全部」来源按该顺序合并分页），total 为该来源真实总数
+     *
+     * @param user
+     * @param pageNo
+     * @param pageSize
+     * @return { "total": n, "items": [item...] }
+     */
+    default JSONObject doneItems(ID user, int pageNo, int pageSize) {
+        JSONObject res = new JSONObject(true);
+        res.put("total", 0);
+        res.put("items", new JSONArray());
+        return res;
+    }
 
     /**
      * 执行条目上的动作。校验归属与并发冲突，失败抛出 {@link com.rebuild.core.RebuildException}

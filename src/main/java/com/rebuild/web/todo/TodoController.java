@@ -66,13 +66,14 @@ public class TodoController extends BaseController {
     @GetMapping("sources")
     public RespBody sources(HttpServletRequest request) {
         ID user = getRequestUser(request);
+        boolean done = "done".equals(getParameter(request, "state"));
         JSONArray data = new JSONArray();
         for (TodoSource s : getSources()) {
             JSONObject item = new JSONObject(true);
             item.put("source", s.getSource());
             item.put("label", s.getLabel());
             item.put("icon", s.getIcon());
-            item.put("count", s.count(user));
+            item.put("count", done ? s.doneCount(user) : s.count(user));
             data.add(item);
         }
         return RespBody.ok(data);
@@ -82,17 +83,18 @@ public class TodoController extends BaseController {
     public RespBody items(HttpServletRequest request) {
         ID user = getRequestUser(request);
         String source = getParameter(request, "source");
+        boolean done = "done".equals(getParameter(request, "state"));
         int pageNo = Math.max(getIntParameter(request, "pageNo", 1), 1);
         int pageSize = Math.min(Math.max(getIntParameter(request, "pageSize", 20), 1), 100);
 
         if (StringUtils.isBlank(source) || "all".equals(source)) {
-            return RespBody.ok(itemsAll(user, pageNo, pageSize));
+            return RespBody.ok(done ? itemsAllDone(user, pageNo, pageSize) : itemsAll(user, pageNo, pageSize));
         }
 
         TodoSource s = findSource(source);
         if (s == null) return RespBody.error("来源不存在");
 
-        JSONObject res = s.items(user, pageNo, pageSize);
+        JSONObject res = done ? s.doneItems(user, pageNo, pageSize) : s.items(user, pageNo, pageSize);
         if (res == null) res = new JSONObject(true);
         JSONArray items = res.getJSONArray("items");
         if (items != null) {
@@ -134,6 +136,50 @@ public class TodoController extends BaseController {
             }
         }
         merged.sort(Comparator.comparingLong(o -> timeOf((JSONObject) o)));
+
+        JSONArray page = new JSONArray();
+        if (fromLong < merged.size()) {
+            int from = (int) fromLong;
+            int to = Math.min(from + pageSize, merged.size());
+            for (int i = from; i < to; i++) {
+                page.add(merged.get(i));
+            }
+        }
+
+        JSONObject res = new JSONObject(true);
+        res.put("total", total);
+        res.put("items", page);
+        res.put("label", "全部");
+        res.put("truncated", truncated);
+        res.put("pageNo", pageNo);
+        res.put("pageSize", pageSize);
+        return res;
+    }
+
+    // 已处理：与 itemsAll 相同，但按处理时间倒序
+    private JSONObject itemsAllDone(ID user, int pageNo, int pageSize) {
+        long fromLong = (long) (pageNo - 1) * pageSize;
+        long need = fromLong + pageSize;
+        boolean truncated = need > MAX_MERGE_FETCH;
+        int fetch = (int) Math.min(need, MAX_MERGE_FETCH);
+        JSONArray merged = new JSONArray();
+        int total = 0;
+        for (TodoSource s : getSources()) {
+            JSONObject r = s.doneItems(user, 1, fetch);
+            if (r == null) continue;
+            JSONArray arr = r.getJSONArray("items");
+            int sourceTotal = r.getIntValue("total");
+            if (sourceTotal <= 0 && !CollectionUtils.isEmpty(arr)) sourceTotal = arr.size();
+            total += Math.max(sourceTotal, 0);
+            if (CollectionUtils.isEmpty(arr)) continue;
+            for (int i = 0; i < arr.size(); i++) {
+                JSONObject it = arr.getJSONObject(i);
+                it.put("source", s.getSource());
+                it.put("sourceLabel", s.getLabel());
+                merged.add(it);
+            }
+        }
+        merged.sort((a, b) -> Long.compare(timeOf((JSONObject) b), timeOf((JSONObject) a)));
 
         JSONArray page = new JSONArray();
         if (fromLong < merged.size()) {

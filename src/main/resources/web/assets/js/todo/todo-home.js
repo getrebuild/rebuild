@@ -51,7 +51,7 @@ class TodoList extends React.Component {
       return (
         <div className="list-nodata">
           <i className="mdi mdi-format-list-checks"></i>
-          <p>{$L('暂无任务')}</p>
+          <p>{this.props.done ? $L('暂无已处理任务') : $L('暂无任务')}</p>
         </div>
       )
     }
@@ -72,10 +72,10 @@ class TodoList extends React.Component {
                       $stopEvent(e)
                       RbViewModal.openView({ id: it.recordId })
                     }}>
-                    {it.title || $L('未命名记录')}
+                    {it.title}
                   </a>
                 ) : (
-                  <span>{it.title || $L('未命名记录')}</span>
+                  <span>{it.title}</span>
                 )}
               </div>
               <div className="extras">
@@ -90,12 +90,16 @@ class TodoList extends React.Component {
             </div>
             <div className="info w-auto">
               {it.time && (
-                <span className="mr-2">
+                <span className="mr-3">
                   <DateShow date={it.time} />
                 </span>
               )}
-              {it.badge && it.badge[0] && <span className={`badge badge-${it.badge[1] || 'warning'}`}>{it.badge[0]}</span>}
-              <span className="ml-2">{this._ops(it)}</span>
+              {it.badge && it.badge[0] && (
+                <span className={`badge badge-${it.badge[1] || 'warning'}`} title={it.badge[2]}>
+                  {it.badge[0]}
+                </span>
+              )}
+              <span className="ml-3">{this._ops(it)}</span>
             </div>
           </div>
         ))}
@@ -187,6 +191,7 @@ $(document).ready(function () {
     sources: [],
     currentSource: '',
     sourceLabel: '',
+    showDone: false,
     items: [],
     total: 0,
     loading: true,
@@ -210,6 +215,7 @@ $(document).ready(function () {
       <TodoList
         loading={state.loading}
         acting={state.acting}
+        done={state.showDone}
         items={state.items}
         total={state.total}
         truncated={state.truncated}
@@ -224,7 +230,7 @@ $(document).ready(function () {
   }
 
   function loadSources() {
-    $.get('/todo/sources', (res) => {
+    $.get('/todo/sources', { state: state.showDone ? 'done' : '' }, (res) => {
       state.sources = (res && res.data) || []
       renderSources()
     }).fail(() => renderSources())
@@ -242,7 +248,7 @@ $(document).ready(function () {
 
     const pageNo = reset === false ? state.pageNo + 1 : 1
     const reqSeq = ++state.reqSeq
-    const url = `/todo/items?source=${encodeURIComponent(state.currentSource)}&pageNo=${pageNo}&pageSize=${TODO_PAGE_SIZE}`
+    const url = `/todo/items?source=${encodeURIComponent(state.currentSource)}&state=${state.showDone ? 'done' : ''}&pageNo=${pageNo}&pageSize=${TODO_PAGE_SIZE}`
     $.get(url, (res) => {
       if (reqSeq !== state.reqSeq) return
       state.loading = false
@@ -324,6 +330,12 @@ $(document).ready(function () {
     }
     submit({})
   }
+
+  $('#todoState').on('change', function () {
+    state.showDone = $(this).val() === 'done'
+    loadSources()
+    loadItems()
+  })
 
   $('#todoRefresh').on('click', function () {
     loadSources()
