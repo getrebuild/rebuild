@@ -28,6 +28,41 @@ import java.util.Set;
 @Slf4j
 public class RateLimiters {
 
+    // --
+
+    // 无规则时的不限流实例
+    private static final RequestRateLimiter NO_LIMITS = new RequestRateLimiter() {
+        @Override
+        public boolean overLimitWhenIncremented(String key) {
+            return false;
+        }
+        @Override
+        public boolean overLimitWhenIncremented(String key, int weight) {
+            return false;
+        }
+        @Override
+        public boolean geLimitWhenIncremented(String key) {
+            return false;
+        }
+        @Override
+        public boolean geLimitWhenIncremented(String key, int weight) {
+            return false;
+        }
+        @Override
+        public boolean resetLimit(String key) {
+            return false;
+        }
+    };
+
+    // 限流系数，0 关闭限流；>=1 放宽 N 倍
+    private static int factor() {
+        String s = CommandArgs.getString(CommandArgs._RateLimitersFactor);
+        int f = s == null ? 1 : ObjectUtils.toInt(s, 1);
+        return f < 0 ? 1 : f;
+    }
+
+    // --
+
     // 登录 Token（基于用户）
     public static final RequestRateLimiter LOGIN_TOKEN_4USER = createRateLimiter(
             new int[]{60, 600, 3600}, new int[]{5, 15, 30});
@@ -40,7 +75,7 @@ public class RateLimiters {
 
     // API 网关（基于 IP）
     public static final RequestRateLimiter API_GATEWAY_4IP = createRateLimiter(
-            new int[]{10, 2000}, new int[]{60, 6000});
+            new int[]{60, 3600}, new int[]{1000, 18000});
 
     // 外部门户表单（基于 IP）
     public static final RequestRateLimiter EXTFORM_4IP = createRateLimiter(
@@ -50,9 +85,11 @@ public class RateLimiters {
     public static final RequestRateLimiter PUB_AUTH_4IP = createRateLimiter(
             new int[]{60, 3600}, new int[]{5, 30});
 
-    // 公开对话（基于 IP）。按正常对话频率放宽（含刷新时的状态轮询），防恶意刷额度
+    // 公开对话（基于 IP）。按正常对话频率放宽（含刷新时的状态轮询）
     public static final RequestRateLimiter PUB_CHAT_4IP = createRateLimiter(
             new int[]{60, 3600}, new int[]{60, 1200});
+
+    // --
 
     /**
      * @param seconds
@@ -89,35 +126,4 @@ public class RateLimiters {
 
         return rules.isEmpty() ? NO_LIMITS : new InMemorySlidingWindowRequestRateLimiter(rules);
     }
-
-    // 限流系数，0 关闭限流；>=1 放宽 N 倍
-    private static int factor() {
-        String s = CommandArgs.getString(CommandArgs._RateLimitersFactor);
-        int f = s == null ? 1 : ObjectUtils.toInt(s, 1);
-        return f < 0 ? 1 : f;
-    }
-
-    // 无规则时的不限流实例
-    private static final RequestRateLimiter NO_LIMITS = new RequestRateLimiter() {
-        @Override
-        public boolean overLimitWhenIncremented(String key) {
-            return false;
-        }
-        @Override
-        public boolean overLimitWhenIncremented(String key, int weight) {
-            return false;
-        }
-        @Override
-        public boolean geLimitWhenIncremented(String key) {
-            return false;
-        }
-        @Override
-        public boolean geLimitWhenIncremented(String key, int weight) {
-            return false;
-        }
-        @Override
-        public boolean resetLimit(String key) {
-            return false;
-        }
-    };
 }
