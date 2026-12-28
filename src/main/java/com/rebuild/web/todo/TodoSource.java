@@ -29,7 +29,7 @@ public interface TodoSource {
      * @return
      */
     static String noticeText(String sourceLabel, String subject, String detail) {
-        if (StringUtils.isNotBlank(sourceLabel)) sourceLabel = "任务中心";
+        if (StringUtils.isBlank(sourceLabel)) sourceLabel = "任务中心";
         StringBuilder sb = new StringBuilder(sourceLabel);
 
         if (StringUtils.isNotBlank(subject)) {

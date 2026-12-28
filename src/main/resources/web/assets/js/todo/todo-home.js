@@ -190,7 +190,6 @@ $(document).ready(function () {
   const state = {
     sources: [],
     currentSource: '',
-    sourceLabel: '',
     showDone: false,
     items: [],
     total: 0,
@@ -199,11 +198,6 @@ $(document).ready(function () {
     truncated: false,
     pageNo: 1,
     reqSeq: 0,
-  }
-
-  function updateTitle() {
-    const title = state.currentSource ? state.sourceLabel || '' : $L('全部')
-    $('#todoSourceTitle').text(title)
   }
 
   function renderSources() {
@@ -259,8 +253,6 @@ $(document).ready(function () {
         state.items = pageNo === 1 ? items : state.items.concat(items)
         state.total = data.total || 0
         state.truncated = !!data.truncated
-        if (state.currentSource) state.sourceLabel = data.label || state.sourceLabel
-        updateTitle()
       } else {
         RbHighbar.error(res.error_msg || $L('加载失败'))
       }
@@ -275,9 +267,6 @@ $(document).ready(function () {
   function selectSource(source) {
     if (state.currentSource === source) return
     state.currentSource = source
-    const found = state.sources.find((s) => s.source === source)
-    state.sourceLabel = found ? found.label : ''
-    updateTitle()
     renderSources()
     loadItems()
   }

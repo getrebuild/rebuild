@@ -725,18 +725,21 @@ html:not(.theme-dark2) body .btn-group.switch-view-mode > .btn {
 
 /* ===== 7. 表单与选择控件 ===== */
 
-html:not(.theme-dark2) body .form-control {
+html:not(.theme-dark2) body .form-control,
+html:not(.theme-dark2) body .rb-prompt-editor .CodeMirror {
   border: 1px solid var(--rex-bd);
   border-radius: 9px;
   color: var(--rex-text);
 }
 
-html:not(.theme-dark2) body .form-control:focus {
+html:not(.theme-dark2) body .form-control:focus,
+html:not(.theme-dark2) body .rb-prompt-editor .CodeMirror-focused {
   border-color: var(--rex-primary);
   box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb), 0.12);
 }
 
-html:not(.theme-dark2) body .form-control::placeholder {
+html:not(.theme-dark2) body .form-control::placeholder,
+html:not(.theme-dark2) body .rb-prompt-editor .CodeMirror-placeholder {
   color: var(--rex-muted);
 }
 

@@ -140,21 +140,25 @@ html.theme-dark2 .close {
   text-shadow: none;
 }
 
-html.theme-dark2 .form-control {
+html.theme-dark2 .form-control,
+html.theme-dark2 .rb-prompt-editor .CodeMirror {
   background-color: var(--rb-dark-bg);
   border-color: var(--rb-dark-border);
   color: var(--rb-dark-text);
 }
 
-html.theme-dark2 .form-control::placeholder {
+html.theme-dark2 .form-control::placeholder,
+html.theme-dark2 .rb-prompt-editor .CodeMirror-placeholder {
   color: var(--rb-dark-muted);
   opacity: 1;
 }
 
-html.theme-dark2 .form-control:focus {
+html.theme-dark2 .form-control:focus,
+html.theme-dark2 .rb-prompt-editor .CodeMirror-focused {
   background-color: var(--rb-dark-bg);
   border-color: var(--rb-theme-color);
   color: var(--rb-dark-text);
+  box-shadow: none;
 }
 
 html.theme-dark2 .form-control:disabled,

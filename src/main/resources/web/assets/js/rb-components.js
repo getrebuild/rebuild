@@ -1996,7 +1996,7 @@ class PromptEditor extends React.Component {
 
     return (
       <div className="rb-prompt-editor">
-        <textarea ref={(c) => (this._$content = c)} defaultValue={this.props.value || ''} />
+        <textarea ref={(c) => (this._$content = c)} defaultValue={this.props.value || ''} placeholder={this.props.placeholder || ''} />
         {(fields.length > 0 || tools.length > 0) && (
           <div className="code-editor-actions btm light">
             {fields.length > 0 && this._renderFieldMenu(fields)}
@@ -2071,6 +2071,7 @@ class PromptEditor extends React.Component {
       autoDownloadFontAwesome: false,
       spellChecker: false,
       toolbar: false,
+      placeholder: this.props.placeholder || '',
       codeMirrorOptions: {
         viewportMargin: Infinity,
       },
@@ -2153,10 +2154,10 @@ class PromptEditor extends React.Component {
     $dropdownMenuSearch($el)
     $el.on('input', () => {
       setTimeout(() => {
-        $el.find('.dropdown-header').each(function () {
+        $el.find('.dropdown-header, .dropdown-item-text').each(function () {
           let $next = $(this).next()
           let visible = false
-          while ($next.length && !$next.hasClass('dropdown-header')) {
+          while ($next.length && !$next.hasClass('dropdown-header') && !$next.hasClass('dropdown-item-text')) {
             if ($next.hasClass('dropdown-item') && !$next.hasClass('hide')) {
               visible = true
               break

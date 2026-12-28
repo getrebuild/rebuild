@@ -7446,15 +7446,25 @@ input[type='password']::-ms-clear {
 .rb-prompt-editor .CodeMirror {
   height: auto;
   padding: 8px 10px;
-  border: 1px solid var(--rex-bd, #ced4da);
+  border: 1px solid var(--rex-bd, #e6e9f0);
   border-radius: 9px;
   background-color: var(--rex-card, #fff);
-  color: var(--rex-text, #2f3542);
+  color: var(--rex-text, #111827);
+  transition:
+    border-color 0.15s ease-in-out,
+    box-shadow 0.15s ease-in-out;
 }
 
 .rb-prompt-editor .CodeMirror-focused {
-  border-color: var(--rex-primary, #409eff);
-  box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb, 64, 158, 255), 0.12);
+  border-color: var(--rex-primary, #2f6bff);
+  outline: 0;
+  box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb, 47, 107, 255), 0.12);
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .rb-prompt-editor .CodeMirror {
+    transition: none;
+  }
 }
 
 .rb-prompt-editor .CodeMirror-scroll {
