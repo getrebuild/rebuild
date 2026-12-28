@@ -7,6 +7,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.utils;
 
+import cn.devezhao.commons.ObjectUtils;
+import com.rebuild.core.support.CommandArgs;
 import es.moki.ratelimitj.core.limiter.request.RequestLimitRule;
 import es.moki.ratelimitj.core.limiter.request.RequestRateLimiter;
 import es.moki.ratelimitj.inmemory.request.InMemorySlidingWindowRequestRateLimiter;
@@ -59,12 +61,15 @@ public class RateLimiters {
      */
     public static RequestRateLimiter createRateLimiter(int[] seconds, int[] limits) {
         Assert.isTrue(seconds.length == limits.length, "Rule pair does not match");
+        int factor = factor();
+        if (factor == 0) return NO_LIMITS;
 
         Set<RequestLimitRule> rules = new HashSet<>();
         for (int i = 0; i < seconds.length; i++) {
-            rules.add(RequestLimitRule.of(Duration.ofSeconds(seconds[i]), limits[i]));
+            long limit = Math.min(Integer.MAX_VALUE, (long) limits[i] * factor);
+            rules.add(RequestLimitRule.of(Duration.ofSeconds(seconds[i]), limit));
         }
-        return new InMemorySlidingWindowRequestRateLimiter(rules);
+        return rules.isEmpty() ? NO_LIMITS : new InMemorySlidingWindowRequestRateLimiter(rules);
     }
 
     /**
@@ -74,12 +79,22 @@ public class RateLimiters {
      * @return
      */
     public static RequestRateLimiter createRateLimiter(Integer m, Integer h, Integer d) {
+        int factor = factor();
+        if (factor == 0) return NO_LIMITS;
+
         Set<RequestLimitRule> rules = new HashSet<>();
-        if (m != null && m > 0) rules.add(RequestLimitRule.of(Duration.ofSeconds(60), m));
-        if (h != null && h > 0) rules.add(RequestLimitRule.of(Duration.ofHours(1), h));
-        if (d != null && d > 0) rules.add(RequestLimitRule.of(Duration.ofDays(1), d));
+        if (m != null && m > 0) rules.add(RequestLimitRule.of(Duration.ofSeconds(60), (long) m * factor));
+        if (h != null && h > 0) rules.add(RequestLimitRule.of(Duration.ofHours(1), (long) h * factor));
+        if (d != null && d > 0) rules.add(RequestLimitRule.of(Duration.ofDays(1), (long) d * factor));
 
         return rules.isEmpty() ? NO_LIMITS : new InMemorySlidingWindowRequestRateLimiter(rules);
+    }
+
+    // 限流系数，0 关闭限流；>=1 放宽 N 倍
+    private static int factor() {
+        String s = CommandArgs.getString(CommandArgs._RateLimitersFactor);
+        int f = s == null ? 1 : ObjectUtils.toInt(s, 1);
+        return f < 0 ? 1 : f;
     }
 
     // 无规则时的不限流实例

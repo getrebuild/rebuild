@@ -85,6 +85,7 @@ public class CommandArgs {
     // v4.6
     public static final String _EnableSystemOps = "_EnableSystemOps";
     public static final String _AiBotDisOnDemand = "_AiBotDisOnDemand";
+    public static final String _RateLimitersFactor = "_RateLimitersFactor";
 
     // --
 
