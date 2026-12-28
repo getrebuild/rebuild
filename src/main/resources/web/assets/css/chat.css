@@ -291,12 +291,15 @@ See LICENSE and COMMERCIAL in the project root for license information.
 .chat-message .msg-ai > .msg-content > .reasoning > .reasoning-body {
   border-left: 2px solid #ccc;
   padding-left: 10px;
+  padding-bottom: 13px;
   margin-top: 4px;
   max-height: 300px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
 }
 
 .chat-message .msg-ai > .msg-content > .reasoning > .reasoning-body::-webkit-scrollbar {
