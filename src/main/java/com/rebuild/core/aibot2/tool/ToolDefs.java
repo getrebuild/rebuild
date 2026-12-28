@@ -161,15 +161,18 @@ public class ToolDefs {
         Set<String> loadable = eligibleOnDemandTools(agent);
 
         JSONObject attrs = getToolsAttrs();
+        Map<String, Tool> all = allTools();
         // 禁用工具仍发送给模型，调用时由 execute 拦截并返回禁用说明，
         // 使模型能向用户解释功能未开放（与 RbvTool 商业版提示同模式）
-        List<ChatCompletionTool> tools = allTools().entrySet().stream()
+        List<ChatCompletionTool> tools = all.entrySet().stream()
                 .filter(e -> !isOnDemand(attrs, e.getKey(), e.getValue())
                         || (loadedTools != null && loadedTools.contains(e.getKey()) && loadable.contains(e.getKey())))
                 .filter(e -> isAccessible(attrs, e.getKey(), e.getValue(), anonymous, isAdmin))
                 .filter(e -> {
                     if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) return canDelegate;
-                    return agentTools == null || agentTools.contains(e.getKey());
+                    if (agentTools == null || agentTools.contains(e.getKey())) return true;
+                    return isDependencyEnabled(e.getValue())
+                            && !isToolDisabled(attrs, all, e.getValue(), e.getKey(), agentTools);
                 })
                 .map(e -> e.getValue().def())
                 .collect(Collectors.toList());
@@ -334,12 +337,17 @@ public class ToolDefs {
         Set<String> agentTools = agent != null ? agent.getTools() : null;
 
         JSONObject attrs = getToolsAttrs();
+        Map<String, Tool> all = allTools();
         Set<String> names = new LinkedHashSet<>();
-        for (Map.Entry<String, Tool> e : allTools().entrySet()) {
+        for (Map.Entry<String, Tool> e : all.entrySet()) {
             Tool tool = e.getValue();
             if (!isOnDemand(attrs, e.getKey(), tool)) continue;
             if (!isAccessible(attrs, e.getKey(), tool, anonymous, isAdmin)) continue;
-            if (agentTools == null || agentTools.contains(e.getKey())) names.add(e.getKey());
+            if (isDependencyEnabled(tool)) {
+                if (!isToolDisabled(attrs, all, tool, e.getKey(), agentTools)) names.add(e.getKey());
+            } else if (agentTools == null || agentTools.contains(e.getKey())) {
+                names.add(e.getKey());
+            }
         }
         return names;
     }
@@ -516,7 +524,9 @@ public class ToolDefs {
      * @return
      */
     public static boolean isToolDisabled(String toolName) {
-        return isToolDisabled(getToolsAttrs(), allTools().get(toolName), toolName, null);
+        JSONObject attrs = getToolsAttrs();
+        Map<String, Tool> all = allTools();
+        return isToolDisabled(attrs, all, all.get(toolName), toolName, null);
     }
 
     /**
@@ -528,10 +538,29 @@ public class ToolDefs {
      * @return
      */
     public static boolean isToolDisabled(String toolName, Set<String> agentTools) {
-        return isToolDisabled(getToolsAttrs(), allTools().get(toolName), toolName, agentTools);
+        JSONObject attrs = getToolsAttrs();
+        Map<String, Tool> all = allTools();
+        return isToolDisabled(attrs, all, all.get(toolName), toolName, agentTools);
     }
 
-    private static boolean isToolDisabled(JSONObject attrs, Tool tool, String toolName, Set<String> agentTools) {
+    static boolean isDependencyEnabled(Tool tool) {
+        String[] enabledBy = tool == null ? null : tool.enabledByTools();
+        return enabledBy != null && enabledBy.length > 0;
+    }
+
+    private static boolean isToolDisabled(JSONObject attrs, Map<String, Tool> all,
+            Tool tool, String toolName, Set<String> agentTools) {
+        String[] enabledBy = tool == null ? null : tool.enabledByTools();
+        if (enabledBy != null && enabledBy.length > 0) {
+            for (String upstream : enabledBy) {
+                Tool upstreamTool = all.get(upstream);
+                if (upstreamTool != null && !isToolDisabled(attrs, all, upstreamTool, upstream, agentTools)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
         boolean customDisabled = tool instanceof CustomTool && ((CustomTool) tool).isDisabled();
         if (agentTools != null) return !agentTools.contains(toolName) || customDisabled;
         return isDisabledAttr(attrs, toolName) || customDisabled;
@@ -555,13 +584,14 @@ public class ToolDefs {
                 && AibotContextHolder.getDelegateDepth() == 0;
 
         JSONObject attrs = getToolsAttrs();
+        Map<String, Tool> all = allTools();
         Set<String> names = new LinkedHashSet<>();
-        for (Map.Entry<String, Tool> e : allTools().entrySet()) {
+        for (Map.Entry<String, Tool> e : all.entrySet()) {
             Tool tool = e.getValue();
             if (TOOL_DELEGATE_AGENTS.equals(e.getKey())) {
                 if (!canDelegate) continue;
             } else {
-                if (isToolDisabled(attrs, tool, e.getKey(), agentTools)) continue;
+                if (isToolDisabled(attrs, all, tool, e.getKey(), agentTools)) continue;
             }
             if (!isAccessible(attrs, e.getKey(), tool, anonymous, isAdmin)) continue;
             names.add(e.getKey());
@@ -602,9 +632,10 @@ public class ToolDefs {
         ID user = UserContextHolder.getUser();
         ID restoreAiSource = AibotContextHolder.setSource(chatLogger != null ? chatLogger.getChatid() : null);
         JSONObject attrs = getToolsAttrs();
+        Map<String, Tool> all = allTools();
 
         try {
-            Tool tool = TOOL_LOAD_TOOLS.equals(toolName) ? LOAD_TOOLS_TOOL : allTools().get(toolName);
+            Tool tool = TOOL_LOAD_TOOLS.equals(toolName) ? LOAD_TOOLS_TOOL : all.get(toolName);
             if (tool == null) {
                 log.warn("Tool not found : {}", toolName);
                 throw new KnownToolException("Tool not found: " + toolName);
@@ -621,7 +652,7 @@ public class ToolDefs {
                     throw new KnownToolException(DISABLED_TOOL_MESSAGE);
                 }
             } else if (!TOOL_LOAD_TOOLS.equals(toolName)
-                    && isToolDisabled(attrs, tool, toolName, currentAgentTools())) {
+                    && isToolDisabled(attrs, all, tool, toolName, currentAgentTools())) {
                 log.warn("Tool disabled : {}", toolName);
                 throw new KnownToolException(DISABLED_TOOL_MESSAGE);
             }

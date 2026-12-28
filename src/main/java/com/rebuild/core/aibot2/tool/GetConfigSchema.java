@@ -34,6 +34,15 @@ public class GetConfigSchema implements Tool {
         return true;
     }
 
+    @Override
+    public String[] enabledByTools() {
+        return new String[]{
+                "BuildTrigger", "BuildApproval", "BuildAiflow", "BuildReportTemplate", "BuildTransform",
+                "BuildChart", "BuildFilter", "BuildFormLayout", "BuildListLayout", "BuildNavMenu",
+                "BuildMinAppPage", "BuildFrontJsCode", "ListConfigs", "ExportReport"
+        };
+    }
+
     private static final ConcurrentMap<String, String> CACHE = new ConcurrentHashMap<>();
 
     private static final String DEFS_PREFIX = "#/$defs/";

@@ -5,7 +5,9 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-window.TOOL_HIDES = ['DelegateAgents', 'LoadTools']
+// 不单独展示的工具（协作工具由智能体的协作配置决定；LoadTools 为内部按需加载工具；
+// QueryClassification、ListConfigs、ListCharts、GetConfigSchema 为依赖启用的辅助工具）
+window.TOOL_HIDES = ['DelegateAgents', 'LoadTools', 'QueryClassification', 'ListConfigs', 'ListCharts', 'GetConfigSchema']
 
 // 按作用分组展示（items 为组内内置工具及展示顺序）
 window.TOOL_GROUPS = [
@@ -13,7 +15,7 @@ window.TOOL_GROUPS = [
   {
     key: 'action',
     title: '业务操作',
-    items: ['StatisticsData', 'ExportReport', 'QueryRecords', 'GetRecord', 'UpsertRecord', 'TransformRecord', 'ApproveRecord', 'CreateProjectTask', 'CreateFeed', 'SendMessage', 'QueryClassification'],
+    items: ['StatisticsData', 'ExportReport', 'QueryRecords', 'GetRecord', 'UpsertRecord', 'TransformRecord', 'ApproveRecord', 'CreateProjectTask', 'CreateFeed', 'SendMessage'],
   },
   { key: 'knowledge', title: '知识与帮助', items: ['SearchKnowledge', 'ReadWikiPage', 'SearchHelp'] },
   {
@@ -40,9 +42,6 @@ window.TOOL_GROUPS = [
       'BuildDeleteEntity',
       'BuildDeleteField',
       'ListEntities',
-      'ListConfigs',
-      'ListCharts',
-      'GetConfigSchema',
     ],
   },
   {
@@ -69,7 +68,7 @@ window.toolOrderOf = function (name, groupKey) {
 
 // 场景预设（智能体“帮我选”）
 window.TOOL_SCENARIOS = [
-  { title: '数据查询', tools: ['QueryRecords', 'GetRecord', 'StatisticsData', 'QueryClassification', 'ListEntities'] },
+  { title: '数据查询', tools: ['QueryRecords', 'GetRecord', 'StatisticsData', 'ListEntities'] },
   { title: '数据录入', tools: ['UpsertRecord', 'QueryRecords', 'GetRecord', 'ListEntities', 'ReadFile', 'UploadFile'] },
   { title: '审批与协作', tools: ['ApproveRecord', 'CreateProjectTask', 'CreateFeed', 'SendMessage'] },
   { title: '知识问答', tools: ['SearchKnowledge', 'ReadWikiPage', 'SearchHelp'] },
@@ -96,9 +95,6 @@ window.TOOL_SCENARIOS = [
       'BuildDeleteEntity',
       'BuildDeleteField',
       'ListEntities',
-      'ListConfigs',
-      'ListCharts',
-      'GetConfigSchema',
     ],
   },
 ]

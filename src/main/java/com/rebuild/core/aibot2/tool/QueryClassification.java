@@ -39,6 +39,11 @@ public class QueryClassification implements Tool {
         return true;
     }
 
+    @Override
+    public String[] enabledByTools() {
+        return new String[]{"ListEntities", "UpsertRecord"};
+    }
+
     private static final int DEFAULT_LIMIT = 20;
     private static final int MAX_LIMIT = 100;
 
