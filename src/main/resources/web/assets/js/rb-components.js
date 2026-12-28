@@ -1635,7 +1635,9 @@ class Md2Html extends React.Component {
         .each(function () {
           const $a = $(this)
           const href = $a.attr('href') || ''
-          if (href && !href.startsWith('#') && !/^[a-z][a-z0-9+.-]*:/i.test(href)) $a.attr('target', '_blank')
+          if (href && !href.startsWith('#') && !/^[a-z][a-z0-9+.-]*:/i.test(href)) {
+            $a.attr('target', '_blank').on('click', (e) => $stopEvent(e, false))
+          }
           if (!/^https?:\/\//i.test(href)) return
           $a.attr({
             href: `${rb.baseUrl}/commons/url-safe?url=${encodeURIComponent(href)}`,
