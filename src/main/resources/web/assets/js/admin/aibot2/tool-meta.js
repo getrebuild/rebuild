@@ -46,7 +46,7 @@ window.TOOL_GROUPS = [
   },
   {
     key: 'external',
-    title: '系统工具',
+    title: '通用工具',
     items: ['ScheduleTask', 'UserMemory', 'HistoryChats', 'FetchUrl', 'WriteFile', 'UploadFile', 'ReadFile', 'SuggestCustom'],
   },
 ]
