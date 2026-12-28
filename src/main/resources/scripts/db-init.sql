@@ -1101,15 +1101,20 @@ insert into `classification` (`DATA_ID`, `NAME`, `DESCRIPTION`, `OPEN_LEVEL`, `I
 -- Projects
 insert into `project_config` (`CONFIG_ID`, `PROJECT_NAME`, `PROJECT_CODE`, `PRINCIPAL`, `MEMBERS`, `SCOPE`, `CREATED_BY`, `CREATED_ON`, `MODIFIED_BY`, `MODIFIED_ON`)
   values
-  ('050-9000000000000001', 'RB示例项目', 'RB', '001-0000000000000001', '001-9000000000000001', 1, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
+  ('050-9000000000000001', '开始使用 REBUILD', 'RB', '001-0000000000000001', '001-9000000000000001', 1, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
 insert into `project_plan_config` (`CONFIG_ID`, `PROJECT_ID`, `PLAN_NAME`, `SEQ`, `FLOW_STATUS`, `FLOW_NEXTS`)
   values
   ('051-9000000000000001', '050-9000000000000001', '待处理', 1000, 1, '051-9000000000000002,051-9000000000000003'),
   ('051-9000000000000002', '050-9000000000000001', '进行中', 2000, 2, '051-9000000000000001,051-9000000000000003'),
   ('051-9000000000000003', '050-9000000000000001', '已完成', 3000, 3, '051-9000000000000001,051-9000000000000002');
-insert into `project_task` (`TASK_ID`, `PROJECT_ID`, `PROJECT_PLAN_ID`, `TASK_NUMBER`, `TASK_NAME`, `SEQ`, `CREATED_BY`, `CREATED_ON`, `MODIFIED_BY`, `MODIFIED_ON`)
+insert into `project_task` (`TASK_ID`, `PROJECT_ID`, `PROJECT_PLAN_ID`, `TASK_NUMBER`, `TASK_NAME`, `DESCRIPTION`, `SEQ`, `CREATED_BY`, `CREATED_ON`, `MODIFIED_BY`, `MODIFIED_ON`)
   values
-  ('052-9000000000000001', '050-9000000000000001', '051-9000000000000001', 1, 'RB示例任务', 1000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
+  ('052-9000000000000001', '050-9000000000000001', '051-9000000000000001', 1, '系统通用配置', '在 [管理中心 - 通用配置](/admin/systems) 中设置系统名称、LOGO 与安全策略，让系统以企业自己的面貌对外提供服务。\n\n> 详见 [通用配置](https://getrebuild.com/docs/admin/syscfg)', 1000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000002', '050-9000000000000001', '051-9000000000000001', 2, 'Rex AI 配置', '在 [管理中心 - Rex AI 基础配置](/admin/integration/aibot) 中接入模型，再按需配置 [知识库](/admin/integration/aibot-kb)、[技能](/admin/integration/aibot-skills) 与 [工具](/admin/integration/aibot-tools)，让 AI 助手基于企业内部资料回答问题并完成业务操作。\n\n> 详见 [Rex AI 基础配置](https://getrebuild.com/docs/rex-ai/basic)', 2000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000003', '050-9000000000000001', '051-9000000000000001', 3, '上线第一个业务应用', '两种方式任选：\n\n- 用 AI 智能搭建，一句话描述业务需求，由 Rex AI 创建实体、字段与页面\n- 或到 [应用商店](https://getrebuild.com/store/) 下载应用资源包，在 [导入应用资源包](/onboarding) 中上传导入，一次装好现成的业务系统\n\n> 详见 [AI 搭建](https://getrebuild.com/docs/topic/ai-build)', 3000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000004', '050-9000000000000001', '051-9000000000000001', 4, '导入历史数据', '在 [管理中心 - 数据导入](/admin/data/data-imports) 中上传 Excel/CSV，按字段对应关系把存量数据迁入。\n\n> 详见 [数据导入](https://getrebuild.com/docs/admin/data-import)', 4000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000005', '050-9000000000000001', '051-9000000000000001', 5, '邀请同事使用', '在 [管理中心 - 部门用户](/admin/bizuser/users) 中添加部门与用户，再到 [角色权限](/admin/bizuser/role-privileges) 为不同岗位分配权限，让同事登录后看到各自该看的数据。\n\n> 详见 [用户管理](https://getrebuild.com/docs/admin/users) 与 [角色权限](https://getrebuild.com/docs/admin/privileges)', 5000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000006', '050-9000000000000001', '051-9000000000000001', 6, '更多功能', '按业务需求你可能还需要：\n\n- [审批流程](/admin/robot/approvals) 规范审批\n- [触发器](/admin/robot/triggers) 实现自动赋值与提醒\n- [报表模板](/admin/data/report-templates) 导出数据\n- [仪表盘](/dashboard/home) 图表查看统计\n\n以及 [云存储](/admin/integration/storage)、[邮件与短信](/admin/integration/submail) 并接入 [企业微信](/admin/integration/wxwork)、[钉钉](/admin/integration/dingtalk)、[飞书](/admin/integration/feishu) 与 [手机端](https://getrebuild.com/docs/manual/mobile-h5) 等。\n\n> 详见 [帮助文档](https://getrebuild.com/docs/)', 6000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
 
 -- DB Version (see `db-upgrade.sql`)
 insert into `system_config` (`CONFIG_ID`, `ITEM`, `VALUE`)
