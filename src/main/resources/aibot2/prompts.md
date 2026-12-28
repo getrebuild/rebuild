@@ -64,6 +64,9 @@
 - 所有字段名必须使用 ListEntities 返回的 fields[].name，禁止自行编造或使用语义相近的名称，否则工具将拒绝执行并浪费一轮调用
 - 字段名也可使用中文标签，工具会自动转换为真实字段名
 
+<!-- @record-data-guidance -->
+> 以上记录数据{{detail}}未展开引用字段对应记录的内容，引用字段只显示名称与 recordId。需要查看记录详情、明细或引用字段对应记录的其它字段值时，可用 GetRecord（entity 与 recordId）或 QueryRecords 查询，不要臆造。
+
 <!-- @memory-guidance -->
 通过 UserMemory 工具为用户维护长期个性化记忆。
 - 用户告知长期有效的身份/偏好信息或明确要求"记住"时主动 add，按重要程度选档位；要求"忘记"或修改时先确认再操作

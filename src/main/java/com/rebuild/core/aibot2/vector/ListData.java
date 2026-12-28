@@ -12,6 +12,7 @@ import cn.devezhao.persist4j.Field;
 import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
+import com.rebuild.core.aibot2.Prompts;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.service.query.QueryHelper;
@@ -40,7 +41,8 @@ public class ListData implements VectorData {
         ID[] records = new BatchOperatorQuery(dataRange, listFilter).getQueryedRecordIds();
 
         Entity entity = MetadataHelper.getEntity(listFilter.getString("entity"));
-        return toVector(records, entity);
+        return toVector(records, entity) + N
+                + Prompts.render("record-data-guidance", "detail", "为列表数据，");
     }
 
     /**
@@ -51,6 +53,7 @@ public class ListData implements VectorData {
     protected String toVector(ID[] records, Entity entity) {
         List<Field> fields = new ArrayList<>();
         MdTable mt = new MdTable();
+        mt.addHead("recordId");
         for (Field field : entity.getFields()) {
             if (RecordData.isFilterField(field)) continue;
 
@@ -61,6 +64,7 @@ public class ListData implements VectorData {
         for (ID id : records) {
             final Record record = QueryHelper.recordNoFilter(id);
             List<String> data = new ArrayList<>();
+            data.add(id.toLiteral());
             for (Field field : fields) {
                 String value = RecordData.clearedFieldValue(record.getObjectValue(field.getName()), field);
                 data.add(value);

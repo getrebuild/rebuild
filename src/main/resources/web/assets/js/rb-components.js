@@ -1985,13 +1985,13 @@ class CodeEditor extends React.Component {
 class PromptEditor extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { tools: [] }
+    this.state = { tools: [], fields: [] }
     this._$menus = {}
     this._psMenus = {}
   }
 
   render() {
-    const fields = this.props.fields || []
+    const fields = this.state.fields
     const tools = this.state.tools
 
     return (
@@ -2021,18 +2021,19 @@ class PromptEditor extends React.Component {
   }
 
   _renderFieldMenu(fields) {
+    const asName = !!this.props.fieldAsName
     const content = fields.map((f) => {
       let typeMark = 'T'
       if (['DATE', 'DATETIME', 'TIME'].includes(f.type)) typeMark = 'D'
       else if (['NUMBER', 'DECIMAL'].includes(f.type)) typeMark = 'N'
       return (
-        <a key={f.name} className="dropdown-item" data-name={f.name} data-pinyin={f.quickCode} onClick={() => this._insert(`{${f.name}}`)}>
+        <a key={f.name} className="dropdown-item" data-name={f.name} data-pinyin={f.quickCode} onClick={() => this._insert(asName ? f.name : `{${f.name}}`)}>
           <em>{typeMark}</em>
           {f.label || f.name}
         </a>
       )
     })
-    return this._renderInsMenu('field', $L('插入字段变量'), 'mdi-code-braces down-1', content)
+    return this._renderInsMenu('field', asName ? $L('插入字段') : $L('插入字段变量'), 'mdi-code-braces down-1', content)
   }
 
   _renderToolMenu(tools) {
@@ -2079,6 +2080,7 @@ class PromptEditor extends React.Component {
       typeof this.props.onChange === 'function' && this.props.onChange(mde.value())
     })
     this._initMenuSearch('field')
+    this._loadFields()
 
     $.get('/admin/integration/aibot/tool-list', (res) => {
       if (this._unmounted) return
@@ -2106,12 +2108,28 @@ class PromptEditor extends React.Component {
 
   componentDidUpdate(prevProps) {
     if (!this._mde) return
+    if (this.props.entity !== prevProps.entity || this.props.fieldsDeep !== prevProps.fieldsDeep) this._loadFields()
     this._initMenuSearch('field')
     this._initMenuSearch('tool')
     const val = this.props.value || ''
     if (this.props.value !== prevProps.value && this._mde.value() !== val) {
       this._mde.value(val)
     }
+  }
+
+  _loadFields() {
+    const entity = this.props.entity
+    const deep = this.props.fieldsDeep === undefined ? 3 : this.props.fieldsDeep
+    const key = entity ? `${entity}:${deep}` : ''
+    this._fieldsKey = key
+    if (!entity) {
+      this.setState({ fields: [] })
+      return
+    }
+    $.get(`/commons/metadata/fields?entity=${encodeURIComponent(entity)}&deep=${deep}`, (res) => {
+      if (this._unmounted || this._fieldsKey !== key) return
+      this.setState({ fields: (res && res.data) || [] })
+    })
   }
 
   componentWillUnmount() {
