@@ -1981,6 +1981,201 @@ class CodeEditor extends React.Component {
   }
 }
 
+// ~~ 提示词/指令编辑器（基于 EasyMDE，支持插入字段变量与工具）
+class PromptEditor extends React.Component {
+  constructor(props) {
+    super(props)
+    this.state = { tools: [] }
+    this._$menus = {}
+    this._psMenus = {}
+  }
+
+  render() {
+    const fields = this.props.fields || []
+    const tools = this.state.tools
+
+    return (
+      <div className="rb-prompt-editor">
+        <textarea ref={(c) => (this._$content = c)} defaultValue={this.props.value || ''} />
+        {(fields.length > 0 || tools.length > 0) && (
+          <div className="code-editor-actions btm light">
+            {fields.length > 0 && this._renderFieldMenu(fields)}
+            {tools.length > 0 && this._renderToolMenu(tools)}
+          </div>
+        )}
+      </div>
+    )
+  }
+
+  _renderInsMenu(key, title, icon, content) {
+    return (
+      <span className="dropdown dropup" key={key}>
+        <a title={title} data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" onClick={() => this._onOpenInsMenu(key)}>
+          <i className={`mdi ${icon}`} />
+        </a>
+        <div className="dropdown-menu auto-scroller dropdown-menu-right" ref={(c) => (this._$menus[key] = c)}>
+          {content}
+        </div>
+      </span>
+    )
+  }
+
+  _renderFieldMenu(fields) {
+    const content = fields.map((f) => {
+      let typeMark = 'T'
+      if (['DATE', 'DATETIME', 'TIME'].includes(f.type)) typeMark = 'D'
+      else if (['NUMBER', 'DECIMAL'].includes(f.type)) typeMark = 'N'
+      return (
+        <a key={f.name} className="dropdown-item" data-name={f.name} data-pinyin={f.quickCode} onClick={() => this._insert(`{${f.name}}`)}>
+          <em>{typeMark}</em>
+          {f.label || f.name}
+        </a>
+      )
+    })
+    return this._renderInsMenu('field', $L('插入字段变量'), 'mdi-code-braces down-1', content)
+  }
+
+  _renderToolMenu(tools) {
+    const groups = []
+    tools.forEach((t) => {
+      const title = t.groupTitle || ''
+      let g = groups.find((x) => x.title === title)
+      if (!g) {
+        g = { title, items: [] }
+        groups.push(g)
+      }
+      g.items.push(t)
+    })
+
+    const content = groups.map((g) => (
+      <RF key={g.title}>
+        {g.title && <div className="dropdown-header">{g.title}</div>}
+        {g.items.map((t) => {
+          const desc = t.userDescription || t.description || ''
+          return (
+            <a key={t.name} className="dropdown-item" data-name={t.name} title={desc} onClick={() => this._insert(t.name)}>
+              {t.name}
+            </a>
+          )
+        })}
+      </RF>
+    ))
+    return this._renderInsMenu('tool', $L('插入 Rex AI 工具'), 'mdi-wrench-outline fs-16', content)
+  }
+
+  componentDidMount() {
+    const mde = new EasyMDE({
+      element: this._$content,
+      status: false,
+      autoDownloadFontAwesome: false,
+      spellChecker: false,
+      toolbar: false,
+      codeMirrorOptions: {
+        viewportMargin: Infinity,
+      },
+    })
+    this._mde = mde
+    mde.codemirror.on('change', () => {
+      typeof this.props.onChange === 'function' && this.props.onChange(mde.value())
+    })
+    this._initMenuSearch('field')
+
+    $.get('/admin/integration/aibot/tool-list', (res) => {
+      if (this._unmounted) return
+      const hidden = window.TOOL_HIDES || []
+      const groupOf = window.toolGroupOf
+      const groups = window.TOOL_GROUPS || []
+      const orderOf = window.toolOrderOf
+      const tools = ((res && res.data) || [])
+        .filter((t) => !t.disabled && !hidden.includes(t.name))
+        .map((t) => {
+          const group = groupOf ? groupOf(t.name, t) : 'action'
+          const groupItem = groups.find((g) => g.key === group)
+          return { ...t, group: group, groupTitle: groupItem ? groupItem.title : '' }
+        })
+        .sort((a, b) => {
+          const ga = groupOf ? groupOf(a.name, a) : 'action'
+          const gb = groupOf ? groupOf(b.name, b) : 'action'
+          const ia = groups.findIndex((g) => g.key === ga)
+          const ib = groups.findIndex((g) => g.key === gb)
+          return ia - ib || (orderOf ? orderOf(a.name, ga) - orderOf(b.name, gb) : 0) || a.name.localeCompare(b.name)
+        })
+      this.setState({ tools }, () => this._initMenuSearch('tool'))
+    })
+  }
+
+  componentDidUpdate(prevProps) {
+    if (!this._mde) return
+    this._initMenuSearch('field')
+    this._initMenuSearch('tool')
+    const val = this.props.value || ''
+    if (this.props.value !== prevProps.value && this._mde.value() !== val) {
+      this._mde.value(val)
+    }
+  }
+
+  componentWillUnmount() {
+    this._unmounted = true
+    Object.keys(this._$menus).forEach((key) => {
+      if (this._psMenus[key] && this._$menus[key]) {
+        $(this._$menus[key]).perfectScrollbar('destroy')
+        this._psMenus[key] = false
+      }
+    })
+    if (this._mde) {
+      this._mde.toTextArea()
+      this._mde = null
+    }
+  }
+
+  _initMenuSearch(key) {
+    const el = this._$menus[key]
+    if (!el || el.querySelector('.searchbox')) return
+    const $el = $(el)
+    $dropdownMenuSearch($el)
+    $el.on('input', () => {
+      setTimeout(() => {
+        $el.find('.dropdown-header').each(function () {
+          let $next = $(this).next()
+          let visible = false
+          while ($next.length && !$next.hasClass('dropdown-header')) {
+            if ($next.hasClass('dropdown-item') && !$next.hasClass('hide')) {
+              visible = true
+              break
+            }
+            $next = $next.next()
+          }
+          $(this).toggleClass('hide', !visible)
+        })
+        if (this._psMenus[key] && typeof $el.perfectScrollbar === 'function') $el.perfectScrollbar('update')
+      }, 250)
+    })
+  }
+
+  _onOpenInsMenu(key) {
+    setTimeout(() => this._initMenuScroll(key), 50)
+  }
+
+  _initMenuScroll(key) {
+    const el = this._$menus[key]
+    if (!el || typeof $(el).perfectScrollbar !== 'function') return
+    if (this._psMenus[key]) $(el).perfectScrollbar('update')
+    else {
+      $(el).perfectScrollbar()
+      this._psMenus[key] = true
+    }
+  }
+
+  _insert(text) {
+    if (!this._mde) return
+    const cm = this._mde.codemirror
+    const pos = cm.getCursor()
+    cm.setSelection(pos, pos)
+    cm.replaceSelection(text)
+    cm.focus()
+  }
+}
+
 // ~~ HTML 编辑器
 class HtmlEditor extends React.Component {
   constructor(props) {
