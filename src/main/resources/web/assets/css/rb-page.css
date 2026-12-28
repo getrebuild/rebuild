@@ -7442,6 +7442,7 @@ input[type='password']::-ms-clear {
 .rb-prompt-editor {
   position: relative;
 }
+
 .rb-prompt-editor .CodeMirror {
   height: auto;
   padding: 8px 10px;
@@ -7450,15 +7451,18 @@ input[type='password']::-ms-clear {
   background-color: var(--rex-card, #fff);
   color: var(--rex-text, #2f3542);
 }
+
 .rb-prompt-editor .CodeMirror-focused {
   border-color: var(--rex-primary, #409eff);
   box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb, 64, 158, 255), 0.12);
 }
+
 .rb-prompt-editor .CodeMirror-scroll {
   height: auto;
   overflow-y: hidden;
   min-height: 120px !important;
 }
+
 .rb-prompt-editor .dropdown-menu > .dropdown-item > em {
   width: 15px;
   display: inline-block;
@@ -7466,6 +7470,7 @@ input[type='password']::-ms-clear {
   font-size: 0.9rem;
   font-style: normal;
 }
-.rb-prompt-editor .dropdown-menu.auto-scroller {
-  max-height: 260px;
+
+.rb-prompt-editor .dropdown-menu {
+  min-width: 240px;
 }

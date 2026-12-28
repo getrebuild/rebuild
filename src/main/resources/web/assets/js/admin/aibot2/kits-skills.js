@@ -157,7 +157,8 @@ const _deleteSkill = function (item) {
 class DlgSkillEdit extends RbModalHandler {
   constructor(props) {
     super(props)
-    this.state = { ...props }
+    const conf = (props.item || {}).config || {}
+    this.state = { ...props, prompt: conf.prompt || '' }
     this._$refs = {}
   }
 
@@ -269,7 +270,7 @@ class DlgSkillEdit extends RbModalHandler {
         <div className="form-group row">
           <label className="col-sm-3 col-form-label text-sm-right">{$L('提示词')}</label>
           <div className="col-sm-7">
-            <textarea className="form-control form-control-sm" ref={(c) => (this._$prompt = c)} defaultValue={conf.prompt || ''} />
+            <PromptEditor value={this.state.prompt} onChange={(v) => this.setState({ prompt: v })} />
           </div>
         </div>
         <div className="form-group row footer">
@@ -288,8 +289,6 @@ class DlgSkillEdit extends RbModalHandler {
 
   componentDidMount() {
     super.componentDidMount && super.componentDidMount()
-
-    setTimeout(() => autosize(this._$prompt), 100)
 
     if (!this.props.item) this._loadSkills()
   }
@@ -341,7 +340,7 @@ class DlgSkillEdit extends RbModalHandler {
     const item = this.props.item || {}
     const name = $(this._$name).val()
     const desc = $(this._$desc).val()
-    const prompt = $(this._$prompt).val()
+    const prompt = (this.state.prompt || '').trim()
     if (!name || !desc || !prompt) {
       RbHighbar.create($L('请输入技能名称、描述和提示词'))
       return
