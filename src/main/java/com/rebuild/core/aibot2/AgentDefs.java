@@ -17,6 +17,7 @@ import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.i18n.Language;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -159,6 +160,7 @@ public class AgentDefs {
         return false;
     }
 
+    // 能力配置统一语义：null（未配置）表示默认不限制，空数组表示自定义但未选中任何项
     private static Set<ID> toIds(JSONArray array) {
         if (array == null) return null;
 
@@ -170,6 +172,7 @@ public class AgentDefs {
         return ids;
     }
 
+    // 与 toIds 一致：null 表示默认不限制，空集合表示自定义但未选中任何技能/工具
     private static Set<String> toSet(JSONArray array) {
         if (array == null) return null;
 
@@ -182,7 +185,7 @@ public class AgentDefs {
 
     // 协作智能体：校验 ID、跳过自身、去重、限制数量与角色说明长度
     private static List<AibotAgent.SubAgentDef> toSubAgents(JSONArray array, ID selfId) {
-        if (array == null || array.isEmpty()) return null;
+        if (CollectionUtils.isEmpty(array)) return null;
 
         List<AibotAgent.SubAgentDef> list = new ArrayList<>();
         Set<String> seen = new HashSet<>();

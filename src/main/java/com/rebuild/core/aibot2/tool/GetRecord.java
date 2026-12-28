@@ -16,6 +16,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
@@ -63,7 +64,7 @@ public class GetRecord implements Tool {
         Object[] row = Application.createQuery(sql)
                 .setParameter(1, recordId)
                 .unique();
-        if (row == null || row.length == 0) {
+        if (ArrayUtils.isEmpty(row)) {
             throw new KnownToolException("未找到记录或无权限访问 : " + recordId);
         }
 

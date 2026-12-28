@@ -29,6 +29,7 @@ html:not(.theme-dark2) {
   --rex-ok: #12b76a;
   --rex-warn: #f79009;
   --rex-err: #f04438;
+  --rb-announcement-bg: var(--rex-warn);
   --rex-err-strong: #d92d20;
   --rex-shadow-card: 0 1px 2px rgba(16, 24, 40, 0.03), 0 12px 30px rgba(16, 24, 40, 0.045);
   --rex-bg-glow: radial-gradient(1100px 520px at 12% -8%, #e8f0ff 0%, transparent 58%);
@@ -47,7 +48,7 @@ html:not(.theme-dark2) {
   --rex-nav-icon: #8fa6d4;
   --rex-nav-icon-hover: #fff;
   --rex-nav-hover-bg: rgba(255, 255, 255, 0.07);
-  --rex-nav-sub-bg: rgba(0, 0, 0, 0.18);
+  --rex-nav-sub-bg: transparent;
   --rex-nav-sub-text: #a8badf;
   --rex-nav-sub-hover-bg: rgba(255, 255, 255, 0.07);
   --rex-nav-divider: #6c84b8;
@@ -200,7 +201,7 @@ html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:hover,
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li > a.nav-link:focus {
   color: var(--rex-text);
-  background-color: rgba(var(--rex-primary-rgb), 0.06);
+  background-color: var(--rex-topbar-hover-bg, rgba(47, 107, 255, 0.1));
 }
 
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.active > a.nav-link,
@@ -929,7 +930,7 @@ html:not(.theme-dark2) body .user-selector .select2-selection__choice.abtn:focus
   color: var(--rex-primary-deep);
 }
 
-/* 触发器 AI 编排：多选标签与 UserSelector 已选标签保持一致 */
+/* 触发器 AI 执行：多选标签与 UserSelector 已选标签保持一致 */
 html:not(.theme-dark2) body .ai-process .select2-selection__choice {
   height: 26px;
   padding: 4px 6px;
@@ -1017,6 +1018,39 @@ html:not(.theme-dark2) body .data-list .table tr:last-child td {
   border-bottom-color: var(--rex-line);
 }
 
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item {
+  background-color: var(--rex-card);
+  border-bottom-color: var(--rex-line);
+}
+
+html:not(.theme-dark2) body .file-list-striped:not(.inview) .file-list-item:nth-of-type(odd) {
+  background-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item:hover {
+  background-color: var(--rex-hover) !important;
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item.active,
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item.active:hover {
+  background-color: var(--rex-primary-weak) !important;
+}
+
+html:not(.theme-dark2) body .file-list-striped:not(.inview) .file-list-item:nth-of-type(odd) > div.type .file-icon::before {
+  border-top-color: var(--rex-soft);
+  border-right-color: var(--rex-soft);
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item:hover > div.type .file-icon::before {
+  border-top-color: var(--rex-hover);
+  border-right-color: var(--rex-hover);
+}
+
+html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item.active > div.type .file-icon::before {
+  border-top-color: var(--rex-primary-weak);
+  border-right-color: var(--rex-primary-weak);
+}
+
 html:not(.theme-dark2) body .protable .table {
   border-bottom-color: var(--rex-line);
 }
@@ -1076,6 +1110,16 @@ html:not(.theme-dark2) body .dropdown-menu {
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-nav > li.dropdown > .dropdown-menu,
 html:not(.theme-dark2) body .rb-wrapper .rb-top-header .rb-icons-nav > li.dropdown > .dropdown-menu {
   border-radius: 12px;
+}
+
+/* 顶部导航自动折叠（...）菜单：仅覆盖经典样式的蓝底配色 */
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.navbar-more41 > .dropdown-menu {
+  background-color: var(--rex-card);
+}
+
+html:not(.theme-dark2) body .rb-wrapper .rb-top-header .navbar-collapse .navbar-nav > li.navbar-more41 > .dropdown-menu > a.dropdown-item.active {
+  background-color: var(--rex-primary-weak);
+  color: var(--rex-primary);
 }
 
 /* 顶栏用户菜单：深色信息块外扩 1px 盖住菜单描边，顶角与菜单圆角对齐 */
@@ -1189,12 +1233,9 @@ html:not(.theme-dark2) body .rbview.show .modal-content:has(.popover.show) {
   overflow: visible;
 }
 
-html:not(.theme-dark2) body .modal-header {
+/* 仅带标题的弹窗头部画分隔线，仅含关闭按钮的头部不画 */
+html:not(.theme-dark2) body .modal-header:has(.modal-title:not(:empty)) {
   border-bottom: 1px solid var(--rex-line);
-}
-
-html:not(.theme-dark2) body .rbalert .modal-header {
-  border-bottom: 0;
 }
 
 html:not(.theme-dark2) body .modal-title {
@@ -1340,6 +1381,11 @@ html:not(.theme-dark2) body .badge {
   border: 0;
   border-radius: 14px;
   font-weight: 600;
+}
+
+/* outline 变体靠描边表达，主题统一去边框后在此恢复 */
+html:not(.theme-dark2) body .badge[class*='badge-outline-'] {
+  border: 1px solid currentColor;
 }
 
 /* 只调背景，文字色沿用基础样式，避免覆盖页面自定义字色 */

@@ -20,6 +20,7 @@ import com.rebuild.core.service.general.recyclebin.RecycleStore;
 import com.rebuild.core.support.integration.QiniuCloud;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Service;
 
@@ -103,7 +104,7 @@ public class AibotChatService extends ObservableService {
                 "select attachId from AibotChatAttach where chatId = ?")
                 .setParameter(1, chatid)
                 .array();
-        if (attaches.length == 0) return;
+        if (ArrayUtils.isEmpty(attaches)) return;
 
         ID[] ids = new ID[attaches.length];
         for (int i = 0; i < attaches.length; i++) {

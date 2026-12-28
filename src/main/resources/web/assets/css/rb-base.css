@@ -14828,6 +14828,14 @@ a.avatar.x48 img {
   display: none;
 }
 
+.rb-loading > .spinner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: -18px 0 0 -18px;
+  z-index: 3;
+}
+
 .rb-loading-active .spinner {
   display: block;
 }

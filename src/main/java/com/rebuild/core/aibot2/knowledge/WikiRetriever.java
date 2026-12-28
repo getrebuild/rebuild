@@ -19,6 +19,7 @@ import com.rebuild.core.support.integration.QiniuCloud;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -59,7 +60,6 @@ public class WikiRetriever {
         if (StringUtils.isBlank(query) || query.trim().length() < MIN_QUERY_LENGTH) {
             return new ArrayList<>();
         }
-        if (scope != null && scope.isEmpty()) return new ArrayList<>();
         if (topK <= 0) topK = DEFAULT_TOP_K;
 
         List<String> keywords = TextChunkStrategy.extractKeywords(query);
@@ -103,7 +103,6 @@ public class WikiRetriever {
 
     public static WikiPageResult readPage(ID pageId, Set<ID> scope) {
         if (pageId == null) return null;
-        if (scope != null && scope.isEmpty()) return null;
 
         String sql = SELECT_FIELDS + " from AibotWikiPage where wikiPageId = ? and knowledgeId in"
                 + " (select configId from AibotConfig where isDisabled = 'F' and type = 'KNOWLEDGE'"
@@ -114,7 +113,6 @@ public class WikiRetriever {
 
     public static WikiPageResult readPageByTitle(String title, ID knowledgeId, Set<ID> scope) {
         if (StringUtils.isBlank(title)) return null;
-        if (scope != null && scope.isEmpty()) return null;
 
         StringBuilder sql = new StringBuilder(SELECT_FIELDS)
                 .append(" from AibotWikiPage where title = ? and knowledgeId in")
@@ -126,7 +124,7 @@ public class WikiRetriever {
         Object[][] rows = Application.createQueryNoFilter(sql.toString())
                 .setParameter(1, title.trim())
                 .array();
-        return rows.length == 0 ? null : attachKnowledgeName(toResult(rows[0]));
+        return ArrayUtils.isEmpty(rows) ? null : attachKnowledgeName(toResult(rows[0]));
     }
 
     private static WikiPageResult attachKnowledgeName(WikiPageResult page) {
@@ -388,8 +386,11 @@ public class WikiRetriever {
         return result;
     }
 
+    // scope 语义：null 表示默认不限制（全部启用知识库），空集合表示自定义但未选中任何知识库
     private static String buildScopeFilter(Set<ID> scope) {
         if (scope == null) return "";
+        // 空集合用恒假条件，避免拼接非法 in ()，调用方无需再逐个判空
+        if (scope.isEmpty()) return " and 1 = 0";
         List<String> ids = new ArrayList<>();
         for (ID id : scope) ids.add("'" + id.toLiteral() + "'");
         return " and configId in (" + StringUtils.join(ids, ",") + ")";

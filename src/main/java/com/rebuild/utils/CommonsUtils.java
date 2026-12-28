@@ -292,22 +292,74 @@ public class CommonsUtils {
      * @throws RebuildException
      */
     public static void checkUrlSafe(String url) {
-        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        if (url == null) {
+            throw new RebuildException("Only HTTP/HTTPS URLs are allowed");
+        }
+        url = url.trim();
+        if (!url.regionMatches(true, 0, "http://", 0, 7)
+                && !url.regionMatches(true, 0, "https://", 0, 8)) {
             throw new RebuildException("Only HTTP/HTTPS URLs are allowed");
         }
 
         try {
             String host = new URL(url).getHost();
-            InetAddress addr = InetAddress.getByName(host);
-            if (addr.isLoopbackAddress() || addr.isSiteLocalAddress()
-                    || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()) {
-                throw new RebuildException("Access to internal network addresses is not allowed");
+            InetAddress[] addrs = InetAddress.getAllByName(host);
+            for (InetAddress addr : addrs) {
+                if (isInternalAddress(addr)) {
+                    throw new RebuildException("Access to internal network addresses is not allowed");
+                }
             }
         } catch (RebuildException e) {
             throw e;
         } catch (Exception e) {
             throw new RebuildException("URL resolution failed : " + url);
         }
+    }
+
+    /**
+     * 是否为内网或不允许访问的地址
+     *
+     * @param addr
+     * @return
+     */
+    public static boolean isInternalAddress(InetAddress addr) {
+        if (addr.isLoopbackAddress() || addr.isSiteLocalAddress()
+                || addr.isLinkLocalAddress() || addr.isAnyLocalAddress()
+                || addr.isMulticastAddress()) {
+            return true;
+        }
+
+        byte[] ip = addr.getAddress();
+        if (ip.length == 4) {
+            int b0 = ip[0] & 0xff;
+            int b1 = ip[1] & 0xff;
+            // 0.0.0.0/8, 100.64.0.0/10 (CGNAT), 240.0.0.0/4 (保留)
+            return b0 == 0 || (b0 == 100 && (b1 & 0xc0) == 64) || (b0 & 0xf0) == 0xf0;
+        }
+        if (ip.length == 16) {
+            // fc00::/7 (IPv6 ULA)
+            if ((ip[0] & 0xfe) == 0xfc) return true;
+            // ::/96 (IPv4 兼容) 与 ::ffff:0:0/96 (IPv4 映射)
+            if (isZeroPrefix(ip, 0, 10)) {
+                if (ip[10] == 0 && ip[11] == 0) return true;
+                if (ip[10] == (byte) 0xff && ip[11] == (byte) 0xff) return true;
+            }
+            // 64:ff9b::/96 (NAT64)
+            if (ip[0] == 0x00 && ip[1] == 0x64 && ip[2] == (byte) 0xff && ip[3] == (byte) 0x9b
+                    && isZeroPrefix(ip, 4, 12)) {
+                return true;
+            }
+            // 2002::/16 (6to4)
+            return ip[0] == 0x20 && ip[1] == 0x02;
+        }
+        return false;
+    }
+
+    private static boolean isZeroPrefix(byte[] ip, int from, int to) {
+        for (int i = from; i < to; i++) {
+            if (ip[i] != 0) return false;
+        }
+        return true;
     }
 
     /**

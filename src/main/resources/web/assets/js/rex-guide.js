@@ -367,4 +367,4 @@ window.__checkRexGuide = function () {
 
 setTimeout(function () {
   window.__checkRexGuide()
-}, 3000)
+}, 4000)

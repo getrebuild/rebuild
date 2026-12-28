@@ -113,7 +113,7 @@ $(document).ready(() => {
   $('#entityIcon').on('click', () => RbModal.create('/p/common/search-icon', $L('选择图标')))
 
   const SYS_FIELDS = ['approvalId', 'approvalLastUser']
-  const CAN_NAME = ['TEXT', 'EMAIL', 'URL', 'PHONE', 'SERIES', 'LOCATION', 'PICKLIST', 'CLASSIFICATION', 'DATE', 'DATETIME', 'TIME', 'REFERENCE']
+  const CAN_NAME = ['TEXT', 'NTEXT', 'EMAIL', 'URL', 'PHONE', 'SERIES', 'LOCATION', 'PICKLIST', 'CLASSIFICATION', 'DATE', 'DATETIME', 'TIME', 'REFERENCE']
   const CAN_QUICK = ['TEXT', 'EMAIL', 'URL', 'PHONE', 'SERIES', 'LOCATION', 'PICKLIST', 'CLASSIFICATION', 'REFERENCE', 'NTEXT']
 
   $.get(`/commons/metadata/fields?deep=2&entity=${wpc.entity}`, (res) => {

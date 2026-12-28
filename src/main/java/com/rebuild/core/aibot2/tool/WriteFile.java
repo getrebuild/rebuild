@@ -58,7 +58,7 @@ public class WriteFile implements Tool {
         }
 
         String content = args.getString("content");
-        if (content == null || content.isEmpty()) {
+        if (StringUtils.isEmpty(content)) {
             throw new KnownToolException("文件内容 (content) 不能为空");
         }
 

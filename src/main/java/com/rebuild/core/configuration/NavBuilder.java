@@ -32,6 +32,7 @@ import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.robot.approval.ApprovalHubController;
+import com.rebuild.web.todo.TodoController;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang.StringUtils;
@@ -70,9 +71,6 @@ public class NavBuilder extends NavManager {
             NAV_ITEM_PROPS,
             new String[]{"plus", "添加项目", "BUILTIN", NAV_PROJECT + "--add"}
     );
-    // 项目所在位置
-    private static final int NAV_PROJECT__INDEX = 4;
-
     // 新建微应用
     private static final JSONObject NAV_MINAPP__MANAGE = JSONUtils.toJSONObject(
             NAV_ITEM_PROPS,
@@ -153,12 +151,13 @@ public class NavBuilder extends NavManager {
         }
         if (config == null) {
             JSONArray useDefault = useBlankNav(user);
-            ((JSONObject) useDefault.get(NAV_PROJECT__INDEX)).put("sub", buildAvailableProjects(user));
             for (Object item : useDefault) {
                 JSONObject nav = (JSONObject) item;
-                if (NAV_MINAPP.equals(nav.getString("value"))) {
+                String value = nav.getString("value");
+                if (NAV_PROJECT.equals(value)) {
+                    nav.put("sub", buildAvailableProjects(user));
+                } else if (NAV_MINAPP.equals(value)) {
                     nav.put("sub", buildAvailableMinApps(user));
-                    break;
                 }
             }
             return useDefault;
@@ -219,7 +218,7 @@ public class NavBuilder extends NavManager {
         // 内置导航无需实体校验（可能被保存为 BUILTIN 或 ENTITY 类型）
         if (NAV_FEEDS.equals(value) || NAV_FILEMRG.equals(value) || NAV_PROJECT.equals(value)
                 || NAV_CONTACT.equals(value) || NAV_DASHBOARD.equals(value) || NAV_DIVIDER.equals(value)
-                || NAV_MINAPP.equals(value) || NAV_APPROVAL.equals(value)) {
+                || NAV_MINAPP.equals(value) || NAV_APPROVAL.equals(value) || NAV_TODO.equals(value)) {
             return false;
         }
 
@@ -514,6 +513,13 @@ public class NavBuilder extends NavManager {
             navUrl = String.format("%s/approval/home", AppUtils.getContextPath());
             // 审批中心待办角标
             item.put("filter", ApprovalHubController.FILTER_BADGE);
+            item.put("filterBadge", true);
+
+        } else if (NAV_TODO.equals(navName)) {
+            navName = "nav_entity--TODO";
+            navUrl = String.format("%s/todo/home", AppUtils.getContextPath());
+            // 任务中心待办角标
+            item.put("filter", TodoController.FILTER_BADGE);
             item.put("filterBadge", true);
 
         } else if (NAV_MINAPP.equals(navType)) {

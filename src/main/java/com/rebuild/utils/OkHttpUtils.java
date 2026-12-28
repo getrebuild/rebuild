@@ -14,11 +14,13 @@ import com.rebuild.core.RebuildException;
 import com.rebuild.core.support.RebuildConfiguration;
 import lombok.extern.slf4j.Slf4j;
 import okhttp3.FormBody;
+import okhttp3.HttpUrl;
 import okhttp3.MediaType;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.RequestBody;
 import okhttp3.Response;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang.StringUtils;
 import org.apache.commons.lang.SystemUtils;
 import org.springframework.http.HttpHeaders;
@@ -171,9 +173,6 @@ public class OkHttpUtils {
      * @throws IOException
      */
     public static String get(String url, Map<String, String> headers, String charset, int timeout) throws IOException {
-        Request.Builder builder = new Request.Builder().url(url);
-        Request request = useHeaders(builder, headers).build();
-
         OkHttpClient httpClient = getHttpClient();
         // 复用
         if (timeout > 0) {
@@ -185,6 +184,29 @@ public class OkHttpUtils {
         }
 
         long ms = System.currentTimeMillis();
+        try {
+            return get(httpClient, parseUrl(url), headers, charset);
+        } finally {
+            ms = System.currentTimeMillis() - ms;
+            if (ms > 3000) log.warn("Http GET `{}` time {}ms", url, ms);
+        }
+    }
+
+    /**
+     * GET with custom client and normalized url
+     *
+     * @param httpClient
+     * @param url
+     * @param headers
+     * @param charset
+     * @return
+     * @throws IOException
+     */
+    public static String get(OkHttpClient httpClient, HttpUrl url, Map<String, String> headers, String charset)
+            throws IOException {
+        Request.Builder builder = new Request.Builder().url(url);
+        Request request = useHeaders(builder, headers).build();
+
         try (Response response = httpClient.newCall(request).execute()) {
             // fix:4.2.4
             if (!response.isSuccessful()) {
@@ -193,10 +215,6 @@ public class OkHttpUtils {
 
             byte[] b = Objects.requireNonNull(response.body()).bytes();
             return new String(b, StringUtils.defaultIfBlank(charset, AppUtils.UTF8));
-
-        } finally {
-            ms = System.currentTimeMillis() - ms;
-            if (ms > 3000) log.warn("Http GET `{}` time {}ms", url, ms);
         }
     }
 
@@ -236,6 +254,54 @@ public class OkHttpUtils {
      * @throws IOException
      */
     public static String post(String url, Object reqData, Map<String, String> headers, int timeout) throws IOException {
+        OkHttpClient httpClient = getHttpClient();
+        // 复用
+        if (timeout > 0) {
+            httpClient = httpClient.newBuilder()
+                    .connectTimeout(timeout, TimeUnit.SECONDS)
+                    .writeTimeout(timeout, TimeUnit.SECONDS)
+                    .readTimeout(timeout, TimeUnit.SECONDS)
+                    .build();
+        }
+
+        long ms = System.currentTimeMillis();
+        try {
+            return post(httpClient, parseUrl(url), reqData, headers);
+        } finally {
+            ms = System.currentTimeMillis() - ms;
+            if (ms > 3000) log.warn("Http POST `{}` time {}ms", url, ms);
+        }
+    }
+
+    /**
+     * POST with custom client and normalized url
+     *
+     * @param httpClient
+     * @param url
+     * @param reqData JSON or Map or Others
+     * @param headers
+     * @return
+     * @throws IOException
+     */
+    public static String post(OkHttpClient httpClient, HttpUrl url, Object reqData, Map<String, String> headers)
+            throws IOException {
+        Request.Builder builder = new Request.Builder().url(url);
+        Request request = useHeaders(builder, headers)
+                .post(buildRequestBody(reqData))
+                .build();
+
+        try (Response response = httpClient.newCall(request).execute()) {
+            // fix:4.2.4
+            if (!response.isSuccessful()) {
+                throw new RebuildException("Unexpected code : " + response);
+            }
+
+            byte[] b = Objects.requireNonNull(response.body()).bytes();
+            return new String(b, StandardCharsets.UTF_8);
+        }
+    }
+
+    private static RequestBody buildRequestBody(Object reqData) {
         RequestBody requestBody;
 
         // JSON
@@ -255,36 +321,7 @@ public class OkHttpUtils {
         else {
             requestBody = RequestBody.create(reqData == null ? "" : reqData.toString(), MediaType.parse("text/plain"));
         }
-
-        Request.Builder builder = new Request.Builder().url(url);
-        Request request = useHeaders(builder, headers)
-                .post(requestBody)
-                .build();
-
-        OkHttpClient httpClient = getHttpClient();
-        // 复用
-        if (timeout > 0) {
-            httpClient = httpClient.newBuilder()
-                    .connectTimeout(timeout, TimeUnit.SECONDS)
-                    .writeTimeout(timeout, TimeUnit.SECONDS)
-                    .readTimeout(timeout, TimeUnit.SECONDS)
-                    .build();
-        }
-
-        long ms = System.currentTimeMillis();
-        try (Response response = httpClient.newCall(request).execute()) {
-            // fix:4.2.4
-            if (!response.isSuccessful()) {
-                throw new RebuildException("Unexpected code : " + response);
-            }
-
-            byte[] b = Objects.requireNonNull(response.body()).bytes();
-            return new String(b, StandardCharsets.UTF_8);
-
-        } finally {
-            ms = System.currentTimeMillis() - ms;
-            if (ms > 3000) log.warn("Http POST `{}` time {}ms", url, ms);
-        }
+        return requestBody;
     }
 
     /**
@@ -301,6 +338,20 @@ public class OkHttpUtils {
     }
 
     /**
+     * GET binary file with custom client and normalized url
+     *
+     * @param httpClient
+     * @param url
+     * @return
+     * @throws IOException
+     */
+    public static File readBinary(OkHttpClient httpClient, HttpUrl url) throws IOException {
+        File d = RebuildConfiguration.getFileOfTemp("download." + CommonsUtils.randomHex(true));
+        boolean s = readBinary(httpClient, url, d, null);
+        return s && d.exists() ? d : null;
+    }
+
+    /**
      * GET binary into file
      *
      * @param url
@@ -310,11 +361,25 @@ public class OkHttpUtils {
      * @throws IOException
      */
     public static boolean readBinary(String url, File dest, Map<String, String> headers) throws IOException {
-        OkHttpClient client = getHttpClient();
+        return readBinary(getHttpClient(), parseUrl(url), dest, headers);
+    }
+
+    /**
+     * GET binary into file with custom client and normalized url
+     *
+     * @param httpClient
+     * @param url
+     * @param dest
+     * @param headers
+     * @return
+     * @throws IOException
+     */
+    public static boolean readBinary(OkHttpClient httpClient, HttpUrl url, File dest, Map<String, String> headers)
+            throws IOException {
         Request.Builder builder = new Request.Builder().url(url);
         Request request = useHeaders(builder, headers).build();
 
-        try (Response response = client.newCall(request).execute()) {
+        try (Response response = httpClient.newCall(request).execute()) {
             // fix:4.2.4
             if (!response.isSuccessful()) {
                 log.error("Unexpected code : {}", response);
@@ -337,6 +402,12 @@ public class OkHttpUtils {
         return true;
     }
 
+    private static HttpUrl parseUrl(String url) {
+        HttpUrl parsed = HttpUrl.parse(url);
+        if (parsed == null) throw new IllegalArgumentException("unexpected url: " + url);
+        return parsed;
+    }
+
     /**
      * Add common headers
      *
@@ -351,7 +422,7 @@ public class OkHttpUtils {
         if (RB_CI == null) RB_CI = ComputerIdentifier.generateIdentifierKey();
         builder.addHeader("X-RB-CI", RB_CI);
 
-        if (headers != null && !headers.isEmpty()) {
+        if (!MapUtils.isEmpty(headers)) {
             for (Map.Entry<String, String> e : headers.entrySet()) {
                 builder.addHeader(e.getKey(), e.getValue());
             }

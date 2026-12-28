@@ -37,6 +37,7 @@ import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
 import com.rebuild.web.IdParam;
 import com.rebuild.web.robot.approval.ApprovalHubController;
+import com.rebuild.web.todo.TodoController;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -242,6 +243,9 @@ public class CommonOperatingController extends BaseController {
                 String cs = "select count(hubId) from RobotApprovalHub where ";
                 cs += ApprovalHubController.buildFilterSql(1, getRequestUser(request));
                 c = Application.getQueryFactory().uniqueNoFilter(cs);
+
+            } else if (filterId.equals(TodoController.FILTER_BADGE)) {
+                c = new Object[]{TodoController.countAll(getRequestUser(request))};
 
             } else {
                 ConfigBean cb = AdvFilterManager.instance.getAdvFilter(filterId);

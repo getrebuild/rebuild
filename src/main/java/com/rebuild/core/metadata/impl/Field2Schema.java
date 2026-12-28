@@ -380,7 +380,7 @@ public class Field2Schema extends SetUser {
 
         int maxLength = dt.getMaxLength();
         if (EntityHelper.QuickCode.equalsIgnoreCase(fieldName)) {
-            maxLength = 70;
+            maxLength = 100;
         }
         recordOfField.setInt("maxLength", maxLength);
 

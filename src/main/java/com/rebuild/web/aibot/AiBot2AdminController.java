@@ -703,7 +703,8 @@ public class AiBot2AdminController extends BaseController {
         }
 
         Query listQuery = Application.createQueryNoFilter(
-                "select chatId,subject,createdBy,token,modifiedOn,summary,source from AibotChat" + where + " order by modifiedOn desc");
+                "select chatId,subject,createdBy,token,modifiedOn,summary,source,parentChat from AibotChat"
+                        + where + " order by modifiedOn desc");
         for (int i = 0; i < dateParams.size(); i++) listQuery.setParameter(i + 1, dateParams.get(i));
         Object[][] array = listQuery.setLimit(pageSize, pageNo * pageSize - pageSize).array();
 
@@ -719,9 +720,10 @@ public class AiBot2AdminController extends BaseController {
                 if (summary instanceof JSONObject) summaryText = ((JSONObject) summary).getString("short");
             }
             JSONObject item = JSONUtils.toJSONObject(
-                    new String[]{"id", "subject", "userName", "system", "token", "modifiedOn", "summary"},
+                    new String[]{"id", "subject", "userName", "system", "token", "modifiedOn", "summary",
+                            "parentChat"},
                     new Object[]{o[0], o[1], userName, isSystem,
-                            o[3] == null ? 0L : o[3], I18nUtils.formatDate((Date) o[4]), summaryText});
+                            o[3] == null ? 0L : o[3], I18nUtils.formatDate((Date) o[4]), summaryText, o[7]});
             data.add(item);
         }
 

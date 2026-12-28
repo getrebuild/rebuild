@@ -22,7 +22,7 @@
         },
         "fieldsMapping": {
           "type": "object",
-          "description": "主记录字段映射，key 为目标字段名，value 为取值来源：1) 字符串=源字段名（如 \"accountName\"）；2) {\"type\":\"VFIXED\",\"value\":X}=固定值；3) {\"type\":\"VFORMULA\",\"value\":\"公式\"}=计算公式（字段变量用 {源字段名}，高级公式用 {{{{ }}}} 包裹，先用 BuildAviatorFormula 编写校验）。目标字段须可映射：自动编号、条形码、不可查询字段及系统字段不可作为目标，仅所属用户 owningUser 例外，可映射为源实体的用户字段名"
+          "description": "主记录字段映射，key 为目标字段名，value 为取值来源：1) 字符串=源字段名（如 \"accountName\"）；2) {\"type\":\"VFIXED\",\"value\":X}=固定值；3) {\"type\":\"VFORMULA\",\"value\":\"公式\"}=计算公式（字段变量用 {源字段名}，高级公式用 {{{{ }}}} 包裹，先用 BuildAviatorFormula 编写校验）。也支持数组格式 [值,\"VFIXED\"] / [公式,\"VFORMULA\"]（与 GetConfigSchema(schema=transform-config) 一致）。目标字段须可映射：自动编号、条形码、不可查询字段及系统字段不可作为目标，仅所属用户 owningUser 例外，可映射为源实体的用户字段名"
         },
         "fieldsMappingDetail": {
           "type": "array",
@@ -40,7 +40,7 @@
               },
               "fieldsMapping": {
                 "type": "object",
-                "description": "明细字段映射，格式与主记录 fieldsMapping 相同（value 支持源字段名、{type:VFIXED,value}固定值、{type:VFORMULA,value}公式）"
+                "description": "明细字段映射，格式与主记录 fieldsMapping 相同（value 支持源字段名、{type:VFIXED,value} 固定值、{type:VFORMULA,value} 公式，或数组格式 [值,\"VFIXED\"] / [公式,\"VFORMULA\"]）"
               }
             },
             "required": ["source", "target", "fieldsMapping"]

@@ -22,6 +22,8 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.metadata.easymeta.EasyPhone;
 import com.rebuild.core.metadata.easymeta.EasyUrl;
 import com.rebuild.core.privileges.UserService;
+import com.rebuild.core.support.ConfigurationItem;
+import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.core.support.state.StateManager;
 import com.rebuild.core.support.state.StateSpec;
@@ -117,7 +119,7 @@ public class QuickCodeReindexTask extends HeavyTask<Integer> {
 
         Object nameValue = record.getObjectValue(nameField.getName());
         DisplayType dt = EasyMetaFactory.getDisplayType(nameField);
-        if (dt == DisplayType.TEXT || dt == DisplayType.SERIES
+        if (dt == DisplayType.TEXT || dt == DisplayType.NTEXT || dt == DisplayType.SERIES
                 || dt == DisplayType.EMAIL || dt == DisplayType.PHONE || dt == DisplayType.URL
                 || dt == DisplayType.NUMBER || dt == DisplayType.DECIMAL) {
             nameValue = nameValue.toString();
@@ -158,6 +160,8 @@ public class QuickCodeReindexTask extends HeavyTask<Integer> {
         String fullPinyin = CommonsUtils.convertToPinyinString(nameVal, false);
         String initialsPinyin = CommonsUtils.convertToPinyinString(nameVal, true);
         String quickCode = initialsPinyin.equals(fullPinyin) ? fullPinyin : initialsPinyin + " " + fullPinyin;
-        return CommonsUtils.maxstr(quickCode, 50);
+        // 4.6.0
+        int maxLen = RebuildConfiguration.getInt(ConfigurationItem.InstallBuild) >= 4060010 ? 100 : 50;
+        return CommonsUtils.maxstr(quickCode, maxLen);
     }
 }

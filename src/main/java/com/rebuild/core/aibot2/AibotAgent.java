@@ -15,6 +15,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.io.Serializable;
@@ -94,6 +95,7 @@ public class AibotAgent implements Serializable {
     @Accessors(chain = true)
     private String prompt;
 
+    // 能力范围（知识库/工具/技能）统一语义：null 表示默认不限制，空集合表示自定义但未选中任何项
     @Getter
     @Setter
     @Accessors(chain = true)
@@ -259,7 +261,7 @@ public class AibotAgent implements Serializable {
     }
 
     public boolean hasSubAgents() {
-        return subAgents != null && !subAgents.isEmpty();
+        return !CollectionUtils.isEmpty(subAgents);
     }
 
     public String buildSystemPrompt(String skillName) {
@@ -268,6 +270,7 @@ public class AibotAgent implements Serializable {
     }
 
     public String allowedSkill(String skillName) {
+        // skills 为 null 表示默认不限制技能，空集合会过滤掉全部技能（返回 null）
         if (StringUtils.isBlank(skillName) || skills == null) return skillName;
 
         List<String> allowed = new ArrayList<>();

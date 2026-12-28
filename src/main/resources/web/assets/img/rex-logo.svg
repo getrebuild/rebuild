@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="rex-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#dceaff"/>
+      <stop offset="0.45" stop-color="#bdd7ff"/>
+      <stop offset="1" stop-color="#dcc8ff"/>
+    </linearGradient>
+    <linearGradient id="rex-mark" x1="11" y1="11" x2="37" y2="37" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1f6bff"/>
+      <stop offset="0.5" stop-color="#6a5cff"/>
+      <stop offset="1" stop-color="#b95cff"/>
+    </linearGradient>
+    <radialGradient id="rex-hl" cx="0.24" cy="0.14" r="0.85">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.6"/>
+      <stop offset="0.55" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="rex-clip"><rect width="48" height="48" rx="10.5"/></clipPath>
+  </defs>
+  <g clip-path="url(#rex-clip)">
+    <rect width="48" height="48" fill="url(#rex-bg)"/>
+    <circle cx="40" cy="10" r="17" fill="#b388ff" opacity="0.42"/>
+    <circle cx="8" cy="42" r="15" fill="#7ee8ff" opacity="0.46"/>
+    <rect width="48" height="48" fill="url(#rex-hl)"/>
+    <path d="M11 11L37 37M37 11L11 37" stroke="url(#rex-mark)" stroke-width="2.85" stroke-linecap="round" fill="none"/>
+  </g>
+</svg>

@@ -39,6 +39,8 @@ public class AskRequest {
     private AibotAgent agent;
     @Setter
     private ID user;
+    @Setter
+    private ID parentChat;
 
     /**
      * @param userContent 提问内容

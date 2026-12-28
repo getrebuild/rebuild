@@ -18,6 +18,7 @@ import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.dashboard.ChartManager;
 import com.rebuild.core.service.dashboard.DashboardManager;
 import com.rebuild.utils.JSONUtils;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 /**
@@ -111,7 +112,7 @@ public class ListCharts implements Tool {
             dash.put("id", id);
             dash.put("title", title);
             dash.put("editable", isAdmin || isSelf);
-            dash.put("chartCount", charts != null ? charts.size() : 0);
+            dash.put("chartCount", CollectionUtils.size(charts));
             dashboards.add(dash);
         }
 

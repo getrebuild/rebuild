@@ -13,10 +13,12 @@ import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.AskRequest;
 import com.rebuild.core.aibot2.ChatManager;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.tool.ToolHelper;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.HttpUrl;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -407,12 +409,9 @@ class AibotFileSupport {
      * @throws IOException
      */
     File downloadImage(String url, File target) throws IOException {
-        OkHttpClient client = OkHttpUtils.getHttpClient().newBuilder()
-                .addNetworkInterceptor(chain -> {
-                    CommonsUtils.checkUrlSafe(chain.request().url().toString());
-                    return chain.proceed(chain.request());
-                }).build();
-        Request request = OkHttpUtils.useHeaders(new Request.Builder().url(url), null).build();
+        HttpUrl targetUrl = ToolHelper.checkUrlSafe(url);
+        OkHttpClient client = ToolHelper.newSafeHttpClient(0, true);
+        Request request = OkHttpUtils.useHeaders(new Request.Builder().url(targetUrl), null).build();
 
         try (Response response = client.newCall(request).execute()) {
             if (!response.isSuccessful()) {

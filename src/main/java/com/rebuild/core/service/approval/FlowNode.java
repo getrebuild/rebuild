@@ -208,9 +208,13 @@ public class FlowNode {
 
         String userType = userDefs.getString(0);
         if (USER_SELF.equalsIgnoreCase(userType)) {
+            ApprovalState state = ApprovalHelper.getApprovalState(record);
+            boolean isSubmitted = state == ApprovalState.PROCESSING || state == ApprovalState.APPROVED;
+            ID submitter = isSubmitted ? ApprovalHelper.getSubmitter(record) : operator;
+
             Set<ID> users = new HashSet<>();
-            ID owning = Application.getRecordOwningCache().getOwningUser(record);
-            users.add(owning);
+            if (submitter != null) users.add(submitter);
+            users.removeIf(id -> !UserHelper.isActive(id));
             return users;
         }
 

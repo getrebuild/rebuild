@@ -19,7 +19,7 @@ class AnnouncementModal extends React.Component {
         <div className="modal-dialog modal-dialog-centered">
           <div className="modal-content">
             <div className="modal-header pb-0">
-              <button className="close" type="button" onClick={this.hide} title={`${$L('关闭')} (Esc)`}>
+              <button className="close" type="button" onClick={this.hide} title={`${$L('关闭')} (ESC)`}>
                 <i className="zmdi zmdi-close" />
               </button>
             </div>
@@ -96,7 +96,7 @@ const $showAnnouncement = function () {
 
       let c = $removeHtml(item.content)
       return (
-        <div key={item.id} id={`anno-${item.id}`} className={`bg-warning ${stateClazz}`} title={$L('查看详情')} onClick={() => renderRbcomp(<AnnouncementModal {...item} />)}>
+        <div key={item.id} id={`anno-${item.id}`} className={stateClazz} title={$L('查看详情')} onClick={() => renderRbcomp(<AnnouncementModal {...item} />)}>
           <i className="icon zmdi zmdi-notifications-active" />
           <p>{c}</p>
         </div>

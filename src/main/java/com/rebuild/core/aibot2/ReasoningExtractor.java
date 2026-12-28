@@ -8,6 +8,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.core.aibot2;
 
 import com.openai.core.JsonValue;
+import org.apache.commons.collections4.MapUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Map;
@@ -36,7 +37,7 @@ public class ReasoningExtractor {
      * @return
      */
     public static String fromProps(Map<String, JsonValue> additionalProps) {
-        if (additionalProps == null || additionalProps.isEmpty()) return null;
+        if (MapUtils.isEmpty(additionalProps)) return null;
 
         for (String key : REASONING_KEYS) {
             JsonValue value = additionalProps.get(key);

@@ -18,14 +18,15 @@ import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.AskRequest;
 import com.rebuild.core.aibot2.ChatManager;
 import com.rebuild.core.aibot2.Config;
+import com.rebuild.core.aibot2.ModelErrors;
 import com.rebuild.core.aibot2.tool.ScheduleTask;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.service.notification.Message;
 import com.rebuild.core.service.notification.MessageBuilder;
-import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.distributed.DistributedJobLock;
 import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -59,7 +60,7 @@ public class AiBotScheduleJob extends DistributedJobLock {
                 .setParameter(1, AibotConfigManager.TYPE_AIBOT_SCHEDULE)
                 .array();
 
-        if (array.length == 0) return;
+        if (ArrayUtils.isEmpty(array)) return;
 
         Calendar nowCal = CalendarUtils.getInstance();
         nowCal.set(Calendar.SECOND, 0);
@@ -126,7 +127,6 @@ public class AiBotScheduleJob extends DistributedJobLock {
         ID oldUser = null;
         boolean oldNonInteractive = false;
         boolean success = false;
-        String chatId = null;
 
         try {
             IN_PROGRESS.add(taskIdStr);
@@ -145,17 +145,11 @@ public class AiBotScheduleJob extends DistributedJobLock {
                 return;
             }
 
-            String[] askResult = ChatManager.ask(new AskRequest(content)
+            String aiResponse = ChatManager.ask(new AskRequest(content)
                     .setUser(user)
-                    .setSource(ChatManager.SOURCE_SYS + "AiBotScheduleJob"));
-            String aiResponse = askResult[0];
-            chatId = askResult.length > 1 ? askResult[1] : null;
+                    .setSource(ChatManager.SOURCE_SYS + "AiBotScheduleJob"))[0];
 
             String message = String.format("**[%s]**\n\n%s", subject, aiResponse);
-            if (StringUtils.isNotBlank(chatId)) {
-                message += String.format("\n\n[查看会话](%s)",
-                        RebuildConfiguration.getHomeUrl("/aibot/chat#chatid=" + chatId));
-            }
             Application.getNotifications().send(
                     MessageBuilder.createMessage(user, message, Message.TYPE_DEFAULT));
 
@@ -165,13 +159,13 @@ public class AiBotScheduleJob extends DistributedJobLock {
         } catch (Exception e) {
             log.error("AI scheduled task failed: {} ({})", subject, taskIdStr, e);
 
-            String rootMessage = CommonsUtils.maxstr(CommonsUtils.getRootMessage(e), 200);
-            task.put("lastError", rootMessage);
+            String errorMessage = ModelErrors.userMessage(e);
+            task.put("lastError", CommonsUtils.maxstr(errorMessage, 200));
 
             try {
-                String errorMessage = String.format("**[%s]**\n\n定时任务执行失败: %s", subject, rootMessage);
+                String notifyMessage = String.format("**[%s]**\n\n定时任务执行失败: %s", subject, errorMessage);
                 Application.getNotifications().send(
-                        MessageBuilder.createMessage(user, errorMessage, Message.TYPE_DEFAULT));
+                        MessageBuilder.createMessage(user, notifyMessage, Message.TYPE_DEFAULT));
             } catch (Exception ex) {
                 log.error("Failed to send error notification for task: {}", taskIdStr, ex);
             }

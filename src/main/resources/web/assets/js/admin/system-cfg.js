@@ -407,7 +407,7 @@ class DlgBackup extends RbAlert {
     return (
       <form className="rbalert-form-sm">
         <div className="form-group mb-0">
-          <label className="text-bold">{$L('选择要备份哪些数据')}</label>
+          <label className="text-bold mb-2">{$L('选择要备份哪些数据')}</label>
           <div ref={(c) => (this._$bkType = c)}>
             <label className="custom-control custom-control-sm custom-checkbox custom-control-inline">
               <input className="custom-control-input" type="checkbox" defaultChecked />
@@ -440,7 +440,7 @@ class DlgBackup extends RbAlert {
               <i className="mdi-alert-outline mdi" /> {$L('请勿在业务高峰时段执行备份')}
             </div>
           )}
-          <div className="mt-2">
+          <div className="mt-3">
             <button type="button" className="btn btn-space btn-primary" onClick={this.confirm} ref={(c) => (this._$btn = c)} data-spinner>
               {$L('开始备份')}
             </button>

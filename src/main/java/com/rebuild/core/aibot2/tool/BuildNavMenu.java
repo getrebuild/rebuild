@@ -24,12 +24,13 @@ import com.rebuild.core.privileges.AdminGuard;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.parser.Parser;
 
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
@@ -53,7 +54,8 @@ public class BuildNavMenu implements Tool, AdminGuard {
     // 内置菜单可用值
     private static final Set<String> BUILTIN_VALUES = new HashSet<>(Arrays.asList(
             NavManager.NAV_PARENT, NavManager.NAV_FILEMRG, NavManager.NAV_FEEDS, NavManager.NAV_PROJECT,
-            NavManager.NAV_CONTACT, NavManager.NAV_DASHBOARD, NavManager.NAV_APPROVAL, NavManager.NAV_DIVIDER));
+            NavManager.NAV_CONTACT, NavManager.NAV_DASHBOARD, NavManager.NAV_APPROVAL, NavManager.NAV_MINAPP,
+            NavManager.NAV_TODO, NavManager.NAV_DIVIDER));
 
     private static final String TYPE_BUILTIN = "BUILTIN";
     private static final String TYPE_ENTITY = "ENTITY";
@@ -72,7 +74,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
         }
 
         JSONArray config = args.getJSONArray("config");
-        if (config == null || config.isEmpty()) {
+        if (CollectionUtils.isEmpty(config)) {
             throw new KnownToolException("菜单数据 (config) 不能为空，请先用 GetConfigSchema(schema=nav-menu) 获取其结构定义");
         }
 
@@ -80,11 +82,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
         validateNavItems(config, "config");
 
         // Schema 兜底校验
-        List<String> schemaErrors = JsonSchemaValidator.validateErrors(JsonSchemaValidator.NAV_MENU, config);
-        if (schemaErrors != null && !schemaErrors.isEmpty()) {
-            throw new KnownToolException("菜单数据不符合规范 : " + ToolHelper.joinErrors(schemaErrors)
-                    + "。请修正后重试，可用 GetConfigSchema(schema=nav-menu) 查看完整定义");
-        }
+        ToolHelper.validateSchema(JsonSchemaValidator.NAV_MENU, config, "菜单数据");
 
         // 导航菜单固定共享给全部用户
         ID editor = UserService.AIBOT_USER;
@@ -101,7 +99,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
             JSONObject changes = new JSONObject(true);
             changes.put("操作", "新建导航菜单（完整菜单结构，共享给全部用户）");
             changes.put("菜单名称", name);
-            if (sameName.length > 0) changes.put("注意", "已存在同名导航菜单，新建后将共存，请确认是否需要");
+            if (!ArrayUtils.isEmpty(sameName)) changes.put("注意", "已存在同名导航菜单，新建后将共存，请确认是否需要");
             changes.put("菜单项数", config.size() + " 项");
             changes.put("菜单数据", config);
             return ConfirmSupport.pendingResult(changes);
@@ -157,6 +155,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
             if (StringUtils.isBlank(type) || StringUtils.isBlank(value)) {
                 throw new KnownToolException(at + "缺少 type 或 value");
             }
+            item.put("type", type);
 
             JSONArray sub = item.getJSONArray("sub");
 
@@ -166,11 +165,11 @@ public class BuildNavMenu implements Tool, AdminGuard {
                             + "，可用值: " + StringUtils.join(BUILTIN_VALUES, ", "));
                 }
                 if (NavManager.NAV_PARENT.equals(value)) {
-                    if (sub == null || sub.isEmpty()) {
+                    if (CollectionUtils.isEmpty(sub)) {
                         throw new KnownToolException(at + "$PARENT$（父菜单）必须包含 sub 子菜单");
                     }
                     validateNavItems(sub, at + "sub");
-                } else if (sub != null && !sub.isEmpty()) {
+                } else if (!CollectionUtils.isEmpty(sub)) {
                     throw new KnownToolException(at + "仅 $PARENT$（父菜单）可包含 sub 子菜单");
                 }
 
@@ -180,7 +179,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
                     throw new KnownToolException(at + "未知实体 : " + value + ToolHelper.suggestEntity(value));
                 }
                 item.put("value", entity.getName());
-                if (sub != null && !sub.isEmpty()) {
+                if (!CollectionUtils.isEmpty(sub)) {
                     throw new KnownToolException(at + "仅 $PARENT$（父菜单）可包含 sub 子菜单");
                 }
 
@@ -206,7 +205,7 @@ public class BuildNavMenu implements Tool, AdminGuard {
                 validateNavUrl(at, url);
                 item.put("value", bindEntity == null ? url : url + "::" + bindEntity);
 
-                if (sub != null && !sub.isEmpty()) {
+                if (!CollectionUtils.isEmpty(sub)) {
                     throw new KnownToolException(at + "仅 $PARENT$（父菜单）可包含 sub 子菜单");
                 }
 

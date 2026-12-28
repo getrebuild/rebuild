@@ -5,6 +5,10 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
+.main-content {
+  min-height: calc(100vh - 61px);
+}
+
 .contact-header {
   z-index: 1;
 }

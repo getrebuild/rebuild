@@ -20,6 +20,8 @@ import com.rebuild.core.privileges.bizz.User;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.RebuildConfiguration;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.Arrays;
@@ -137,7 +139,7 @@ public class SystemPromptBuilder {
         }
 
         // 协作智能体（仅主智能体层级注入，子智能体不可继续委派；放在工具能力之后，优先于工具选择惯性）
-        if (subAgents != null && !subAgents.isEmpty() && AibotContextHolder.getDelegateDepth() == 0) {
+        if (!CollectionUtils.isEmpty(subAgents) && AibotContextHolder.getDelegateDepth() == 0) {
             String subAgentsPrompt = buildSubAgentsPrompt(subAgents);
             if (StringUtils.isNotBlank(subAgentsPrompt)) {
                 if (systemPrompt.length() > 0) systemPrompt.append(NN);
@@ -352,7 +354,7 @@ public class SystemPromptBuilder {
      */
     private static String buildMemoryPrompt(ID user) {
         ConfigBean[] memories = AibotConfigManager.instance.getUserMemoryConfigs(user).clone();
-        if (memories.length == 0) return null;
+        if (ArrayUtils.isEmpty(memories)) return null;
 
         // level 升序（高档在前），同档按 createdOn 降序（新在前）
         Arrays.sort(memories, (a, b) -> {

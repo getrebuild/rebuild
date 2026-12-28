@@ -11,15 +11,14 @@ import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.AgentQuota;
+import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.configuration.general.ShareToManager;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.support.ConfigurationItem;
-import com.rebuild.core.support.License;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
-import com.rebuild.web.commons.RbvMissingController;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -47,8 +46,6 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("chats")
     public ModelAndView pageChats() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/chats");
     }
 
@@ -97,55 +94,53 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("models")
     public ModelAndView pageModels() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/models");
     }
 
     // - AI 编排
 
-    @GetMapping("aiprocesses")
-    public ModelAndView pageAiProcesses() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
-        return createModelAndView("/admin/aibot2/aiprocess-list");
+    @GetMapping("aiflows")
+    public ModelAndView pageAiflow() {
+        return createModelAndView("/admin/aibot2/aiflow-list");
     }
 
-    @GetMapping("aiprocess/{aiprocessId}")
-    public ModelAndView pageAiProcess(@PathVariable String aiprocessId, HttpServletResponse response) throws IOException {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
+    @GetMapping("aiflow/instances")
+    public ModelAndView pageAiflowInstances() {
+        return createModelAndView("/admin/aibot2/aiflow-instances");
+    }
 
-        ID aiprocessId2 = ID.isId(aiprocessId) ? ID.valueOf(aiprocessId) : null;
-        if (aiprocessId2 == null) {
+    @GetMapping("aiflow/{flowId}")
+    public ModelAndView pageAiflowDesign(@PathVariable String flowId, HttpServletResponse response) throws IOException {
+        ID flowId2 = ID.isId(flowId) ? ID.valueOf(flowId) : null;
+        if (flowId2 == null) {
             response.sendError(404);
             return null;
         }
 
-        Object[] aiprocess = Application.createQueryNoFilter(
-                        "select belongEntity,when,whenFilter,actionContent,name,whenTimer,isDisabled from RobotTriggerConfig"
-                                + " where configId = ? and actionType = 'AIPROCESS'")
-                .setParameter(1, aiprocessId2)
+        Object[] flow = Application.createQueryNoFilter(
+                        "select name,config,isDisabled from AibotConfig where configId = ? and type = ?")
+                .setParameter(1, flowId2)
+                .setParameter(2, AibotConfigManager.TYPE_AIFLOW)
                 .unique();
-        if (aiprocess == null) {
+        if (flow == null) {
             response.sendError(404);
             return null;
         }
 
-        ModelAndView mv = createModelAndView("/admin/aibot2/aiprocess-design");
-        mv.getModelMap().put("aiprocessId", aiprocessId2);
-        mv.getModelMap().put("aiprocessName", StringUtils.defaultIfBlank((String) aiprocess[4], "AI 编排"));
-        mv.getModelMap().put("aiprocessIsDisabled", aiprocess[6] == null ? false : aiprocess[6]);
+        JSONObject conf = (JSONObject) JSONUtils.parseSafe((String) flow[1]);
+        if (conf == null) conf = new JSONObject();
 
-        String sourceEntity = StringUtils.defaultString((String) aiprocess[0]);
-        mv.getModelMap().put("sourceEntity", sourceEntity);
-        mv.getModelMap().put("sourceEntityLabel",
-                StringUtils.isNotBlank(sourceEntity) && MetadataHelper.containsEntity(sourceEntity)
-                        ? EasyMetaFactory.getLabel(MetadataHelper.getEntity(sourceEntity)) : "");
-        mv.getModelMap().put("when", aiprocess[1] == null ? 0 : aiprocess[1]);
-        mv.getModelMap().put("whenTimer", aiprocess[5] == null ? StringUtils.EMPTY : aiprocess[5]);
-        mv.getModelMap().put("whenFilter", JSONUtils.toSafeJson(aiprocess[2]));
-        mv.getModelMap().put("actionContent", JSONUtils.toSafeJson(aiprocess[3]));
+        ModelAndView mv = createModelAndView("/admin/aibot2/aiflow-design");
+        mv.getModelMap().put("flowId", flowId2);
+        mv.getModelMap().put("flowName", StringUtils.defaultIfBlank((String) flow[0], "AI 编排"));
+        mv.getModelMap().put("flowIsDisabled", flow[2] != null && (Boolean) flow[2]);
+        mv.getModelMap().put("flowConfig", JSONUtils.toSafeJson(conf));
+
+        String belongEntity = conf.getString("belongEntity");
+        mv.getModelMap().put("belongEntity", StringUtils.defaultString(belongEntity));
+        mv.getModelMap().put("belongEntityLabel",
+                StringUtils.isNotBlank(belongEntity) && MetadataHelper.containsEntity(belongEntity)
+                        ? EasyMetaFactory.getLabel(MetadataHelper.getEntity(belongEntity)) : "");
         return mv;
     }
 
@@ -153,16 +148,11 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("agents")
     public ModelAndView pageAgents() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/agents");
     }
 
     @GetMapping("agent/{agentId}")
     public ModelAndView pageAgent(@PathVariable String agentId, HttpServletResponse response) throws IOException {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
-
         ID agentId2 = ID.isId(agentId) ? ID.valueOf(agentId) : null;
         if (agentId2 == null) {
             response.sendError(404);
@@ -199,16 +189,11 @@ public class AiBot2PageController extends BaseController {
 
     @GetMapping("minapps")
     public ModelAndView pageMinApps() {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
         return createModelAndView("/admin/aibot2/minapps");
     }
 
     @GetMapping("minapp/{minappId}")
     public ModelAndView pageMinApp(@PathVariable String minappId, HttpServletResponse response) throws IOException {
-        ModelAndView free = checkFree();
-        if (free != null) return free;
-
         ID minappId2 = ID.isId(minappId) ? ID.valueOf(minappId) : null;
         if (minappId2 == null) {
             response.sendError(404);
@@ -236,13 +221,5 @@ public class AiBot2PageController extends BaseController {
         mv.getModelMap().put("minappShareTo", StringUtils.defaultIfBlank((String) minapp[3], ShareToManager.SHARE_ALL));
         mv.getModelMap().put("pubUrl", RebuildConfiguration.getHomeUrl("pages/minapp/" + minappId2));
         return mv;
-    }
-
-    /**
-     * 免费版不支持 Rex AI 工作台（概览、知识库、技能、工具除外）
-     */
-    private ModelAndView checkFree() {
-        return License.isCommercial()
-                ? null : RbvMissingController.errorUnsupported(" Rex AI 工作台");
     }
 }

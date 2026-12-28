@@ -71,6 +71,7 @@ class Chat extends React.Component {
       agents: null,
       agentId: null,
       defaultDisabled: false,
+      agentAvailable: true,
       skills: [],
     }
     this._preset = props.preset
@@ -150,7 +151,7 @@ class Chat extends React.Component {
   }
 
   // agentId 未指定（undefined）时沿用上次选择的 agent，指定 null 则为默认 agent
-  // keepView 为 true 时保留当前欢迎页内容，避免切换智能体时闪白
+  // keepView 为 true 时不先清空当前欢迎页，等新数据返回再替换，避免切换智能体时闪白
   initChat(chatid, agentId, keepView) {
     const useLastAgent = agentId === undefined && !chatid
 
@@ -164,7 +165,13 @@ class Chat extends React.Component {
       __streamController = null
     }
 
-    this.setState({ chatid: chatid || null, agentId: agentId || null, viewing: null, defaultDisabled: false })
+    this.setState({
+      chatid: chatid || null,
+      agentId: agentId || null,
+      viewing: null,
+      defaultDisabled: false,
+      agentAvailable: true,
+    })
     if (!keepView) this._ChatMessages.setMessages([], true, null)
     // 新会话标题回到默认智能体名称（默认智能体禁用时同样使用）
     if (!chatid && !keepView && typeof this.props.onAgentChanged === 'function') this.props.onAgentChanged(null)
@@ -198,13 +205,9 @@ class Chat extends React.Component {
           skills: d.skills || [],
           viewing: d.viewing || null,
           defaultDisabled: !!d.defaultDisabled,
+          agentAvailable: d.agentAvailable !== false,
         })
         let messages = d.messages || []
-        // 切换智能体时保留当前欢迎语，只更新推荐问题
-        if (keepView) {
-          const prevWelcome = this._ChatMessages._welcomeMsg
-          if (prevWelcome && messages.length === 1) messages[0].content = prevWelcome.content
-        }
         // 最后一条是用户消息，说明 AI 还在回答中（刷新中断场景）
         if (messages.length > 0 && messages[messages.length - 1].role === 'user') {
           messages = [
@@ -386,7 +389,6 @@ class ChatInput extends React.Component {
 
   render() {
     const _Chat = this.props._Chat
-    const agents = _Chat.state.agents || []
     const viewing = _Chat.state.viewing
     if (viewing) {
       return (
@@ -401,22 +403,9 @@ class ChatInput extends React.Component {
       )
     }
 
-    if (_Chat.state.agents !== null && agents.length === 0 && !_Chat.state.agentId) {
-      return (
-        <div className="chat-input-container">
-          <div className="chat-input text-muted">
-            <div className="w-100 text-center">
-              <i className="mdi mdi-shimmer mr-1" />
-              {$L('你暂无使用 Rex AI 的权限，请联系管理员开通')}
-            </div>
-          </div>
-        </div>
-      )
-    }
-
-    const currentId = _Chat.state.agentId || null
-    const currentUnavailable = currentId !== null && !agents.some((a) => (a.id || null) === currentId)
-    if (_Chat.state.agents !== null && (currentUnavailable || (_Chat.state.defaultDisabled && !currentId))) {
+    // 新对话不做可用性限制，发送消息后由后端提示
+    const currentUnavailable = !!_Chat.state.chatid && _Chat.state.agentAvailable === false
+    if (_Chat.state.agents !== null && currentUnavailable) {
       return (
         <div className="chat-input-container">
           <div className="chat-input text-muted">
@@ -547,8 +536,7 @@ class ChatInput extends React.Component {
     if (this.state.postState !== 0) return
 
     const _Chat = this.props._Chat
-    if (_Chat.state.viewing) return
-    if (Array.isArray(_Chat.state.agents) && _Chat.state.agents.length === 0 && !_Chat.state.agentId) return
+    if (_Chat.state.viewing || _Chat.state.agentAvailable === false) return
 
     // 无文字但有附件（文件/记录等）或技能时允许发送
     if ($empty(this.state.content) && this.state.attach.length === 0 && !this.state.activeSkill) return
@@ -714,7 +702,7 @@ class ChatInput extends React.Component {
         this.setState({ attach })
       })
     } else {
-      RbHighbar.createl('当前页没有可使用数据')
+      RbHighbar.createl($L('当前页没有可使用数据'))
     }
   }
 }
@@ -728,9 +716,13 @@ class ChatWelcome extends React.Component {
     return (
       <div className="chat-welcome">
         <div className="welcome-logo">
-          <img src={`${rb.baseUrl}/assets/img/rex-logo-outline-512x512.png`} alt="AI" />
+          <img src={`${rb.baseUrl}/assets/img/rex-logo-512x512.png`} alt="AI" />
         </div>
-        {!$empty(this.props.welcome) && <p className="welcome-line">{this.props.welcome}</p>}
+        {!$empty(this.props.welcome) && (
+          <p className="welcome-line" key={agentId || 'default'}>
+            {this.props.welcome}
+          </p>
+        )}
         {agents.length > 1 && (
           <ul className="nav nav-tabs nav-tabs-segment welcome-agents">
             {agents.map((a) => {
@@ -747,7 +739,7 @@ class ChatWelcome extends React.Component {
           </ul>
         )}
         {suggests.length > 0 && (
-          <div className="chat-suggest">
+          <div className="chat-suggest" key={`suggest-${agentId || 'default'}`}>
             <div className="welcome-suggest-label">{$L('试试这样说')}</div>
             <div className="welcome-suggest-list">
               {suggests.map((q, idx) => (
@@ -941,6 +933,12 @@ class ChatMessage extends React.Component {
         if (data.error) {
           this._clearStallTimers()
           const msg = typeof data.error === 'string' ? data.error : (data.error && data.error.message) || $L('请求错误')
+          // 与后端 Message.CODE_AGENT_DISABLED 对应，不按错误文案匹配
+          const errorCode = data.errorCode || (data.error && typeof data.error === 'object' ? data.error.errorCode : null)
+          if (errorCode === 'AGENT_DISABLED') {
+            const _Chat = this.props._ChatMessages.props._Chat
+            _Chat && _Chat.setState({ agentAvailable: false })
+          }
           this.setState({ error: msg, waitResp: 0, toolHint: null, stallHint: null })
           return
         }
@@ -1040,6 +1038,9 @@ class ChatMessage extends React.Component {
 
     const contentChanged = prevState.content !== this.state.content || prevState.reasoning !== this.state.reasoning || prevState.error !== this.state.error
     if (contentChanged) this.props._ChatMessages.scrollToBottom()
+    if (this.state.reasoningOpen && this.state.waitResp === 2 && prevState.reasoning !== this.state.reasoning && this._reasoningBody) {
+      this._reasoningBody.scrollTop = this._reasoningBody.scrollHeight
+    }
   }
 
   renderImages() {
@@ -1194,7 +1195,7 @@ class ChatMessage extends React.Component {
               <i className={`icon mdi ai-color ${this.props.agentIcon}`} />
             </span>
           ) : (
-            <img src={`${rb.baseUrl}/assets/img/rex-logo-filled-512x512.png`} alt="AI" />
+            <img src={`${rb.baseUrl}/assets/img/rex-logo-512x512.png`} alt="AI" />
           )}
         </div>
         <div className="msg-content">
@@ -1214,7 +1215,7 @@ class ChatMessage extends React.Component {
                 <span>{thinking ? $L('思考中...') : $L('思考过程')}</span>
               </div>
               {this.state.reasoningOpen && (
-                <div className="reasoning-body">
+                <div className="reasoning-body" ref={(el) => (this._reasoningBody = el)}>
                   <RichContent content={this.state.reasoning} ready={ready} md={ready ? undefined : false} noRich />
                 </div>
               )}
@@ -1247,7 +1248,7 @@ class ChatMessage extends React.Component {
             <div className="msg-text">
               <span className="text-danger">
                 <i className="mdi mdi-alert-circle-outline fs-14 down-1 mr-1" />
-                {this.state.error}
+                {WrapHtml(this.state.error)}
               </span>
             </div>
           )}
@@ -1263,7 +1264,7 @@ class ChatMessage extends React.Component {
   renderError() {
     return (
       <div className="msg-error">
-        <div className="msg-content">{this.state.error || 'UNKNOW ERROR'}</div>
+        <div className="msg-content">{WrapHtml(this.state.error || 'UNKNOW ERROR')}</div>
       </div>
     )
   }
@@ -1529,14 +1530,18 @@ function fetchStream(url, data, onChunk, onDone) {
       if (!response.ok) {
         return response.text().then((text) => {
           let msg = null
+          let errorCode = null
           try {
             const j = JSON.parse(text)
             msg = j.error_msg || j.error || null
+            errorCode = j.errorCode || null
           } catch (e) {
             // 非 JSON 错误响应（如网关页面），使用通用提示
           }
           if (!msg) msg = `${$L('请求错误')} (${response.status})`
-          typeof onChunk === 'function' && onChunk({ error: String(msg) })
+          const err = { error: String(msg) }
+          if (errorCode) err.errorCode = errorCode
+          typeof onChunk === 'function' && onChunk(err)
           finish(false)
         })
       }
@@ -1999,7 +2004,7 @@ class DlgFeedbackInput extends RbAlert {
   }
 
   renderContent() {
-    const presets = ['回答不准确', '缺少内容', '实现不了我的要求', '回答中断了', '内容格式有问题']
+    const presets = [$L('回答不准确'), $L('缺少内容'), $L('实现不了我的要求'), $L('回答中断了'), $L('内容格式有问题')]
     return (
       <div className="ml-6 mr-6">
         <h5 className="mb-2 text-bold">{$L('能告诉我们哪里不对吗')}</h5>

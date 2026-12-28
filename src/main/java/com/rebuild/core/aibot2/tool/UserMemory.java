@@ -20,6 +20,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -272,7 +273,7 @@ public class UserMemory implements Tool {
      */
     private String clear(ID user) {
         ConfigBean[] memories = AibotConfigManager.instance.getUserMemoryConfigs(user);
-        if (memories.length == 0) return "暂无用户记忆，无需清空";
+        if (ArrayUtils.isEmpty(memories)) return "暂无用户记忆，无需清空";
 
         for (ConfigBean cb : memories) {
             Application.getBean(AibotConfigService.class).delete(cb.getID("id"));
@@ -306,7 +307,7 @@ public class UserMemory implements Tool {
      */
     private String list(ID user) {
         ConfigBean[] memories = AibotConfigManager.instance.getUserMemoryConfigs(user);
-        if (memories.length == 0) return String.format("暂无用户记忆（上限 %d 条）", MAX_MEMORIES);
+        if (ArrayUtils.isEmpty(memories)) return String.format("暂无用户记忆（上限 %d 条）", MAX_MEMORIES);
 
         StringBuilder sb = new StringBuilder(String.format(
                 "当前用户记忆（共 %d/%d 条，按记录时间由新到旧）：\n", memories.length, MAX_MEMORIES));

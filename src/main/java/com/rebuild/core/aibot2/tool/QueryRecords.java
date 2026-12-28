@@ -19,6 +19,8 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.service.query.ParseHelper;
 import com.rebuild.utils.CommonsUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -85,7 +87,7 @@ public class QueryRecords implements Tool {
         JSONObject result;
         if (StringUtils.isNotBlank(name)) {
             result = queryByName(entity, primaryField, nameField, queryFields, name, limit, offset, orderBy);
-        } else if (filter != null && !filter.isEmpty()) {
+        } else if (!CollectionUtils.isEmpty(filter)) {
             result = queryByFilter(entity, primaryField, nameField, queryFields, filter, equation, limit, offset, orderBy);
         } else {
             result = queryList(entity, primaryField, nameField, queryFields, limit, offset, orderBy);
@@ -221,7 +223,7 @@ public class QueryRecords implements Tool {
         int totalCount = records.size();
         try {
             Object[] countResult = Application.createQuery(countSql).unique();
-            if (countResult != null && countResult.length > 0 && countResult[0] instanceof Number) {
+            if (!ArrayUtils.isEmpty(countResult) && countResult[0] instanceof Number) {
                 totalCount = ((Number) countResult[0]).intValue();
             }
         } catch (Exception ex) {

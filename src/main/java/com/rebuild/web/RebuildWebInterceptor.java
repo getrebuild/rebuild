@@ -11,6 +11,7 @@ import cn.devezhao.commons.CalendarUtils;
 import cn.devezhao.commons.CodecUtils;
 import cn.devezhao.commons.web.ServletUtils;
 import cn.devezhao.persist4j.engine.ID;
+import com.rebuild.api.RespBody;
 import com.rebuild.core.Application;
 import com.rebuild.core.DefinedException;
 import com.rebuild.core.ServerStatus;
@@ -45,6 +46,7 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 
+import static com.rebuild.core.support.i18n.Language.L;
 import static com.rebuild.web.commons.UseThemeController.THEMES_COLORS;
 
 /**
@@ -252,7 +254,34 @@ public class RebuildWebInterceptor implements AsyncHandlerInterceptor, InstallSt
 
         if (!skipCheckSafeUse) checkSafeUse(ipAddr, re.getRequestUri());
 
+        if (!checkUnsupportedFeature(request, response, re, requestUri)) return false;
+
         return true;
+    }
+
+    /**
+     * 免费版不支持的功能入口统一拦截
+     *
+     * @return false 已输出不支持提示
+     */
+    private boolean checkUnsupportedFeature(HttpServletRequest request, HttpServletResponse response,
+                                            RequestEntry re, String requestUri) throws Exception {
+        if (License.isCommercial()) return true;
+
+        boolean rexAiWorkbench = requestUri.equals("/admin/aibot2") || requestUri.startsWith("/admin/aibot2/");
+        if (!rexAiWorkbench
+                || requestUri.equals("/admin/aibot2/overview")
+                || requestUri.equals("/admin/aibot2/overview/")) {
+            return true;
+        }
+
+        String rexError = L("免费版不支持%s功能 [(查看详情)](https://getrebuild.com/docs/rbv-features)", " Rex AI 工作台");
+        if (re.isHtmlRequest()) {
+            request.getRequestDispatcher("/error/error?msg=" + CodecUtils.urlEncode(rexError)).forward(request, response);
+        } else {
+            ServletUtils.writeJson(response, RespBody.error(rexError).toJSONString());
+        }
+        return false;
     }
 
     @Override

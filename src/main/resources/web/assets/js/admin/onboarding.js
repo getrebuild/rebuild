@@ -72,7 +72,7 @@ class Onboarding extends React.Component {
 }
 
 $(document).ready(() => {
-  if ($storage.get('OnboardingSkip') === new Date().toDateString()) {
+  if (~~$urlp('skip') === 1 && $storage.get('OnboardingSkip') === new Date().toDateString()) {
     location.replace(rb.baseUrl + '/dashboard/home')
     return
   }

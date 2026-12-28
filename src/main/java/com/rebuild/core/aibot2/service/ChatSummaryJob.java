@@ -20,6 +20,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.support.distributed.DistributedJobLock;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -105,7 +106,7 @@ public class ChatSummaryJob extends DistributedJobLock {
      */
     private void summarizeIfNeed(ID chatid, String contents, String summary) {
         JSONArray messages = JSONArray.parseArray(contents);
-        int msgCount = messages == null ? 0 : messages.size();
+        int msgCount = CollectionUtils.size(messages);
 
         if (StringUtils.isNotBlank(summary)) {
             JSONObject old = JSON.parseObject(summary);

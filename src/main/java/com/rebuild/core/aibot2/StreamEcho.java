@@ -10,6 +10,7 @@ package com.rebuild.core.aibot2;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.utils.JSONUtils;
+import org.apache.commons.lang3.StringUtils;
 
 import java.io.PrintWriter;
 import java.util.Set;
@@ -42,6 +43,17 @@ public class StreamEcho {
     }
 
     /**
+     * @param error
+     * @param errorCode
+     * @param writer
+     */
+    public static void error(String error, String errorCode, PrintWriter writer) {
+        JSONObject o = JSONUtils.toJSONObject("error", error);
+        if (StringUtils.isNotBlank(errorCode)) o.put("errorCode", errorCode);
+        writeEcho(o, writer);
+    }
+
+    /**
      * @param content
      * @param writer
      * @param type `_reasoning` `_chatid` `_tool` `_images` 前端有对应渲染逻辑
@@ -59,7 +71,10 @@ public class StreamEcho {
     static void echo(String content, PrintWriter writer, String type, boolean isError) {
         JSONObject o = JSONUtils.toJSONObject(isError ? "error" : "content", content);
         if (type != null) o.put("type", type);
+        writeEcho(o, writer);
+    }
 
+    private static void writeEcho(JSONObject o, PrintWriter writer) {
         String echo = String.format("data: %s\n\n", o);
         writer.write(echo);
         writer.flush();

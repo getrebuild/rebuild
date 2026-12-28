@@ -32,7 +32,7 @@ create table if not exists `user` (
   `DEPT_ID`            char(20) comment '部门',
   `ROLE_ID`            char(20) comment '角色',
   `IS_DISABLED`        char(1) default 'F' comment '是否禁用',
-  `QUICK_CODE`         varchar(50),
+  `QUICK_CODE`         varchar(100),
   `SEQ`                int(11) default '0' comment '显示顺序',
   `EXTERNAL_ID`        varchar(100) comment '外部用户ID',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
@@ -53,7 +53,7 @@ create table if not exists `department` (
   `PARENT_DEPT`        char(20) comment '父级部门',
   `PRINCIPAL_ID`       char(20) comment '负责人',
   `IS_DISABLED`        char(1) default 'F' comment '是否禁用',
-  `QUICK_CODE`         varchar(50),
+  `QUICK_CODE`         varchar(100),
   `SEQ`                int(11) default '0' comment '显示顺序',
   `EXTERNAL_ID`        varchar(100) comment '外部部门ID',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
@@ -69,7 +69,7 @@ create table if not exists `role` (
   `ROLE_ID`            char(20) not null,
   `NAME`               varchar(100) not null comment '角色名称',
   `IS_DISABLED`        char(1) default 'F' comment '是否禁用',
-  `QUICK_CODE`         varchar(50),
+  `QUICK_CODE`         varchar(100),
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
@@ -83,7 +83,7 @@ create table if not exists `role_privileges` (
   `ROLE_ID`            char(20) not null,
   `ENTITY`             int(11) not null default '0' comment '哪个实体',
   `ZERO_KEY`           varchar(50) comment '扩展权限',
-  `DEFINITION`         varchar(4001) comment '实体权限',
+  `DEFINITION`         text(65535) comment '实体权限',
   primary key  (`PRIVILEGES_ID`),
   unique index UIX0_role_privileges (`ROLE_ID`, `ENTITY`, `ZERO_KEY`)
 )Engine=InnoDB;
@@ -103,7 +103,7 @@ create table if not exists `team` (
   `NAME`               varchar(100) not null comment '团队名称',
   `PRINCIPAL_ID`       char(20) comment '负责人',
   `IS_DISABLED`        char(1) default 'F' comment '是否禁用',
-  `QUICK_CODE`         varchar(50),
+  `QUICK_CODE`         varchar(100),
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
@@ -295,7 +295,7 @@ create table if not exists `classification_data` (
   `CODE`               varchar(50) default '0' comment '编码',
   `LEVEL`              smallint(6) default '0' comment '等级',
   `IS_HIDE`            char(1) default 'F' comment '是否隐藏',
-  `QUICK_CODE`         varchar(50),
+  `QUICK_CODE`         varchar(100),
   `COLOR`              varchar(10) comment '颜色',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
   `MODIFIED_BY`        char(20) not null comment '修改人',
@@ -325,7 +325,7 @@ create table if not exists `share_access` (
 create table if not exists `system_config` (
   `CONFIG_ID`          char(20) not null,
   `ITEM`               varchar(100) not null,
-  `VALUE`              varchar(4001) not null,
+  `VALUE`              text(65535) not null,
   primary key  (`CONFIG_ID`),
   unique index UIX0_system_config (`ITEM`)
 )Engine=InnoDB;
@@ -335,7 +335,7 @@ create table if not exists `notification` (
   `MESSAGE_ID`         char(20) not null,
   `FROM_USER`          char(20) not null comment '发送人',
   `TO_USER`            char(20) not null comment '接收人',
-  `MESSAGE`            varchar(4001) comment '内容',
+  `MESSAGE`            text(65535) comment '内容',
   `UNREAD`             char(1) default 'T' comment '是否未读',
   `TYPE`               smallint(6) default '0' comment '消息分类',
   `RELATED_RECORD`     char(20) comment '相关记录',
@@ -502,8 +502,8 @@ create table if not exists `rebuild_api_request` (
   primary key  (`REQUEST_ID`),
   index IX0_rebuild_api_request (`APP_ID`, `REQUEST_TIME`),
   index IX1_rebuild_api_request (`REQUEST_TIME`),
-  fulltext index FIX1_rebuild_api_request (`REQUEST_BODY`),
-  fulltext index FIX2_rebuild_api_request (`RESPONSE_BODY`)
+  fulltext index FIX2_rebuild_api_request (`REQUEST_BODY`),
+  fulltext index FIX3_rebuild_api_request (`RESPONSE_BODY`)
 )Engine=InnoDB;
 
 -- ************ Entity [DataReportConfig] DDL ************
@@ -880,6 +880,62 @@ create table if not exists `robot_sop_step` (
   index IX0_robot_sop_step (`RECORD_ID`, `SOP_ID`, `NODE`, `PREV_STEP`)
 )Engine=InnoDB;
 
+-- ************ Entity [AiflowInstance] DDL ************
+create table if not exists `aiflow_instance` (
+  `INSTANCE_ID`        char(20) not null,
+  `FLOW_ID`            char(20) not null comment '流程定义',
+  `MAIN_RECORD_ID`     char(20) not null comment '主业务记录',
+  `CURRENT_RECORD_ID`  char(20) comment '当前节点记录',
+  `STATE`              smallint(6) not null default '1' comment '状态 (1运行 2等待 3完成 4失败 5终止 6等待齐套)',
+  `CURRENT_NODE`       varchar(100) comment '当前节点',
+  `WAIT_KIND`          smallint(6) comment '等待类型 (1待条件 2待人工复审 3待确认 4待选路 5待齐套)',
+  `CONTEXT`            text(65535) comment '上下文 (定义快照与节点产出)',
+  `STATE_CONTENT`      varchar(1000) comment '状态说明',
+  `DEPTH`              int(11) not null default '0' comment '分叉深度',
+  `PARENT_INSTANCE`    char(20) comment '父流程任务',
+  `START_USER`         char(20) comment '启动人',
+  `STARTED_ON`         datetime null default null comment '开始时间',
+  `FINISHED_ON`        datetime null default null comment '结束时间',
+  `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
+  `MODIFIED_BY`        char(20) not null comment '修改人',
+  `CREATED_BY`         char(20) not null comment '创建人',
+  `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
+  primary key  (`INSTANCE_ID`),
+  index IX0_aiflow_instance (`FLOW_ID`, `STATE`),
+  index IX1_aiflow_instance (`MAIN_RECORD_ID`),
+  index IX2_aiflow_instance (`CURRENT_RECORD_ID`, `STATE`),
+  index IX3_aiflow_instance (`PARENT_INSTANCE`, `STATE`),
+  index IX4_aiflow_instance (`STATE`, `WAIT_KIND`)
+)Engine=InnoDB;
+
+-- ************ Entity [AiflowStep] DDL ************
+create table if not exists `aiflow_step` (
+  `STEP_ID`            char(20) not null,
+  `INSTANCE_ID`        char(20) not null comment '流程任务',
+  `NODE`               varchar(100) not null comment '节点',
+  `NODE_TYPE`          varchar(20) not null comment '节点类型 (START/BIZ/ROUTE/END)',
+  `RECORD_ID`          char(20) comment '节点记录',
+  `STATE`              smallint(6) not null default '1' comment '状态 (1执行 2成功 3失败 4跳过 5等待条件 6等待确认 7等待选路 8等待齐套)',
+  `GATE_SNAPSHOT`      text(65535) comment '条件评估快照',
+  `ROUTE_DECISION`     text(65535) comment '路由决策 (next/reason/confidence)',
+  `OPERATOR`           char(20) comment '操作人',
+  `CONFIRM_USER`       char(20) comment '确认人',
+  `CONFIRM_ON`         datetime null default null comment '确认时间',
+  `STARTED_ON`         datetime null default null comment '开始时间',
+  `FINISHED_ON`        datetime null default null comment '结束时间',
+  `EXEC_CONTENT`       text(65535) comment '执行内容 (工具调用/复核/错误)',
+  `IDEMPOTENCY_KEY`    varchar(200) comment '幂等键',
+  `PREV_STEP`          char(20) comment '上一步',
+  `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
+  `MODIFIED_BY`        char(20) not null comment '修改人',
+  `CREATED_BY`         char(20) not null comment '创建人',
+  `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
+  primary key  (`STEP_ID`),
+  index IX0_aiflow_step (`INSTANCE_ID`, `NODE`),
+  index IX1_aiflow_step (`RECORD_ID`, `STATE`),
+  index IX2_aiflow_step (`IDEMPOTENCY_KEY`)
+)Engine=InnoDB;
+
 -- ************ Entity [TagItem] DDL ************
 create table if not exists `tag_item` (
   `ITEM_ID`            char(20) not null,
@@ -947,13 +1003,15 @@ create table if not exists `aibot_chat` (
   `AGENT_ID`           char(20) comment '使用的智能体',
   `SOURCE`             varchar(40) comment '会话来源',
   `SUMMARY`            longtext comment '会话摘要',
+  `PARENT_CHAT`        char(20) comment '父会话',
   `MODIFIED_ON`        datetime not null default current_timestamp comment '修改时间',
   `MODIFIED_BY`        char(20) not null comment '修改人',
   `CREATED_BY`         char(20) not null comment '创建人',
   `CREATED_ON`         datetime not null default current_timestamp comment '创建时间',
   primary key  (`CHAT_ID`),
   index IX0_aibot_chat (`CREATED_BY`, `MODIFIED_ON`, `CREATED_ON`),
-  index IX1_aibot_chat (`AGENT_ID`, `CREATED_ON`)
+  index IX1_aibot_chat (`AGENT_ID`, `CREATED_ON`),
+  index IX2_aibot_chat (`PARENT_CHAT`)
 )Engine=InnoDB;
 
 -- ************ Entity [ShortUrl] DDL ************
@@ -1043,16 +1101,21 @@ insert into `classification` (`DATA_ID`, `NAME`, `DESCRIPTION`, `OPEN_LEVEL`, `I
 -- Projects
 insert into `project_config` (`CONFIG_ID`, `PROJECT_NAME`, `PROJECT_CODE`, `PRINCIPAL`, `MEMBERS`, `SCOPE`, `CREATED_BY`, `CREATED_ON`, `MODIFIED_BY`, `MODIFIED_ON`)
   values
-  ('050-9000000000000001', 'RB示例项目', 'RB', '001-0000000000000001', '001-9000000000000001', 1, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
+  ('050-9000000000000001', '搭建专属系统', 'RB', '001-0000000000000001', '001-9000000000000001', 1, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
 insert into `project_plan_config` (`CONFIG_ID`, `PROJECT_ID`, `PLAN_NAME`, `SEQ`, `FLOW_STATUS`, `FLOW_NEXTS`)
   values
   ('051-9000000000000001', '050-9000000000000001', '待处理', 1000, 1, '051-9000000000000002,051-9000000000000003'),
   ('051-9000000000000002', '050-9000000000000001', '进行中', 2000, 2, '051-9000000000000001,051-9000000000000003'),
   ('051-9000000000000003', '050-9000000000000001', '已完成', 3000, 3, '051-9000000000000001,051-9000000000000002');
-insert into `project_task` (`TASK_ID`, `PROJECT_ID`, `PROJECT_PLAN_ID`, `TASK_NUMBER`, `TASK_NAME`, `SEQ`, `CREATED_BY`, `CREATED_ON`, `MODIFIED_BY`, `MODIFIED_ON`)
+insert into `project_task` (`TASK_ID`, `PROJECT_ID`, `PROJECT_PLAN_ID`, `TASK_NUMBER`, `TASK_NAME`, `DESCRIPTION`, `SEQ`, `CREATED_BY`, `CREATED_ON`, `MODIFIED_BY`, `MODIFIED_ON`)
   values
-  ('052-9000000000000001', '050-9000000000000001', '051-9000000000000001', 1, 'RB示例任务', 1000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
+  ('052-9000000000000001', '050-9000000000000001', '051-9000000000000001', 1, '系统通用配置', '在 [管理中心 - 通用配置](/admin/systems) 中设置系统名称、LOGO 与安全策略，让系统以企业自己的面貌对外提供服务。\n\n> 详见 [通用配置](https://getrebuild.com/docs/admin/syscfg)', 1000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000002', '050-9000000000000001', '051-9000000000000001', 2, 'Rex AI 配置', '在 [管理中心 - Rex AI 基础配置](/admin/integration/aibot) 中接入模型，再按需配置 [知识库](/admin/integration/aibot-kb)、[技能](/admin/integration/aibot-skills) 与 [工具](/admin/integration/aibot-tools)，让 AI 助手基于企业内部资料回答问题并完成业务操作。\n\n> 详见 [Rex AI 基础配置](https://getrebuild.com/docs/rex-ai/basic)', 2000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000003', '050-9000000000000001', '051-9000000000000001', 3, '上线第一个业务应用', '两种方式任选：\n\n- 用 AI 智能搭建，一句话描述业务需求，由 Rex AI 创建实体、字段与页面\n- 或到 [应用商店](https://getrebuild.com/store/) 下载应用资源包，在 [导入应用资源包](/onboarding) 中上传导入，一次装好现成的业务系统\n\n> 详见 [AI 搭建](https://getrebuild.com/docs/topic/ai-build)', 3000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000004', '050-9000000000000001', '051-9000000000000001', 4, '导入历史数据', '在 [管理中心 - 数据导入](/admin/data/data-imports) 中上传 Excel/CSV，按字段对应关系把存量数据迁入。\n\n> 详见 [数据导入](https://getrebuild.com/docs/admin/data-import)', 4000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000005', '050-9000000000000001', '051-9000000000000001', 5, '邀请同事使用', '在 [管理中心 - 部门用户](/admin/bizuser/users) 中添加部门与用户，再到 [角色权限](/admin/bizuser/role-privileges) 为不同岗位分配权限，让同事登录后看到各自该看的数据。\n\n> 详见 [用户管理](https://getrebuild.com/docs/admin/users) 与 [角色权限](https://getrebuild.com/docs/admin/privileges)', 5000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP),
+  ('052-9000000000000006', '050-9000000000000001', '051-9000000000000001', 6, '更多功能', '按业务需求你可能还需要：\n\n- [审批流程](/admin/robot/approvals) 规范审批\n- [触发器](/admin/robot/triggers) 实现自动赋值与提醒\n- [报表模板](/admin/data/report-templates) 导出数据\n- [仪表盘](/dashboard/home) 图表查看统计\n\n以及 [云存储](/admin/integration/storage)、[邮件与短信](/admin/integration/submail) 并接入 [企业微信](/admin/integration/wxwork)、[钉钉](/admin/integration/dingtalk)、[飞书](/admin/integration/feishu) 与 [手机端](https://getrebuild.com/docs/manual/mobile-h5) 等。\n\n> 详见 [帮助文档](https://getrebuild.com/docs/)', 6000, '001-0000000000000000', CURRENT_TIMESTAMP, '001-0000000000000000', CURRENT_TIMESTAMP);
 
 -- DB Version (see `db-upgrade.sql`)
 insert into `system_config` (`CONFIG_ID`, `ITEM`, `VALUE`)
-  values ('021-9000000000000001', 'DBVer', 83);
+  values ('021-9000000000000001', 'DBVer', 88);

@@ -11,6 +11,8 @@ import cn.devezhao.commons.ObjectUtils;
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
+import com.rebuild.core.metadata.easymeta.DisplayType;
+import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.JSONUtils;
 import org.apache.commons.lang.StringUtils;
@@ -106,8 +108,22 @@ public class TableChart extends ChartData {
                     continue;
                 }
 
+                String sumsSql;
+                FormatCalc calc = N.getFormatCalc();
+                if (FormatCalc._FORMULA == calc) {
+                    sumsRow[i] = 0d;
+                    continue;
+                } else if (FormatCalc.NONE == calc) {
+                    DisplayType dt = EasyMetaFactory.getDisplayType(N.getField());
+                    sumsSql = String.format("%s(%s)",
+                            dt == DisplayType.NUMBER || dt == DisplayType.DECIMAL ? FormatCalc.SUM : FormatCalc.COUNT,
+                            N.getFieldSqlName());
+                } else {
+                    sumsSql = N.getSqlName();
+                }
+
                 String sql = String.format("select %s from %s where %s",
-                        N.getSqlName(), getSourceEntity().getName(), getFilterSql(N));
+                        sumsSql, getSourceEntity().getName(), getFilterSql(N));
                 Object[] res = createQuery(sql).unique();
                 sumsRow[i] = res == null ? 0d : ObjectUtils.toDouble(res[0]);
             }

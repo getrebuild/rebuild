@@ -10,6 +10,7 @@ package com.rebuild.core.aibot2.tool;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.aibot2.AibotContextHolder;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.LinkedHashSet;
@@ -32,7 +33,7 @@ public class LoadTools implements Tool {
     public Object tool(String arguments) throws Exception {
         JSONObject args = ToolHelper.parseObject(arguments);
         JSONArray tools = args == null ? null : args.getJSONArray("tools");
-        if (tools == null || tools.isEmpty()) {
+        if (CollectionUtils.isEmpty(tools)) {
             throw new KnownToolException("请提供要加载的工具名称列表 tools");
         }
 

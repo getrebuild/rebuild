@@ -1,0 +1,68 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <th:block th:replace="~{/_include/header}" />
+    <title>[[${bundle.L('任务中心')}]]</title>
+    <link rel="stylesheet" type="text/css" th:href="@{/assets/css/files.css}" />
+    <style>
+      .todo-center .file-operator h5 {
+        margin: 0;
+        line-height: 34px;
+        font-size: 14px;
+        font-weight: bold;
+      }
+      .todo-center .badge {
+        font-weight: normal;
+        font-size: 12px;
+        padding: 3px 6px;
+        min-width: 21px;
+        line-height: 1;
+        border-radius: 99px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="rb-wrapper rb-fixed-sidebar rb-collapsible-sidebar rb-collapsible-sidebar-hide-logo rb-aside">
+      <th:block th:replace="~{/_include/nav-top}" />
+      <th:block th:replace="~{/_include/nav-left(active='nav_entity--TODO')}" />
+      <div class="rb-content rb-no-padding">
+        <aside class="page-aside widgets">
+          <div class="aside-content">
+            <div class="content">
+              <div class="aside-header">
+                <span class="title">[[${bundle.L('任务中心')}]]</span>
+                <p class="description">[[${bundle.L('汇总待你处理的任务与事项')}]]</p>
+              </div>
+            </div>
+            <div class="aside-nav collapse">
+              <ul class="nav" id="todoSources"></ul>
+            </div>
+          </div>
+        </aside>
+        <div class="main-content container-fluid todo-center">
+          <div class="file-header approval-header">
+            <div class="file-operator">
+              <div class="row">
+                <div class="col-5">
+                  <h5 id="todoSourceTitle">[[${bundle.L('全部')}]]</h5>
+                </div>
+                <div class="col-7 text-right">
+                  <button class="btn btn-secondary" type="button" id="todoRefresh"><i class="icon mdi mdi-refresh"></i> [[${bundle.L('刷新')}]]</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="file-viewport approval-viewport">
+            <div id="todoList">
+              <div class="list-nodata">
+                <th:block th:replace="~{/_include/spinner}" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <th:block th:replace="~{/_include/footer}" />
+    <script th:src="@{/assets/js/todo/todo.js}" type="text/babel"></script>
+  </body>
+</html>

@@ -13,6 +13,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.aibot2.service.AibotConfigManager;
+import com.rebuild.core.aibot2.tool.ToolHelper;
 import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.aibot2.vector.ListData;
 import com.rebuild.core.aibot2.vector.RecordData;
@@ -29,6 +30,8 @@ import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
+import okhttp3.HttpUrl;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.io.FileUtils;
 import org.apache.commons.lang3.StringUtils;
 import org.jsoup.Jsoup;
@@ -74,7 +77,11 @@ public class KnowledgeBuilder {
     // 专用串行构建队列。单线程保证同一知识库不会并发构建（避免页面删插竞态），
     // 且不占用全局 TaskExecutors 单线程队列，避免长耗时构建阻塞系统日志等任务
     private static final ExecutorService BUILD_EXEC = new ThreadPoolExecutor(
-            1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>());
+            1, 1, 0L, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(), r -> {
+        Thread thread = new Thread(r, "AibotKnowledgeBuilder");
+        thread.setDaemon(true);
+        return thread;
+    });
 
     // 已排队待执行的构建任务（同一知识库只允许排队一个）
     private static final Set<ID> PENDING_BUILDS = ConcurrentHashMap.newKeySet();
@@ -204,7 +211,7 @@ public class KnowledgeBuilder {
      * @return
      */
     private static String sourcePagesJson(List<Integer> sourcePages) {
-        if (sourcePages == null || sourcePages.isEmpty()) return null;
+        if (CollectionUtils.isEmpty(sourcePages)) return null;
         // 字段上限 1000 字符，90 个 int 页码最多 991 字符
         List<Integer> pages = sourcePages.size() > 90 ? sourcePages.subList(0, 90) : sourcePages;
         return JSON.toJSONString(pages);
@@ -277,9 +284,9 @@ public class KnowledgeBuilder {
             case SOURCE_URL: {
                 String url = config.getString("url");
                 if (StringUtils.isBlank(url)) return null;
-                CommonsUtils.checkUrlSafe(url);
+                HttpUrl targetUrl = ToolHelper.checkUrlSafe(url);
                 try {
-                    String html = OkHttpUtils.get(url);
+                    String html = OkHttpUtils.get(ToolHelper.newSafeHttpClient(0, true), targetUrl, null, null);
                     return Jsoup.parse(html).text();
                 } catch (Exception e) {
                     log.error("Failed to fetch URL: {}", url, e);
@@ -376,7 +383,7 @@ public class KnowledgeBuilder {
             log.warn("Failed to read images manifest : {}", manifest, e);
             return images;
         }
-        if (entries == null || entries.isEmpty()) return images;
+        if (CollectionUtils.isEmpty(entries)) return images;
 
         Set<String> pageKeywords = StringUtils.isBlank(pageText)
                 ? Collections.<String>emptySet() : keywordsOf(pageText);
@@ -429,7 +436,7 @@ public class KnowledgeBuilder {
         if (!manifest.isFile()) return;
         try {
             JSONArray entries = JSON.parseArray(FileUtils.readFileToString(manifest, StandardCharsets.UTF_8));
-            if (entries == null || entries.isEmpty()) return;
+            if (CollectionUtils.isEmpty(entries)) return;
 
             boolean changed = false;
             for (Object o : entries) {
@@ -454,7 +461,7 @@ public class KnowledgeBuilder {
 
     private static Set<String> keywordsOfManifest(JSONObject item) {
         JSONArray keywords = item.getJSONArray("keywords");
-        if (keywords != null) {
+        if (!CollectionUtils.isEmpty(keywords)) {
             Set<String> set = new HashSet<>();
             for (Object kw : keywords) {
                 if (kw == null) continue;

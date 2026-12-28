@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.aibot2.knowledge;
 
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -39,7 +40,7 @@ public class TableChunkStrategy implements ChunkStrategy {
 
         // 按行分割（表格数据每行一条记录）
         String[] lines = content.split("\n");
-        if (lines.length == 0) return chunks;
+        if (ArrayUtils.isEmpty(lines)) return chunks;
 
         // 第一行通常是表头，Markdown 表格还有一行分隔线
         String header = lines[0];

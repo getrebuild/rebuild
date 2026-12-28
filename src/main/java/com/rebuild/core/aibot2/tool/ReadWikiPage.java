@@ -44,6 +44,7 @@ public class ReadWikiPage implements Tool {
         }
 
         AibotAgent agent = AibotContextHolder.getAgent();
+        // 与 tools/skills 一致：null 表示默认不限制（可用全部启用知识库），空集合表示自定义但未选中任何知识库
         Set<ID> scope = agent != null ? agent.getKnowledgeBases() : null;
         if (scope != null && scope.isEmpty()) {
             return JSONUtils.toJSONObject(

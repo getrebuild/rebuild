@@ -19,7 +19,9 @@
               <p>[[${bundle.L('统一管理模型与会话，查看用量与状态，让 AI 能力在业务中持续生长')}]]</p>
               <div class="hero-actions">
                 <a class="btn btn-glass" th:href="@{/admin/aibot2/chats}">[[${bundle.L('查看会话')}]]</a>
-                <a class="btn btn-glass" href="https://getrebuild.com/market/build-your-system#ai-custom" target="_blank">[[${bundle.L('定制智能应用')}]]</a>
+                <a class="btn btn-glass" href="https://getrebuild.com/market/build-your-system#ai-custom" target="_blank" rel="noopener noreferrer"
+                  ><i class="icon mdi mdi-ruler-square-compass icon-left"></i>[[${bundle.L('定制智能应用')}]]</a
+                >
               </div>
             </div>
             <div class="config-overview">
@@ -34,10 +36,10 @@
                   <span class="config-name">[[${bundle.L('微应用')}]]</span>
                   <b class="J_cfg-minapps">0</b>
                 </a>
-                <a class="config-item" th:href="@{/admin/aibot2/aiprocesses}">
+                <a class="config-item" th:href="@{/admin/aibot2/aiflows}">
                   <span class="config-icon"><i class="icon mdi mdi-auto-fix"></i></span>
                   <span class="config-name">[[${bundle.L('AI 编排')}]]</span>
-                  <b class="J_cfg-aiprocess">0</b>
+                  <b class="J_cfg-aiflow">0</b>
                 </a>
                 <a class="config-item" th:href="@{/admin/aibot2/kb}">
                   <span class="config-icon"><i class="icon mdi mdi-book-search-outline"></i></span>
@@ -87,7 +89,7 @@
                 <div class="delta">[[${bundle.L('含内部调用')}]]</div>
               </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2 mb-3" th:if="${T(com.rebuild.core.support.License).isCommercial()}">
+            <div class="col-6 col-md-4 col-xl-2 mb-3">
               <div class="stat">
                 <div class="label">[[${bundle.L('智能应用用量')}]]</div>
                 <div class="value J_app-usage">0</div>
@@ -104,11 +106,11 @@
           </div>
 
           <div class="row">
-            <div th:class="${T(com.rebuild.core.support.License).isCommercial()} ? 'col-lg-8' : 'col-lg-12'">
+            <div class="col-lg-8">
               <div class="card">
                 <div class="card-header card-header-divider d-flex align-items-center justify-content-between">
                   <span>[[${bundle.L('最近会话')}]]</span>
-                  <a class="fs-13" th:if="${T(com.rebuild.core.support.License).isCommercial()}" th:href="@{/admin/aibot2/chats}">[[${bundle.L('查看全部')}]]</a>
+                  <a class="fs-13" th:href="@{/admin/aibot2/chats}">[[${bundle.L('查看全部')}]]</a>
                 </div>
                 <div class="card-body card-body-loading">
                   <table class="table table-hover mb-0">
@@ -134,7 +136,7 @@
               </div>
             </div>
 
-            <div class="col-lg-4" th:if="${T(com.rebuild.core.support.License).isCommercial()}">
+            <div class="col-lg-4">
               <div class="card">
                 <div class="card-header card-header-divider d-flex align-items-center justify-content-between">
                   <span>[[${bundle.L('智能应用')}]]</span>

@@ -191,5 +191,6 @@ module.exports = {
     RbScroller: true,
     $renderStats: true,
     Select2: true,
+    Drawflow: true,
   },
 }

@@ -26,6 +26,7 @@ import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -103,7 +104,7 @@ public class BuildField implements Tool, AdminGuard {
 
         } else if (dt == DisplayType.PICKLIST || dt == DisplayType.MULTISELECT) {
             options = args.getJSONArray("options");
-            if (options == null || options.isEmpty()) {
+            if (CollectionUtils.isEmpty(options)) {
                 throw new KnownToolException("下拉列表/多选字段必须指定选项 (options)，如 [\"选项1\", \"选项2\"]");
             }
 

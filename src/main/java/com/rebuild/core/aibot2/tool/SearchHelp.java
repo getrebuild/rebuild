@@ -12,6 +12,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.utils.OkHttpUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.URLEncoder;
@@ -77,7 +78,7 @@ public class SearchHelp implements Tool {
         }
 
         JSONArray hits = resp.getJSONArray("results");
-        if (hits == null || hits.isEmpty()) {
+        if (CollectionUtils.isEmpty(hits)) {
             JSONObject ret = new JSONObject();
             ret.put("status", "ok");
             ret.put("keyword", keyword);

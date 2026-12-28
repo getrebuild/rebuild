@@ -20,6 +20,7 @@ import com.rebuild.core.aibot2.vector.VectorData;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.md.MarkdownUtils;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
 import java.util.ArrayList;
@@ -226,7 +227,7 @@ public class WikiCompiler {
         String resp = chat(Prompts.get("wiki-outline"), input);
         JSONObject json = parseJson(resp);
         JSONArray arr = json.getJSONArray("pages");
-        if (arr == null || arr.isEmpty()) return new ArrayList<>();
+        if (CollectionUtils.isEmpty(arr)) return new ArrayList<>();
 
         Map<String, OutlinePage> pages = new LinkedHashMap<>();
         Set<Integer> assigned = new HashSet<>();
