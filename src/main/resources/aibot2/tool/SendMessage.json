@@ -15,7 +15,7 @@
         },
         "content": {
           "type": "string",
-          "description": "通知内容，支持 Markdown，最多 4000 字（必填）"
+          "description": "通知内容，支持 Markdown（必填）"
         },
         "channels": {
           "type": ["string", "array"],

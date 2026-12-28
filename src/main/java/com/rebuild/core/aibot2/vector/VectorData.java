@@ -18,7 +18,6 @@ public interface VectorData {
     String N = "\n";
     String NN = "\n\n";
 
-    int MAX_VECTOR_LENGTH = 65535;
     /**
      * 知识库图片描述清单文件名
      */
@@ -28,7 +27,7 @@ public interface VectorData {
      */
     String SOURCE_PAGE_MARKER = "[[__RB_PAGE:%d__]]";
     /**
-     * 知识库构建的单份资料上限，与文档解析缓冲一致（聊天推送仍用 {@link #MAX_VECTOR_LENGTH}）
+     * 单份资料上限，与文档解析缓冲一致
      */
     int MAX_DOCUMENT_LENGTH = 50 * 1024 * 1024;
 
@@ -46,17 +45,5 @@ public interface VectorData {
     static String flatten(String text) {
         if (text == null) return "";
         return text.replace("\r", " ").replace("\n", " ");
-    }
-
-    /**
-     * 超长内容截断，保留原始长度提示
-     *
-     * @param text
-     * @return
-     */
-    static String truncate(String text) {
-        if (text == null || text.length() <= MAX_VECTOR_LENGTH) return text;
-        return text.substring(0, MAX_VECTOR_LENGTH)
-                + NN + "... (内容已截断，原始长度 " + text.length() + " 字符)";
     }
 }

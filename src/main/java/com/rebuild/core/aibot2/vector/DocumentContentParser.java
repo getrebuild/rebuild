@@ -145,8 +145,7 @@ class DocumentContentParser {
 
             ImageResult imageResult = describeEmbeddedImages(embeddedImages);
             writeImagesManifest(embeddedImages);
-            String content = mergeContentAndImages(body, imageResult.text,
-                    imagesDir == null ? VectorData.MAX_VECTOR_LENGTH : VectorData.MAX_DOCUMENT_LENGTH);
+            String content = mergeContentAndImages(body, imageResult.text, VectorData.MAX_DOCUMENT_LENGTH);
             boolean complete = imageResult.complete && persisted;
 
             if (StringUtils.isBlank(body)
