@@ -158,6 +158,10 @@ html.theme-dark2 .rb-prompt-editor .CodeMirror-focused {
   background-color: var(--rb-dark-bg);
   border-color: var(--rb-theme-color);
   color: var(--rb-dark-text);
+}
+
+html.theme-dark2 .form-control:focus,
+html.theme-dark2 .rb-prompt-editor .EasyMDEContainer:focus-within {
   box-shadow: none;
 }
 

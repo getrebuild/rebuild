@@ -735,6 +735,10 @@ html:not(.theme-dark2) body .rb-prompt-editor .CodeMirror {
 html:not(.theme-dark2) body .form-control:focus,
 html:not(.theme-dark2) body .rb-prompt-editor .CodeMirror-focused {
   border-color: var(--rex-primary);
+}
+
+html:not(.theme-dark2) body .form-control:focus,
+html:not(.theme-dark2) body .rb-prompt-editor .EasyMDEContainer:focus-within {
   box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb), 0.12);
 }
 
