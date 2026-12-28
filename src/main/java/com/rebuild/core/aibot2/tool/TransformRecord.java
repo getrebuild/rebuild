@@ -43,6 +43,11 @@ public class TransformRecord implements Tool {
     }
 
     @Override
+    public boolean isOnDemand() {
+        return true;
+    }
+
+    @Override
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
 
