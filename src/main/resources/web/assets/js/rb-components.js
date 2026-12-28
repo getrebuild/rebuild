@@ -2049,7 +2049,7 @@ class PromptEditor extends React.Component {
 
     const content = groups.map((g) => (
       <RF key={g.title}>
-        {g.title && <div className="dropdown-header">{g.title}</div>}
+        {g.title && <div className="dropdown-item-text">{g.title}</div>}
         {g.items.map((t) => {
           const desc = t.userDescription || t.description || ''
           return (
