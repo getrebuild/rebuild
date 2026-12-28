@@ -294,7 +294,6 @@ html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a {
 
 html:not(.theme-dark2) body .rb-left-sidebar.v2 .sidebar-elements li > a {
   border-radius: 10px;
-  font-size: 13.5px;
 }
 
 html:not(.theme-dark2) body .rb-left-sidebar .sidebar-elements > li > a > span {
@@ -556,7 +555,6 @@ html:not(.theme-dark2) body .syscfg .card-body > h5 {
 
 html:not(.theme-dark2) body .btn {
   border-radius: 9px;
-  font-size: 13.5px;
 }
 
 html:not(.theme-dark2) body .btn-primary,

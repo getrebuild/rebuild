@@ -90,10 +90,8 @@ class TodoList extends React.Component {
                   <DateShow date={it.time} />
                 </span>
               )}
-              {it.badge && it.badge[0] && (
-                <span className={`badge badge-${it.badge[1] || 'warning'}`}>{it.badge[0]}</span>
-              )}
-              {this._ops(it)}
+              {it.badge && it.badge[0] && <span className={`badge badge-${it.badge[1] || 'warning'}`}>{it.badge[0]}</span>}
+              <span className="ml-2">{this._ops(it)}</span>
             </div>
           </div>
         ))}
@@ -113,11 +111,7 @@ class TodoList extends React.Component {
         {!showMore && (
           <div className="mt-6" style={{ paddingBottom: 7 }}>
             <div className="loadmore-line">
-              <span>
-                {this.props.truncated
-                  ? $L('仅显示部分任务，更多请到对应来源查看')
-                  : $L('已显示全部')}
-              </span>
+              <span>{this.props.truncated ? $L('仅显示部分任务，更多请到对应来源查看') : $L('已显示全部')}</span>
             </div>
           </div>
         )}
@@ -133,13 +127,7 @@ class TodoList extends React.Component {
         return (
           <React.Fragment key={act.action}>
             {act.options.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className="btn btn-light btn-sm ml-1"
-                title={act.label}
-                disabled={acting}
-                onClick={() => this.props.onAction(item, act, { target: opt.value })}>
+              <button key={opt.value} type="button" className="btn btn-light btn-sm ml-1" title={act.label} disabled={acting} onClick={() => this.props.onAction(item, act, { target: opt.value })}>
                 {$L('选择')} {opt.label}
               </button>
             ))}
@@ -168,26 +156,12 @@ class TodoCommentDlg extends RbAlert {
       <div>
         {this.props.title && <h5 className="mt-0 mb-2">{this.props.title}</h5>}
         {this.props.message && <div className="text-muted mb-2">{this.props.message}</div>}
-        <textarea
-          className="form-control form-control-sm"
-          rows="3"
-          autoFocus
-          value={this.state.comment}
-          onChange={(e) => this.setState({ comment: e.target.value })}
-        />
+        <textarea className="form-control form-control-sm" rows="3" autoFocus value={this.state.comment} onChange={(e) => this.setState({ comment: e.target.value })} />
         <div className="mt-3">
-          <button
-            type="button"
-            className="btn btn-secondary btn-space"
-            disabled={this.state.submitting}
-            onClick={() => this.hide()}>
+          <button type="button" className="btn btn-secondary btn-space" disabled={this.state.submitting} onClick={() => this.hide()}>
             {$L('取消')}
           </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-space"
-            disabled={this.state.submitting}
-            onClick={() => this._submit()}>
+          <button type="button" className="btn btn-danger btn-space" disabled={this.state.submitting} onClick={() => this._submit()}>
             {this.props.submitText || $L('确定')}
           </button>
         </div>
@@ -224,10 +198,7 @@ $(document).ready(function () {
   }
 
   function renderSources() {
-    renderRbcomp(
-      <TodoSources sources={state.sources} current={state.currentSource} onSelect={selectSource} />,
-      'todoSources',
-    )
+    renderRbcomp(<TodoSources sources={state.sources} current={state.currentSource} onSelect={selectSource} />, 'todoSources')
   }
 
   function renderList() {
@@ -317,14 +288,10 @@ $(document).ready(function () {
         loadItems()
         loadSources()
       }
-      $.post(
-        '/todo/action',
-        JSON.stringify({ source: item.source, id: item.id, action: act.action, ...(params || {}) }),
-        (res) => {
-          if (res.error_code === 0) finish($L('操作已提交'), null)
-          else finish(null, res.error_msg || $L('操作失败'))
-        },
-      ).fail(() => {
+      $.post('/todo/action', JSON.stringify({ source: item.source, id: item.id, action: act.action, ...(params || {}) }), (res) => {
+        if (res.error_code === 0) finish($L('操作已提交'), null)
+        else finish(null, res.error_msg || $L('操作失败'))
+      }).fail(() => {
         state.acting = false
         onClose && onClose()
         RbHighbar.error($L('网络请求失败，请稍后重试'))
@@ -337,14 +304,7 @@ $(document).ready(function () {
       return
     }
     if (act.needComment) {
-      renderRbcomp(
-        <TodoCommentDlg
-          title={act.label}
-          message={act.confirm || ''}
-          submitText={act.label}
-          onDone={(comment, close) => submit({ comment: comment }, close)}
-        />,
-      )
+      renderRbcomp(<TodoCommentDlg title={act.label} message={act.confirm || ''} submitText={act.label} onDone={(comment, close) => submit({ comment: comment }, close)} />)
       return
     }
     if (act.confirm) {
