@@ -1049,6 +1049,11 @@ html:not(.theme-dark2) body .file-list:not(.inview) .file-list-item.active > div
   border-right-color: var(--rex-primary-weak);
 }
 
+/* 列表加载完成提示底色跟随页面背景 */
+html:not(.theme-dark2) body .loadmore-line > span {
+  background-color: var(--rex-bg);
+}
+
 html:not(.theme-dark2) body .protable .table {
   border-bottom-color: var(--rex-line);
 }

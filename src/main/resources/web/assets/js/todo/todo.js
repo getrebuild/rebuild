@@ -81,8 +81,12 @@ class TodoList extends React.Component {
               <div className="extras">
                 {it.sourceLabel && <span>{it.sourceLabel}</span>}
                 {it.subtitle && <span>{it.subtitle}</span>}
+                {it.description && (
+                  <span className="desc" title={it.description}>
+                    {it.description}
+                  </span>
+                )}
               </div>
-              {it.description && <div className="text-muted small mt-1">{it.description}</div>}
             </div>
             <div className="info w-auto">
               {it.time && (
