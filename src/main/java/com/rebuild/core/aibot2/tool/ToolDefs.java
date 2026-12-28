@@ -31,6 +31,7 @@ import com.rebuild.utils.CommonsUtils;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -78,6 +79,7 @@ public class ToolDefs {
         register(new GetRecord());
         register(new StatisticsData());
         register(new UpsertRecord());
+        register(new TransformRecord());
         register(new QueryClassification());
         register(new CreateFeed());
         register(new SendMessage());
