@@ -11,13 +11,13 @@ import cn.devezhao.persist4j.engine.ID;
 import com.rebuild.utils.AES;
 
 /**
- * 公开会话分享 key（无状态，chatid + 签发时间加密，7 天有效）
+ * 公开会话分享 key（无状态，chatid + 签发时间加密，30 天有效）
  *
  * @author RB
  */
 public class PubShareKey {
 
-    private static final long EXPIRE_SECONDS = 7 * 24 * 3600L;
+    private static final long EXPIRE_SECONDS = 30 * 24 * 3600L;
 
     /**
      * @param chatid
