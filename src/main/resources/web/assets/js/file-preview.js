@@ -505,7 +505,7 @@ class FileShare extends RbAlert {
         <div className="form-group mb-2">
           <label className="text-dark text-bold">{this.props.title || $L('分享链接')}</label>
           <div className="input-group input-group-sm">
-            <input className="form-control form-control-sm bg-transparent" value={this.state.shareUrl || ''} readOnly onClick={(e) => $(e.target).select()} />
+            <input className="form-control form-control-sm bg-transparent text-dark" value={this.state.shareUrl || ''} readOnly onClick={(e) => $(e.target).select()} />
             <span className="input-group-append">
               <button type="button" className="btn btn-secondary" ref={(c) => (this._$copy = c)} title={$L('复制')}>
                 <i className="icon mdi mdi-content-copy" />
@@ -523,25 +523,34 @@ class FileShare extends RbAlert {
             </span>
           </div>
         </div>
-        <div className="expires">
-          <ul className="list-unstyled">
-            {EXPIRES_TIME.map((item) => {
-              return (
-                <li key={`time-${item[0]}`} className={`list-inline-item ${this.state.time === item[0] && 'active'}`}>
-                  <a onClick={(e) => this._changeTime(e)} data-time={item[0]} _title={` ${$L('有效')}`}>
-                    {item[1]}
-                  </a>
-                </li>
-              )
-            })}
-          </ul>
-        </div>
+        {this.props.pubShare ? (
+          <div className="mt-4" />
+        ) : (
+          <div className="expires">
+            <ul className="list-unstyled">
+              {EXPIRES_TIME.map((item) => {
+                return (
+                  <li key={`time-${item[0]}`} className={`list-inline-item ${this.state.time === item[0] && 'active'}`}>
+                    <a onClick={(e) => this._changeTime(e)} data-time={item[0]} _title={` ${$L('有效')}`}>
+                      {item[1]}
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+        )}
       </div>
     )
   }
 
   componentDidMount() {
     super.componentDidMount && super.componentDidMount()
+
+    if (this.props.pubShare) {
+      this._loadPubShare()
+      return
+    }
 
     this._filePath = this.props.file
     if ($regex.isId(this.props.file)) {
@@ -556,6 +565,18 @@ class FileShare extends RbAlert {
     } else {
       this._loadExists()
     }
+  }
+
+  // 公开会话分享
+  _loadPubShare() {
+    const { agentId, vkey, chatid } = this.props.pubShare
+    $.get(`/aibot/pub/${agentId}/chat-share?chatid=${chatid || ''}&vkey=${$encode(vkey || '')}`, (res) => {
+      if (res.error_code > 0) {
+        RbHighbar.create(res.error_msg || $L('分享失败'))
+        return
+      }
+      this._showShareUrl((res.data || {}).shareUrl)
+    })
   }
 
   // 已有有效分享则直接使用，避免打开弹窗即重置有效期

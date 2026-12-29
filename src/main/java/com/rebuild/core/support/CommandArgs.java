@@ -86,6 +86,7 @@ public class CommandArgs {
     public static final String _EnableSystemOps = "_EnableSystemOps";
     public static final String _AiBotDisOnDemand = "_AiBotDisOnDemand";
     public static final String _RateLimitersFactor = "_RateLimitersFactor";
+    public static final String _DbIndexAdvisor = "_DbIndexAdvisor";
 
     // --
 

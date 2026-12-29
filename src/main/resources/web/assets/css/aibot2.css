@@ -525,7 +525,8 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   margin-left: 0;
 }
 
-.aibot-chats .aibot-chat-summary {
+.aibot-chats .aibot-chat-summary,
+.aibot-overview .aibot-chat-summary {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -540,14 +541,16 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   border-radius: 3px;
 }
 
-.aibot-chats .aibot-chat-summary > span {
+.aibot-chats .aibot-chat-summary > span,
+.aibot-overview .aibot-chat-summary > span {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.aibot-chats .aibot-chat-summary-icon {
+.aibot-chats .aibot-chat-summary-icon,
+.aibot-overview .aibot-chat-summary-icon {
   flex: none;
   font-size: 14px;
 }

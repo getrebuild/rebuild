@@ -117,6 +117,33 @@ public class SMSender {
     }
 
     /**
+     * 同步发送邮件，异常仅记录日志
+     *
+     * @param to
+     * @param subject
+     * @param content
+     */
+    public static void sendMailQuietly(String to, String subject, String content) {
+        sendMailQuietly(to, subject, content, null);
+    }
+
+    /**
+     * 同步发送邮件，异常仅记录日志
+     *
+     * @param to
+     * @param subject
+     * @param content
+     * @param attach
+     */
+    public static void sendMailQuietly(String to, String subject, String content, File[] attach) {
+        try {
+            sendMail(to, subject, content, attach);
+        } catch (Exception ex) {
+            log.error("Email send error : {}, {}", to, subject, ex);
+        }
+    }
+
+    /**
      * @param to
      * @param subject
      * @param content
@@ -381,6 +408,20 @@ public class SMSender {
                 if (cb != null) cb.onComplete(ex);
             }
         });
+    }
+
+    /**
+     * 同步发送短信，异常仅记录日志
+     *
+     * @param to
+     * @param content
+     */
+    public static void sendSMSQuietly(String to, String content) {
+        try {
+            sendSMS(to, content);
+        } catch (Exception ex) {
+            log.error("SMS send error : {}, {}", to, content, ex);
+        }
     }
 
     /**

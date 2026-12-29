@@ -5639,7 +5639,8 @@ pre.unstyle {
 }
 
 .code-editor.code-editor-fullscreen,
-.code-editor.code-editor-fullscreen .CodeMirror {
+.code-editor.code-editor-fullscreen .CodeMirror,
+.rb-prompt-editor.code-editor-fullscreen {
   position: fixed !important;
   top: 0;
   left: 0;
@@ -5649,8 +5650,14 @@ pre.unstyle {
 
 .code-editor.code-editor-fullscreen,
 .code-editor.code-editor-fullscreen .CodeMirror,
-.code-editor.code-editor-fullscreen .code-editor-actions {
+.code-editor.code-editor-fullscreen .code-editor-actions,
+.rb-prompt-editor.code-editor-fullscreen {
   z-index: 1002;
+}
+
+/* 弹窗 .modal-dialog 的 transform 会让内部 fixed 相对弹窗定位，全屏时取消 */
+.modal.show .modal-dialog:has(.rb-prompt-editor.code-editor-fullscreen) {
+  transform: none;
 }
 
 .code-editor.code-editor-fullscreen textarea.formula-code {
@@ -5677,7 +5684,8 @@ pre.unstyle {
 }
 
 .code-editor:hover .code-editor-actions,
-.rb-prompt-editor:hover .code-editor-actions {
+.rb-prompt-editor:hover .code-editor-actions,
+.rb-prompt-editor.code-editor-fullscreen .code-editor-actions {
   opacity: 1;
 }
 
@@ -7478,6 +7486,25 @@ input[type='password']::-ms-clear {
   height: auto;
   overflow-y: hidden;
   min-height: 120px !important;
+}
+
+.rb-prompt-editor.code-editor-fullscreen {
+  padding: 16px;
+  background-color: var(--rex-card, #fff);
+}
+
+.rb-prompt-editor.code-editor-fullscreen .EasyMDEContainer {
+  height: 100%;
+}
+
+.rb-prompt-editor.code-editor-fullscreen .CodeMirror {
+  height: 100%;
+}
+
+.rb-prompt-editor.code-editor-fullscreen .CodeMirror-scroll {
+  height: 100% !important;
+  overflow-y: auto !important;
+  min-height: 0 !important;
 }
 
 .rb-prompt-editor .dropdown-menu > .dropdown-item > em {

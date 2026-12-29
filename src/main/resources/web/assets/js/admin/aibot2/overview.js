@@ -59,6 +59,12 @@ const ChatRows = ({ rows }) => {
         <a className="d-inline-block text-truncate align-bottom" style={{ maxWidth: 280 }} href={`${rb.baseUrl}/aibot/chat#chatid=${row.id}`} target="_blank" rel="noreferrer" title={row.subject}>
           {row.subject || $L('（无主题）')}
         </a>
+        {row.summary && (
+          <div className="aibot-chat-summary" title={row.summary}>
+            <i className="mdi mdi-shimmer ai-color aibot-chat-summary-icon" />
+            <span>{row.summary}</span>
+          </div>
+        )}
       </td>
       <td className="text-muted">{row.userName || '-'}</td>
       <td>{ovFormatToken(row.token)}</td>
@@ -122,20 +128,20 @@ const UsageRows = ({ rows }) => {
     <tr key={`${row.type}-${row.id}`}>
       <td>
         <a className="agent-card-head mb-0" href={row.href} title={row.name}>
-          <span className={`agent-icon-tile ${row.type === 'minapp' ? 'tile-minapp' : ''}`}>
+          <span className={`agent-icon-tile ${row.type === 'minapp' ? 'tile-minapp' : row.type === 'aiflow' ? 'tile-aiflow' : ''}`}>
             <i className={`icon mdi ${row.icon || 'mdi-shimmer'} ai-color fs-16`} />
           </span>
           <span className="text-truncate">
             <span className="d-block text-truncate">{row.name}</span>
             <span className="d-block fs-12 text-muted">
-              {row.type === 'agent' ? $L('智能体') : $L('微应用')}
+              {row.type === 'agent' ? $L('智能体') : row.type === 'minapp' ? $L('微应用') : $L('AI 编排')}
               {ovIsDisabled(row) ? ` · ${$L('已停用')}` : ''}
             </span>
           </span>
         </a>
       </td>
       <td width="100" className="text-right text-muted">
-        {row.type === 'agent' ? $L('%s 次会话', row.count) : $L('%s 次访问', row.count)}
+        {row.type === 'agent' ? $L('%s 次会话', row.count) : row.type === 'minapp' ? $L('%s 次访问', row.count) : $L('%s 次任务', row.count)}
       </td>
     </tr>
   ))
@@ -159,7 +165,7 @@ $(document).ready(() => {
   )
   const agentsDfd = hasSmartApps || $('.J_cfg-agents').length ? getList('/admin/integration/aibot/agent-list') : $.Deferred().resolve([])
   const minappsDfd = hasSmartApps || $('.J_cfg-minapps').length ? getList('/admin/integration/aibot/minapp-list') : $.Deferred().resolve([])
-  const aiflowDfd = $('.J_cfg-aiflow').length ? getList('/admin/aibot2/aiflow/list') : $.Deferred().resolve([])
+  const aiflowDfd = rb.commercial > 0 && $('.J_cfg-aiflow').length ? getList('/admin/aibot2/aiflow/list') : $.Deferred().resolve([])
   const kbsDfd = $('.J_cfg-kb').length ? getList('/admin/integration/aibot/kb-list', { lite: 1 }) : $.Deferred().resolve([])
   const skillsDfd = $('.J_cfg-skills').length ? getList('/admin/integration/aibot/skill-list') : $.Deferred().resolve([])
   const toolsDfd = $('.J_cfg-tools').length ? getList('/admin/integration/aibot/tool-list') : $.Deferred().resolve([])
@@ -207,9 +213,12 @@ $(document).ready(() => {
       ovRenderChatChart(last7)
     }
 
-    // 智能体、微应用近 90 天使用情况
+    // 智能体、微应用、AI 编排近 90 天使用情况
     if (hasSmartApps) {
-      const appUsage = agents.reduce((sum, row) => sum + (Number(row.chatCount) || 0), 0) + minapps.reduce((sum, row) => sum + (Number(row.visitCount) || 0), 0)
+      const appUsage =
+        agents.reduce((sum, row) => sum + (Number(row.chatCount) || 0), 0) +
+        minapps.reduce((sum, row) => sum + (Number(row.visitCount) || 0), 0) +
+        aiflows.reduce((sum, row) => sum + (Number(row.taskCount90) || 0), 0)
       $('.J_app-usage').text(appUsage)
 
       if ($usageList.length) {
@@ -230,6 +239,15 @@ $(document).ready(() => {
             icon: row.icon,
             count: Number(row.visitCount) || 0,
             href: `${rb.baseUrl}/admin/aibot2/minapp/${row.id}`,
+            isDisabled: row.isDisabled,
+          })),
+          ...aiflows.map((row) => ({
+            id: row.id,
+            name: row.name,
+            type: 'aiflow',
+            icon: 'mdi-auto-fix',
+            count: Number(row.taskCount90) || 0,
+            href: `${rb.baseUrl}/admin/aibot2/aiflow/${row.id}`,
             isDisabled: row.isDisabled,
           })),
         ]

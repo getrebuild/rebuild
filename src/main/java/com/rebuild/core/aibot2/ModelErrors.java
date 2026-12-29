@@ -22,6 +22,7 @@ import java.net.UnknownHostException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /**
  * 模型调用异常归一化：面向用户输出可理解文案，原始细节仅用于日志
@@ -89,10 +90,8 @@ public final class ModelErrors {
             if (th instanceof OpenAIServiceException) {
                 OpenAIServiceException se = (OpenAIServiceException) th;
                 StringBuilder sb = new StringBuilder("HTTP ").append(se.statusCode());
-                Optional<String> code = se.code();
-                if (code != null) code.ifPresent(v -> sb.append(" code=").append(v));
-                Optional<String> type = se.type();
-                if (type != null) type.ifPresent(v -> sb.append(" type=").append(v));
+                safeField(se::code).ifPresent(v -> sb.append(" code=").append(v));
+                safeField(se::type).ifPresent(v -> sb.append(" type=").append(v));
                 String msg = StringUtils.trimToNull(se.getMessage());
                 if (msg != null) sb.append(" ").append(msg);
                 return sb.toString();
@@ -114,18 +113,21 @@ public final class ModelErrors {
         }
         if (status == 429) {
             if (containsAny(detail, "insufficient_quota", "quota", "exceeded your current quota")) {
-                return Language.L("AI 服务用量已超出限额，请联系管理员");
+                return Language.L("AI 服务用量已超出限额，请联系管理员检查服务配置");
             }
             return Language.L("AI 服务当前请求过多，请稍后重试");
         }
         if (status == 404 || isModelMissing(status, detail)) {
-            return Language.L("AI 服务地址或模型配置有误，请联系管理员检查");
+            return Language.L("AI 服务地址或模型配置有误，请联系管理员检查服务配置");
         }
         if (status == 400 || status == 413 || status == 422) {
+            if (isToolUnsupported(status, detail)) {
+                return Language.L("AI 服务未开启工具调用功能，请联系管理员检查服务配置");
+            }
             if (containsAny(detail, "context_length_exceeded", "context length", "context window",
                     "maximum context", "too many tokens", "token limit", "input length", "reduce the length",
                     "上下文长度", "上下文超", "输入过长")) {
-                return Language.L("对话内容超出模型可处理长度，请简化问题或新开会话后重试");
+                return Language.L("对话内容超出模型上下文长度，请简化问题或新开会话后重试");
             }
             return Language.L("请求未被 AI 服务接受，请调整问题后重试");
         }
@@ -133,6 +135,20 @@ public final class ModelErrors {
             return Language.L("AI 服务暂时不可用，请稍后重试");
         }
         return Language.L("AI 服务请求失败，请稍后重试");
+    }
+
+    /**
+     * @param status
+     * @param detail
+     * @return
+     */
+    private static boolean isToolUnsupported(int status, String detail) {
+        if (status != 400 && status != 404 && status != 422) return false;
+        return containsAny(detail,
+                "--enable-auto-tool-choice", "--tool-call-parser", "tool choice requires",
+                "tools are not supported", "does not support tools", "does not support tool",
+                "tool calling is not supported", "function calling is not supported",
+                "不支持工具");
     }
 
     /**
@@ -154,11 +170,24 @@ public final class ModelErrors {
         StringBuilder sb = new StringBuilder();
         String msg = ex.getMessage();
         if (msg != null) sb.append(msg);
-        Optional<String> code = ex.code();
-        if (code != null) code.ifPresent(v -> sb.append(' ').append(v));
-        Optional<String> type = ex.type();
-        if (type != null) type.ifPresent(v -> sb.append(' ').append(v));
+        safeField(ex::code).ifPresent(v -> sb.append(' ').append(v));
+        safeField(ex::type).ifPresent(v -> sb.append(' ').append(v));
         return sb.toString().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * SDK 错误字段类型不符（如数字型 code）或缺失时访问器会抛 OpenAIInvalidDataException，这里统一兜底
+     *
+     * @param getter
+     * @return
+     */
+    private static Optional<String> safeField(Supplier<Optional<String>> getter) {
+        try {
+            Optional<String> v = getter.get();
+            return v == null ? Optional.empty() : v;
+        } catch (Exception ignored) {
+            return Optional.empty();
+        }
     }
 
     /**

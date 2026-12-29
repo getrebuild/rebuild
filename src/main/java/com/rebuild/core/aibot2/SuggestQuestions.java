@@ -60,7 +60,7 @@ public class SuggestQuestions {
             }
         }
 
-        if (questions.size() < MAX_QUESTIONS) {
+        if (questions.isEmpty()) {
             // 通用引导，管理员与普通用户均展示
             addQuestion(questions, "你可以做什么");
 
@@ -94,6 +94,12 @@ public class SuggestQuestions {
      */
     public static JSONArray generateGuide(ID user) {
         boolean admin = user != null && UserHelper.isAdmin(user);
+
+        if (!admin) {
+            JSONArray configured = ChatWebSupport.parseSuggestions(
+                    RebuildConfiguration.get(ConfigurationItem.AibotSuggestQuestions));
+            if (configured != null) return configured;
+        }
 
         JSONArray questions = new JSONArray();
 

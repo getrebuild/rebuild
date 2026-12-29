@@ -14,10 +14,12 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.ServerStatus;
 import com.rebuild.core.service.general.recyclebin.RecycleBinCleanerJob;
+import com.rebuild.core.support.CommandArgs;
 import com.rebuild.core.support.ConfigurationItem;
 import com.rebuild.core.support.License;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.SysbaseHeartbeat;
+import com.rebuild.core.support.dbindex.DbIndexAdvisor;
 import com.rebuild.core.support.distributed.DistributedJobLock;
 import com.rebuild.core.support.setup.DatabaseBackup;
 import com.rebuild.core.support.setup.DatafileBackup;
@@ -62,8 +64,9 @@ public class PerHourJob extends DistributedJobLock {
 
         new SysbaseHeartbeat().heartbeat();
 
-        // DO OTHERS HERE ...
-
+        if (CommandArgs.getBoolean(CommandArgs._DbIndexAdvisor)) {
+            new DbIndexAdvisor().run();
+        }
     }
 
     /**
