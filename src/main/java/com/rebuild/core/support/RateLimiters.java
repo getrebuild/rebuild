@@ -80,11 +80,11 @@ public class RateLimiters {
     // 公开对话
     public static final RequestRateLimiter PUB_CHAT_4IP = createRateLimiter(60);
     // API 网关
-    public static final RequestRateLimiter API_GATEWAY_4IP = createRateLimiter(1000);
+    public static final RequestRateLimiter API_GATEWAY_4IP = createRateLimiter(2000);
     // 全站访问频率
-    public static final RequestRateLimiter GLOBAL_4USER = createRateLimiter(600);
+    public static final RequestRateLimiter GLOBAL_4USER = createRateLimiter(300);
     // 全站访问频率
-    public static final RequestRateLimiter GLOBAL_4IP = createRateLimiter(1800);
+    public static final RequestRateLimiter GLOBAL_4IP = createRateLimiter(3000);
 
     // --
 
