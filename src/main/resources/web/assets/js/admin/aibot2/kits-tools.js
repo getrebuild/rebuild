@@ -162,11 +162,13 @@ class ToolList extends React.Component {
             </div>
           </td>
           <td className="actions kit-actions">
-            {ShowEnable(item.disabled, item.configId, (checked) => {
-              const data = { isDisabled: !checked, metadata: { id: item.configId } }
-              $.post('/app/entity/common-save', JSON.stringify(data), (res) => {
-                if (res.error_code === 0) item.disabled = !checked
-                else RbHighbar.error(res.error_msg)
+            {ShowEnable(item.disabled, item.configId, (checked, e) => {
+              this._confirmToggle(checked, e, () => {
+                const data = { isDisabled: !checked, metadata: { id: item.configId } }
+                $.post('/app/entity/common-save', JSON.stringify(data), (res) => {
+                  if (res.error_code === 0) item.disabled = !checked
+                  else RbHighbar.error(res.error_msg)
+                })
               })
             })}
             <a title={$L('编辑')} className="icon" onClick={() => _editCustomTool(item)}>
@@ -187,24 +189,7 @@ class ToolList extends React.Component {
         return
       }
 
-      if (checked) {
-        this._saveToolDisabled(item.name, true)
-        return
-      }
-
-      const input = e ? e.target : null
-      const doSave = () => this._saveToolDisabled(item.name, false)
-      let confirmed = false
-      RbAlert.create($L('关闭后 Rex AI 将失去此能力。确定关闭吗？'), {
-        onConfirm: function () {
-          confirmed = true
-          this.hide()
-          doSave()
-        },
-        onHide: () => {
-          if (!confirmed && input) input.checked = true
-        },
-      })
+      this._confirmToggle(checked, e, () => this._saveToolDisabled(item.name, checked))
     }
 
     return (
@@ -239,6 +224,25 @@ class ToolList extends React.Component {
         </td>
       </tr>
     )
+  }
+
+  _confirmToggle(checked, e, doSave) {
+    if (checked) {
+      doSave()
+      return
+    }
+    const input = e ? e.target : null
+    let confirmed = false
+    RbAlert.create($L('关闭后 Rex AI 将失去此能力。确定关闭吗？'), {
+      onConfirm: function () {
+        confirmed = true
+        this.hide()
+        doSave()
+      },
+      onHide: () => {
+        if (!confirmed && input) input.checked = true
+      },
+    })
   }
 
   _saveToolDisabled(name, checked) {
@@ -536,13 +540,7 @@ class DlgCustomToolEdit extends RbModalHandler {
             {required && <span className="text-danger">*</span>}
           </label>
           <div className="col-sm-7">
-            <textarea
-              className="form-control form-control-sm"
-              rows={4}
-              placeholder={f.placeholder || ''}
-              defaultValue={value}
-              ref={(c) => (this._$fields[f.name] = c)}
-            />
+            <textarea className="form-control form-control-sm" rows={4} placeholder={f.placeholder || ''} defaultValue={value} ref={(c) => (this._$fields[f.name] = c)} />
           </div>
         </div>
       )

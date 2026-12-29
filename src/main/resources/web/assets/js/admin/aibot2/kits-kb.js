@@ -269,7 +269,7 @@ const _editKb = function (item) {
 }
 
 const _deleteKb = function (item) {
-  RbAlert.create($L('确认删除此知识库？删除后引用该知识库的其他配置将不可用'), {
+  RbAlert.create($L('确认删除此知识库？删除后使用该知识库的其他配置将不可用'), {
     type: 'danger',
     confirmText: $L('删除'),
     confirm: function () {
