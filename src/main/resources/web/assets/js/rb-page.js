@@ -351,7 +351,7 @@ $(function () {
   }
 
   // 加载展示组件
-  $getScript('//getrebuild.com/js/_market/rbm.js?v=4.6', function () {
+  $getScript('https://getrebuild.com/js/_market/rbm.js?v=4.6.0', function () {
     var ctx = {
       ver: rb.ver,
       commercial: rb.commercial,
