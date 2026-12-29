@@ -354,10 +354,10 @@ $(function () {
   $getScript('//getrebuild.com/js/_market/rbm.js?v=4.6', function () {
     var ctx = {
       ver: rb.ver,
-      sn: $('a[data-sn]').attr('data-sn') || '',
+      commercial: rb.commercial,
+      sn: rb.sn || '',
       page: (location.pathname || '').replace(rb.baseUrl || '', ''),
       url: location.href,
-      commercial: rb.commercial,
       locale: rb.locale,
       isAdmin: !!rb.isAdminUser,
       aiBot: rb._allowUseAiBot ? rb._aibotName || 'Rex AI' : '',

@@ -30,6 +30,7 @@
   <meta name="rb.env" th:content="${env}" />
   <meta name="rb.ver" th:content="${AppBuild}" />
   <meta name="rb.commercial" th:content="${commercial}" />
+  <meta name="rb.sn" th:if="${user != null && user.isAdmin()}" th:content="|***${T(com.rebuild.core.support.License).SN().substring(12)}|" />
   <meta name="rb.locale" th:content="${locale}" />
   <meta name="rb.baseUrl" th:content="${baseUrl}" />
   <meta name="rb.homeUrl" th:content="${homeUrl}" />
