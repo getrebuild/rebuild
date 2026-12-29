@@ -523,7 +523,9 @@ class FileShare extends RbAlert {
             </span>
           </div>
         </div>
-        {!this.props.pubShare && (
+        {this.props.pubShare ? (
+          <div className="mt-4" />
+        ) : (
           <div className="expires">
             <ul className="list-unstyled">
               {EXPIRES_TIME.map((item) => {
