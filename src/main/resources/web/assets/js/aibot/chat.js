@@ -1190,13 +1190,14 @@ class ChatMessage extends React.PureComponent {
                   </a>
                 </RF>
               )}
-              {(this.props.role === 'assistant' || this.props.role === 'ai') && rb.fileSharable && rb.currentUser && (
+              {(this.props.role === 'assistant' || this.props.role === 'ai') && rb.fileSharable && (
                 <a
                   title={$L('分享')}
                   onClick={() => {
-                    const chatid = this.props._ChatMessages.props._Chat.state.chatid
+                    const _Chat = this.props._ChatMessages.props._Chat
+                    const pubShare = rb.currentUser ? false : _Chat._vkey ? { agentId: _Chat.props.agentId, vkey: _Chat._vkey, chatid: _Chat.state.chatid } : null
                     // eslint-disable-next-line react/jsx-no-undef
-                    renderRbcomp(<FileShare file={chatid} title={$L('分享会话')} />)
+                    renderRbcomp(<FileShare file={_Chat.state.chatid} pubShare={pubShare} title={$L('分享会话')} />)
                   }}>
                   <i className="icon zmdi zmdi-share fs-15" />
                 </a>

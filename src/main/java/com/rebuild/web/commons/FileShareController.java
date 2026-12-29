@@ -17,6 +17,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.api.RespBody;
 import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
+import com.rebuild.core.aibot2.PubShareKey;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
@@ -103,9 +104,16 @@ public class FileShareController extends BaseController {
         }
 
         String fileUrl = ShortUrls.retrieveUrl(shareKey);
+        // 公开会话分享（无状态，不落库）
+        boolean pubShare = false;
         if (fileUrl == null) {
-            response.sendError(403, Language.L("分享已过期"));
-            return null;
+            ID pubShareChatId = PubShareKey.parse(shareKey);
+            if (pubShareChatId == null || pubShareChatId.getEntityCode() != EntityHelper.AibotChat) {
+                response.sendError(403, Language.L("分享已过期"));
+                return null;
+            }
+            fileUrl = pubShareChatId.toString();
+            pubShare = true;
         }
 
         final ID folderOrDashOrChat45 = ID.isId(fileUrl) ? ID.valueOf(fileUrl) : null;
@@ -116,7 +124,7 @@ public class FileShareController extends BaseController {
                 .setParameter(1, shareKey)
                 .unique();
         ID shareBy = sharer == null ? null : (ID) sharer[0];
-        if (shareBy == null || !UserHelper.isActive(shareBy)) {
+        if (!pubShare && (shareBy == null || !UserHelper.isActive(shareBy))) {
             response.sendError(403, Language.L("分享已过期"));
             return null;
         }
