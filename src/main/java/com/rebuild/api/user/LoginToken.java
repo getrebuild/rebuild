@@ -17,10 +17,10 @@ import com.rebuild.core.configuration.ConfigBean;
 import com.rebuild.core.configuration.RebuildApiManager;
 import com.rebuild.core.privileges.bizz.User;
 import com.rebuild.core.privileges.bizz.ZeroEntry;
+import com.rebuild.core.support.RateLimiters;
 import com.rebuild.core.support.RebuildConfiguration;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.JSONUtils;
-import com.rebuild.utils.RateLimiters;
 import com.rebuild.web.user.signup.LoginAction;
 import org.apache.commons.lang.StringUtils;
 

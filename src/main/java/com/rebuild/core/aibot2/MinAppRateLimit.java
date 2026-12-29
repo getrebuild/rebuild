@@ -9,7 +9,7 @@ package com.rebuild.core.aibot2;
 
 import cn.devezhao.persist4j.engine.ID;
 import com.alibaba.fastjson.JSONObject;
-import com.rebuild.utils.RateLimiters;
+import com.rebuild.core.support.RateLimiters;
 import es.moki.ratelimitj.core.limiter.request.RequestRateLimiter;
 
 import java.util.Map;
@@ -37,17 +37,14 @@ public class MinAppRateLimit {
     public static boolean overLimit(ID pageId, JSONObject config, String remoteIp) {
         if (pageId == null || config == null) return false;
 
-        Integer minuteLimit = limitOf(config, "minuteVisitLimit");
-        Integer hourLimit = limitOf(config, "hourVisitLimit");
-        if (minuteLimit == null && hourLimit == null) return false;
+        int minuteLimit = config.getIntValue("minuteVisitLimit");
+        int hourLimit = config.getIntValue("hourVisitLimit");
+        if (minuteLimit <= 0 && hourLimit <= 0) return false;
 
+        String key = minuteLimit + ":" + hourLimit;
         RequestRateLimiter limiter = LIMITERS.computeIfAbsent(
-                minuteLimit + ":" + hourLimit, k -> RateLimiters.createRateLimiter(minuteLimit, hourLimit, null));
-        return limiter.overLimitWhenIncremented(pageId + ":" + remoteIp);
-    }
+                key, k -> RateLimiters.createRateLimiter(minuteLimit, hourLimit, null));
 
-    private static Integer limitOf(JSONObject config, String key) {
-        Integer v = config.getInteger(key);
-        return (v != null && v > 0) ? v : null;
+        return limiter.overLimitWhenIncremented(pageId + ":" + remoteIp);
     }
 }

@@ -85,7 +85,9 @@ See LICENSE and COMMERCIAL in the project root for license information.
           }
         }
 
-        if (err && err.status) {
+        if (xhr.status === 429 || err && err.status === 429) {
+          err = (err && err.error_msg) || $L('请求过于频繁，请稍后重试')
+        } else if (err && err.status) {
           if (err.status === 404) err = $L('访问的页面/资源不存在')
           else if (err.status === 403) err = $L('权限不足，访问被阻止')
           else if (err.status === 401) err = $L('未授权访问')
