@@ -299,9 +299,6 @@ public class WikiCompiler {
 
         String content = StringUtils.defaultString(json.getString("content")).trim();
         if (StringUtils.isBlank(content)) throw new IllegalStateException("Empty page content");
-        if (content.length() > MAX_PAGE_CONTENT) {
-            content = StringUtils.abbreviate(content, MAX_PAGE_CONTENT) + "\n\n...";
-        }
 
         String summary = StringUtils.abbreviate(
                 MarkdownUtils.cleanMarks(StringUtils.defaultString(
@@ -399,9 +396,6 @@ public class WikiCompiler {
                                         Set<Integer> sourcePages, Set<String> usedTitles) {
         String text = content.trim();
         if (StringUtils.isBlank(text)) return;
-        if (text.length() > MAX_PAGE_CONTENT) {
-            text = StringUtils.abbreviate(text, MAX_PAGE_CONTENT) + "\n\n...";
-        }
 
         String unique = uniqueTitle(sanitizeTitle(title, "资料 " + (pages.size() + 1)), usedTitles);
         usedTitles.add(unique);

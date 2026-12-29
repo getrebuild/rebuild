@@ -5664,7 +5664,8 @@ pre.unstyle {
   font-family: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', 'Liberation Mono', Menlo, Monaco, Consolas, monospace !important;
 }
 
-.code-editor .code-editor-actions {
+.code-editor .code-editor-actions,
+.rb-prompt-editor .code-editor-actions {
   position: absolute;
   right: 15px;
   top: 10px;
@@ -5675,12 +5676,15 @@ pre.unstyle {
   transition: opacity 0.2s;
 }
 
-.code-editor:hover .code-editor-actions {
+.code-editor:hover .code-editor-actions,
+.rb-prompt-editor:hover .code-editor-actions {
   opacity: 1;
 }
 
 .code-editor .code-editor-actions > a,
-.code-editor .code-editor-actions > span > a {
+.code-editor .code-editor-actions > span > a,
+.rb-prompt-editor .code-editor-actions > a,
+.rb-prompt-editor .code-editor-actions > span > a {
   display: inline-block;
   font-size: 1.3rem;
   padding: 6px;
@@ -5691,18 +5695,22 @@ pre.unstyle {
 }
 
 .code-editor .code-editor-actions > a:hover,
-.code-editor .code-editor-actions > span > a:hover {
+.code-editor .code-editor-actions > span > a:hover,
+.rb-prompt-editor .code-editor-actions > a:hover,
+.rb-prompt-editor .code-editor-actions > span > a:hover {
   color: rgba(255, 255, 255, 1);
   background-color: rgba(255, 255, 255, 0.1);
 }
 
-.code-editor .code-editor-actions.btm {
+.code-editor .code-editor-actions.btm,
+.rb-prompt-editor .code-editor-actions.btm {
   top: auto;
   bottom: 10px;
 }
 
 .code-editor .CodeMirror.cm-s-default + .code-editor-actions,
-.code-editor .code-editor-actions.light {
+.code-editor .code-editor-actions.light,
+.rb-prompt-editor .code-editor-actions.light {
   background-color: rgba(0, 0, 0, 0.7);
 }
 
@@ -7428,4 +7436,58 @@ input[type='password']::-ms-clear {
 
 .page-head-description {
   font-weight: normal;
+}
+
+/* 提示词/指令编辑器（PromptEditor） */
+.rb-prompt-editor {
+  position: relative;
+}
+
+.rb-prompt-editor .CodeMirror {
+  height: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--rex-bd, #e6e9f0);
+  border-radius: 9px;
+  background-color: var(--rex-card, #fff);
+  color: var(--rex-text, #111827);
+  transition: border-color 0.15s ease-in-out;
+}
+
+.rb-prompt-editor .EasyMDEContainer {
+  border-radius: 9px;
+  transition: box-shadow 0.15s ease-in-out;
+}
+
+.rb-prompt-editor .CodeMirror-focused {
+  border-color: var(--rex-primary, #2f6bff);
+  outline: 0;
+}
+
+.rb-prompt-editor .EasyMDEContainer:focus-within {
+  box-shadow: 0 0 0 2px rgba(var(--rex-primary-rgb, 47, 107, 255), 0.12);
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  .rb-prompt-editor .CodeMirror,
+  .rb-prompt-editor .EasyMDEContainer {
+    transition: none;
+  }
+}
+
+.rb-prompt-editor .CodeMirror-scroll {
+  height: auto;
+  overflow-y: hidden;
+  min-height: 120px !important;
+}
+
+.rb-prompt-editor .dropdown-menu > .dropdown-item > em {
+  width: 15px;
+  display: inline-block;
+  color: var(--rex-primary, #4285f4);
+  font-size: 0.9rem;
+  font-style: normal;
+}
+
+.rb-prompt-editor .dropdown-menu {
+  min-width: 240px;
 }

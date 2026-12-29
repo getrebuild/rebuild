@@ -291,12 +291,15 @@ See LICENSE and COMMERCIAL in the project root for license information.
 .chat-message .msg-ai > .msg-content > .reasoning > .reasoning-body {
   border-left: 2px solid #ccc;
   padding-left: 10px;
+  padding-bottom: 13px;
   margin-top: 4px;
-  max-height: 300px;
+  max-height: 320px;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
   -ms-overflow-style: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 16px), transparent);
 }
 
 .chat-message .msg-ai > .msg-content > .reasoning > .reasoning-body::-webkit-scrollbar {
@@ -685,7 +688,7 @@ body:has(.rb-top-header) .aibot.aibot-dock .modal-dialog {
 
 .chat-message .msg-text .echarts-to-render:not(.echarts-rendered) {
   height: auto;
-  max-height: 160px;
+  max-height: 320px;
   overflow: auto;
   padding: 8px 12px;
   background-color: #f7f7f7;

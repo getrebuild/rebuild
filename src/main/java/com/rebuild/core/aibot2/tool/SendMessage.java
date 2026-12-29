@@ -47,8 +47,6 @@ public class SendMessage implements Tool {
         return true;
     }
 
-    private static final int MAX_CONTENT_LENGTH = 4000;
-
     @Override
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
@@ -61,9 +59,6 @@ public class SendMessage implements Tool {
         String content = StringUtils.trimToNull(args.getString("content"));
         if (content == null) {
             throw new KnownToolException("通知内容 (content) 不能为空");
-        }
-        if (content.length() > MAX_CONTENT_LENGTH) {
-            throw new KnownToolException("通知内容 (content) 超出长度上限 " + MAX_CONTENT_LENGTH + " 字");
         }
 
         Set<ID> recipients = resolveRecipients(toIdents);

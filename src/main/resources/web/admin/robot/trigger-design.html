@@ -221,6 +221,7 @@
     <script th:src="@{/assets/js/metadata/field-compatible.js}" type="text/babel"></script>
     <script th:src="@{/assets/js/metadata/field-valueset.js}" type="text/babel"></script>
     <script th:src="@{/assets/js/metadata/field-formula.js}" type="text/babel"></script>
+    <script th:if="${actionType == 'AIPROCESS'}" th:src="@{/assets/js/admin/aibot2/tool-meta.js}"></script>
     <script th:src="@{/assets/js/trigger/trigger-design.js}" type="text/babel"></script>
     <script th:src="|${baseUrl}/assets/js/trigger/trigger.${actionType}.js?v=${AppBuild}|" type="text/babel"></script>
     <th:block th:replace="~{/_include/_CodeMirror}" />

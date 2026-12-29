@@ -49,6 +49,16 @@ public interface Tool {
     }
 
     /**
+     * 依赖启用的上游工具名称：任一上游工具启用时本工具自动启用，
+     * 不单独展示与开关，也不受智能体工具白名单约束；返回 null 表示普通工具
+     *
+     * @return
+     */
+    default String[] enabledByTools() {
+        return null;
+    }
+
+    /**
      * 定义
      *
      * @return

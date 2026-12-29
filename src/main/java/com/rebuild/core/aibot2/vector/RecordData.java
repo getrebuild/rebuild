@@ -11,7 +11,10 @@ import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.Field;
 import cn.devezhao.persist4j.Record;
 import cn.devezhao.persist4j.engine.ID;
+import com.alibaba.fastjson.JSONArray;
+import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.aibot2.Prompts;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.DisplayType;
@@ -21,6 +24,7 @@ import com.rebuild.core.support.general.FieldValueHelper;
 import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.apache.commons.lang3.StringUtils.EMPTY;
@@ -52,7 +56,8 @@ public class RecordData implements VectorData {
         final Record r = Application.getQueryFactory().recordNoFilter(recordId);
 
         StringBuilder v = new StringBuilder();
-        v.append("## ").append(EasyMetaFactory.getLabel(r.getEntity())).append(NN);
+        v.append("## ").append(EasyMetaFactory.getLabel(r.getEntity()))
+                .append("（recordId=").append(recordId.toLiteral()).append("）").append(NN);
         for (String fieldName : r.getAvailableFields()) {
             Field field = r.getEntity().getField(fieldName);
             if (isFilterField(field)) continue;
@@ -94,6 +99,9 @@ public class RecordData implements VectorData {
             }
         }
 
+        v.append(N).append(Prompts.render("record-data-guidance",
+                "detail", hasDetails ? "包含当前记录及明细记录，" : "包含当前记录，"));
+
         return v.toString();
     }
 
@@ -107,8 +115,38 @@ public class RecordData implements VectorData {
         if (dt == DisplayType.SIGN || dt == DisplayType.BARCODE
                 || dt == DisplayType.AVATAR) return EMPTY;
 
+        if (dt == DisplayType.REFERENCE || dt == DisplayType.ANYREFERENCE
+                || dt == DisplayType.N2NREFERENCE) {
+            return formatReferenceValue(FieldValueHelper.wrapFieldValue(value, field, false));
+        }
+
         Object o = FieldValueHelper.wrapFieldValue(value, field, true);
         return o == null ? EMPTY : o.toString();
+    }
+
+    private static String formatReferenceValue(Object value) {
+        if (value == null) return EMPTY;
+        if (value instanceof JSONObject) {
+            return formatReferenceItem((JSONObject) value);
+        }
+        if (value instanceof JSONArray) {
+            List<String> items = new ArrayList<>();
+            for (Object item : (JSONArray) value) {
+                if (item instanceof JSONObject) {
+                    items.add(formatReferenceItem((JSONObject) item));
+                } else if (item != null) {
+                    items.add(item.toString());
+                }
+            }
+            return StringUtils.join(items, ", ");
+        }
+        return value.toString();
+    }
+
+    private static String formatReferenceItem(JSONObject item) {
+        String text = StringUtils.defaultString(item.getString("text"));
+        String id = item.getString("id");
+        return StringUtils.isBlank(id) ? text : text + "（recordId=" + id + "）";
     }
 
     /**

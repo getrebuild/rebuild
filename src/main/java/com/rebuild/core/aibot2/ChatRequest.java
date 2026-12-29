@@ -58,7 +58,6 @@ public class ChatRequest {
 
     private static final int MAX_ATTACH_ITEMS = 20;
     private static final int MAX_ATTACH_LIST_ROWS = 200;
-    private static final int MAX_VECTOR_CHARS = 50000;
 
     private String vectorDataContent;
 
@@ -179,9 +178,6 @@ public class ChatRequest {
         }
 
         String vector = StringUtils.trim(vdc.toVector());
-        if (StringUtils.isNotEmpty(vector) && vector.length() > MAX_VECTOR_CHARS) {
-            vector = vector.substring(0, MAX_VECTOR_CHARS) + "\n\n...（引用内容过长，已截断）";
-        }
 
         // 图片直传时无文本向量，仍需落库附件记录，供会话删除时清理文件
         if (StringUtils.isEmpty(vector) && !(persistAttach && hasFileAttach(attach))) return null;

@@ -57,7 +57,6 @@ import java.util.function.Consumer;
 public class ChatStreamExecutor {
 
     static final int MAX_TOOL_ROUNDS = 30;
-    static final int MAX_TOOL_HISTORY_CHARS = 65535;
     static final int MAX_TOOL_IMAGES = 3;
     static final String ROUNDS_LIMIT_NOTICE = "\n\n（本次对话的工具调用轮次已达上限，任务可能未完成。请发送\"继续\"以完成剩余步骤。）";
     static final String TRUNCATED_NOTICE = "\n\n（本次回答因达到长度上限被截断，内容可能不完整。请发送\"继续\"以继续输出。）";
@@ -705,8 +704,7 @@ public class ChatStreamExecutor {
             ChatCompletionMessageFunctionToolCall fn = tc.asFunction();
             calls.add(JSONUtils.toJSONObject(
                     new String[]{"id", "name", "arguments"},
-                    new Object[]{fn.id(), fn.function().name(),
-                            truncateToolHistory(fn.function().name(), fn.function().arguments())}));
+                    new Object[]{fn.id(), fn.function().name(), fn.function().arguments()}));
         }
         round.put("calls", calls);
 
@@ -714,26 +712,12 @@ public class ChatStreamExecutor {
         for (int i = 0; i < toolCalls.size(); i++) {
             resultsJson.add(JSONUtils.toJSONObject(
                     new String[]{"id", "result"},
-                    new Object[]{toolCalls.get(i).asFunction().id(),
-                            truncateToolHistory(toolCalls.get(i).asFunction().function().name(), results.get(i))}));
+                    new Object[]{toolCalls.get(i).asFunction().id(), results.get(i)}));
         }
         round.put("results", resultsJson);
 
         toolHistory.add(round);
         return toolHistory;
-    }
-
-    /**
-     * 超长内容截断
-     *
-     * @param toolName
-     * @param s
-     * @return
-     */
-    static String truncateToolHistory(String toolName, String s) {
-        if (s == null || s.length() <= MAX_TOOL_HISTORY_CHARS) return s;
-        log.warn("Tool history truncated : {} ({} -> {} chars)", toolName, s.length(), MAX_TOOL_HISTORY_CHARS);
-        return s.substring(0, MAX_TOOL_HISTORY_CHARS) + "…（内容过长已截断）";
     }
 
     /**

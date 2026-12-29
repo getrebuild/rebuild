@@ -53,6 +53,14 @@ public class ListConfigs implements Tool, AdminGuard {
         return true;
     }
 
+    @Override
+    public String[] enabledByTools() {
+        return new String[]{
+                "BuildTrigger", "BuildApproval", "BuildAiflow", "BuildReportTemplate", "BuildTransform",
+                "TransformRecord"
+        };
+    }
+
     private static final String TYPE_TRIGGER = "trigger";
     private static final String TYPE_APPROVAL = "approval";
     private static final String TYPE_TRANSFORM = "transform";

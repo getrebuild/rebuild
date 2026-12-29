@@ -39,6 +39,11 @@ public class ListCharts implements Tool {
         return true;
     }
 
+    @Override
+    public String[] enabledByTools() {
+        return new String[]{"BuildChart"};
+    }
+
     private static final String TYPE_CHART = "chart";
     private static final String TYPE_DASH = "dash";
 

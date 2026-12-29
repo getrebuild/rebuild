@@ -33,7 +33,7 @@ public class VectorDataChunk implements VectorData {
         for (VectorData data : datas) {
             out.append(data.toVector().trim()).append(NN);
         }
-        return VectorData.truncate(out.toString());
+        return out.toString();
     }
 
     @Override

@@ -1,0 +1,28 @@
+{
+  "type": "function",
+  "userDescription": "记录转换。把一条业务记录按转换配置转换为目标实体的新记录，或更新已存在的目标记录",
+  "aiShortDescription": "按已配置的记录转换把源记录转换为目标实体的新记录或更新已存在的目标记录，字段映射与回填由转换配置决定",
+  "function": {
+    "name": "TransformRecord",
+    "description": "执行记录转换：按已有的记录转换配置，把一条业务记录转换为目标实体的新记录，或更新已存在的目标记录（如线索转客户、报价转订单），字段映射、固定值、计算公式与回填均以转换配置为准，无需自行映射字段。当用户要求把某条记录转成另一种记录，或 AI 编排节点需要按配置生成目标实体记录时使用。转换配置须由管理员预先建好，可先用 ListConfigs(configType=transform) 查询配置名称或 ID。recordId 可通过 QueryRecords 查询获取。不传 targetRecordId 时新建目标记录；传入 targetRecordId 时转换结果更新到该记录（如重复转换同一记录）。需要自定义字段取值或转换规则不满足时所选转换不可用时，改用 UpsertRecord",
+    "parameters": {
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "description": "源记录 ID（必填，可通过 QueryRecords 工具查询获取）"
+        },
+        "transform": {
+          "type": "string",
+          "description": "记录转换配置（必填）：传配置名称（如「线索转客户」）或配置 ID（ListConfigs configType=transform 返回的 id）。配置的源实体须与源记录所属实体一致"
+        },
+        "targetRecordId": {
+          "type": "string",
+          "description": "已存在的目标记录 ID（可选，可通过 QueryRecords 查询获取）。传入时把转换结果更新到该记录，不传则新建目标记录。须属于该转换配置的目标实体"
+        }
+      },
+      "required": ["recordId", "transform"],
+      "additionalProperties": false
+    }
+  }
+}

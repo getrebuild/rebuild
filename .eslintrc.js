@@ -192,5 +192,6 @@ module.exports = {
     $renderStats: true,
     Select2: true,
     Drawflow: true,
+    PromptEditor: true,
   },
 }

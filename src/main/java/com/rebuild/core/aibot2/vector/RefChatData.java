@@ -9,7 +9,10 @@ package com.rebuild.core.aibot2.vector;
 
 import cn.devezhao.persist4j.engine.ID;
 import com.rebuild.core.aibot2.ChatManager;
+import com.rebuild.core.aibot2.Prompts;
 import org.apache.commons.lang3.StringUtils;
+
+import static com.rebuild.core.aibot2.vector.VectorData.NN;
 
 /**
  * 引用历史会话（AI 压缩后输出）
@@ -27,6 +30,8 @@ public class RefChatData implements VectorData {
 
     @Override
     public String toVector() {
-        return StringUtils.defaultString(ChatManager.summarizeChat(chatid));
+        String summary = StringUtils.defaultString(ChatManager.summarizeChat(chatid));
+        if (StringUtils.isBlank(summary)) return summary;
+        return summary + NN + Prompts.get("ref-chat-guidance");
     }
 }

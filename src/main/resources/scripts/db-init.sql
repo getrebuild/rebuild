@@ -933,7 +933,8 @@ create table if not exists `aiflow_step` (
   primary key  (`STEP_ID`),
   index IX0_aiflow_step (`INSTANCE_ID`, `NODE`),
   index IX1_aiflow_step (`RECORD_ID`, `STATE`),
-  index IX2_aiflow_step (`IDEMPOTENCY_KEY`)
+  index IX2_aiflow_step (`IDEMPOTENCY_KEY`),
+  index IX3_aiflow_step (`CONFIRM_USER`, `CONFIRM_ON`)
 )Engine=InnoDB;
 
 -- ************ Entity [TagItem] DDL ************

@@ -51,7 +51,7 @@ class TodoList extends React.Component {
       return (
         <div className="list-nodata">
           <i className="mdi mdi-format-list-checks"></i>
-          <p>{$L('暂无任务')}</p>
+          <p>{this.props.done ? $L('暂无已处理任务') : $L('暂无任务')}</p>
         </div>
       )
     }
@@ -72,28 +72,34 @@ class TodoList extends React.Component {
                       $stopEvent(e)
                       RbViewModal.openView({ id: it.recordId })
                     }}>
-                    {it.title || $L('未命名记录')}
+                    {it.title}
                   </a>
                 ) : (
-                  <span>{it.title || $L('未命名记录')}</span>
+                  <span>{it.title}</span>
                 )}
               </div>
               <div className="extras">
                 {it.sourceLabel && <span>{it.sourceLabel}</span>}
                 {it.subtitle && <span>{it.subtitle}</span>}
+                {it.description && (
+                  <span className="desc" title={it.description}>
+                    {it.description}
+                  </span>
+                )}
               </div>
-              {it.description && <div className="text-muted small mt-1">{it.description}</div>}
             </div>
             <div className="info w-auto">
               {it.time && (
-                <span className="mr-2">
+                <span className="mr-3">
                   <DateShow date={it.time} />
                 </span>
               )}
               {it.badge && it.badge[0] && (
-                <span className={`badge badge-${it.badge[1] || 'warning'}`}>{it.badge[0]}</span>
+                <span className={`badge badge-${it.badge[1] || 'warning'}`} title={it.badge[2]}>
+                  {it.badge[0]}
+                </span>
               )}
-              {this._ops(it)}
+              <span className="ml-3">{this._ops(it)}</span>
             </div>
           </div>
         ))}
@@ -113,11 +119,7 @@ class TodoList extends React.Component {
         {!showMore && (
           <div className="mt-6" style={{ paddingBottom: 7 }}>
             <div className="loadmore-line">
-              <span>
-                {this.props.truncated
-                  ? $L('仅显示部分任务，更多请到对应来源查看')
-                  : $L('已显示全部')}
-              </span>
+              <span>{this.props.truncated ? $L('仅显示部分任务，更多请到对应来源查看') : $L('已显示全部')}</span>
             </div>
           </div>
         )}
@@ -133,13 +135,7 @@ class TodoList extends React.Component {
         return (
           <React.Fragment key={act.action}>
             {act.options.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className="btn btn-light btn-sm ml-1"
-                title={act.label}
-                disabled={acting}
-                onClick={() => this.props.onAction(item, act, { target: opt.value })}>
+              <button key={opt.value} type="button" className="btn btn-light btn-sm ml-1" title={act.label} disabled={acting} onClick={() => this.props.onAction(item, act, { target: opt.value })}>
                 {$L('选择')} {opt.label}
               </button>
             ))}
@@ -168,26 +164,12 @@ class TodoCommentDlg extends RbAlert {
       <div>
         {this.props.title && <h5 className="mt-0 mb-2">{this.props.title}</h5>}
         {this.props.message && <div className="text-muted mb-2">{this.props.message}</div>}
-        <textarea
-          className="form-control form-control-sm"
-          rows="3"
-          autoFocus
-          value={this.state.comment}
-          onChange={(e) => this.setState({ comment: e.target.value })}
-        />
+        <textarea className="form-control form-control-sm" rows="3" autoFocus value={this.state.comment} onChange={(e) => this.setState({ comment: e.target.value })} />
         <div className="mt-3">
-          <button
-            type="button"
-            className="btn btn-secondary btn-space"
-            disabled={this.state.submitting}
-            onClick={() => this.hide()}>
+          <button type="button" className="btn btn-secondary btn-space" disabled={this.state.submitting} onClick={() => this.hide()}>
             {$L('取消')}
           </button>
-          <button
-            type="button"
-            className="btn btn-danger btn-space"
-            disabled={this.state.submitting}
-            onClick={() => this._submit()}>
+          <button type="button" className="btn btn-danger btn-space" disabled={this.state.submitting} onClick={() => this._submit()}>
             {this.props.submitText || $L('确定')}
           </button>
         </div>
@@ -208,7 +190,7 @@ $(document).ready(function () {
   const state = {
     sources: [],
     currentSource: '',
-    sourceLabel: '',
+    showDone: false,
     items: [],
     total: 0,
     loading: true,
@@ -218,16 +200,8 @@ $(document).ready(function () {
     reqSeq: 0,
   }
 
-  function updateTitle() {
-    const title = state.currentSource ? state.sourceLabel || '' : $L('全部')
-    $('#todoSourceTitle').text(title)
-  }
-
   function renderSources() {
-    renderRbcomp(
-      <TodoSources sources={state.sources} current={state.currentSource} onSelect={selectSource} />,
-      'todoSources',
-    )
+    renderRbcomp(<TodoSources sources={state.sources} current={state.currentSource} onSelect={selectSource} />, 'todoSources')
   }
 
   function renderList() {
@@ -235,6 +209,7 @@ $(document).ready(function () {
       <TodoList
         loading={state.loading}
         acting={state.acting}
+        done={state.showDone}
         items={state.items}
         total={state.total}
         truncated={state.truncated}
@@ -249,7 +224,7 @@ $(document).ready(function () {
   }
 
   function loadSources() {
-    $.get('/todo/sources', (res) => {
+    $.get('/todo/sources', { state: state.showDone ? 'done' : '' }, (res) => {
       state.sources = (res && res.data) || []
       renderSources()
     }).fail(() => renderSources())
@@ -267,7 +242,7 @@ $(document).ready(function () {
 
     const pageNo = reset === false ? state.pageNo + 1 : 1
     const reqSeq = ++state.reqSeq
-    const url = `/todo/items?source=${encodeURIComponent(state.currentSource)}&pageNo=${pageNo}&pageSize=${TODO_PAGE_SIZE}`
+    const url = `/todo/items?source=${encodeURIComponent(state.currentSource)}&state=${state.showDone ? 'done' : ''}&pageNo=${pageNo}&pageSize=${TODO_PAGE_SIZE}`
     $.get(url, (res) => {
       if (reqSeq !== state.reqSeq) return
       state.loading = false
@@ -278,8 +253,6 @@ $(document).ready(function () {
         state.items = pageNo === 1 ? items : state.items.concat(items)
         state.total = data.total || 0
         state.truncated = !!data.truncated
-        if (state.currentSource) state.sourceLabel = data.label || state.sourceLabel
-        updateTitle()
       } else {
         RbHighbar.error(res.error_msg || $L('加载失败'))
       }
@@ -294,9 +267,6 @@ $(document).ready(function () {
   function selectSource(source) {
     if (state.currentSource === source) return
     state.currentSource = source
-    const found = state.sources.find((s) => s.source === source)
-    state.sourceLabel = found ? found.label : ''
-    updateTitle()
     renderSources()
     loadItems()
   }
@@ -317,14 +287,10 @@ $(document).ready(function () {
         loadItems()
         loadSources()
       }
-      $.post(
-        '/todo/action',
-        JSON.stringify({ source: item.source, id: item.id, action: act.action, ...(params || {}) }),
-        (res) => {
-          if (res.error_code === 0) finish($L('操作已提交'), null)
-          else finish(null, res.error_msg || $L('操作失败'))
-        },
-      ).fail(() => {
+      $.post('/todo/action', JSON.stringify({ source: item.source, id: item.id, action: act.action, ...(params || {}) }), (res) => {
+        if (res.error_code === 0) finish($L('操作已提交'), null)
+        else finish(null, res.error_msg || $L('操作失败'))
+      }).fail(() => {
         state.acting = false
         onClose && onClose()
         RbHighbar.error($L('网络请求失败，请稍后重试'))
@@ -337,14 +303,7 @@ $(document).ready(function () {
       return
     }
     if (act.needComment) {
-      renderRbcomp(
-        <TodoCommentDlg
-          title={act.label}
-          message={act.confirm || ''}
-          submitText={act.label}
-          onDone={(comment, close) => submit({ comment: comment }, close)}
-        />,
-      )
+      renderRbcomp(<TodoCommentDlg title={act.label} message={act.confirm || ''} submitText={act.label} onDone={(comment, close) => submit({ comment: comment }, close)} />)
       return
     }
     if (act.confirm) {
@@ -360,6 +319,12 @@ $(document).ready(function () {
     }
     submit({})
   }
+
+  $('#todoState').on('change', function () {
+    state.showDone = $(this).val() === 'done'
+    loadSources()
+    loadItems()
+  })
 
   $('#todoRefresh').on('click', function () {
     loadSources()

@@ -82,7 +82,7 @@ public class Application implements ApplicationListener<ApplicationStartedEvent>
     /**
      * Rebuild Build [MAJOR]{1}[MINOR]{2}[PATCH]{2}[BUILD]{2}
      */
-    public static final int BUILD = 4060010;
+    public static final int BUILD = 4060011;
 
     static {
         // Driver for DB

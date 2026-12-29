@@ -19,6 +19,13 @@
         line-height: 1;
         border-radius: 99px;
       }
+      .todo-center .file-list-item > div.detail .extras > span.desc {
+        max-width: 420px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: #222;
+      }
     </style>
   </head>
   <body>
@@ -44,7 +51,12 @@
             <div class="file-operator">
               <div class="row">
                 <div class="col-5">
-                  <h5 id="todoSourceTitle">[[${bundle.L('全部')}]]</h5>
+                  <div class="d-flex align-items-center">
+                    <select class="form-control form-control-sm" id="todoState" style="width: 210px">
+                      <option value="">[[${bundle.L('待处理')}]]</option>
+                      <option value="done">[[${bundle.L('已处理')}]]</option>
+                    </select>
+                  </div>
                 </div>
                 <div class="col-7 text-right">
                   <button class="btn btn-secondary" type="button" id="todoRefresh"><i class="icon mdi mdi-refresh"></i> [[${bundle.L('刷新')}]]</button>
@@ -63,6 +75,6 @@
       </div>
     </div>
     <th:block th:replace="~{/_include/footer}" />
-    <script th:src="@{/assets/js/todo/todo.js}" type="text/babel"></script>
+    <script th:src="@{/assets/js/todo/todo-home.js}" type="text/babel"></script>
   </body>
 </html>

@@ -869,6 +869,13 @@ class ChatMessages extends React.Component {
     })
   }
 
+  componentWillUnmount() {
+    if (this._scrollTimer) {
+      clearTimeout(this._scrollTimer)
+      this._scrollTimer = null
+    }
+  }
+
   _updateScrollFab() {
     if (!this._$scrollFab || !this._$messages) return
     const $ms = $(this._$messages)
@@ -886,27 +893,25 @@ class ChatMessages extends React.Component {
     if (forceScroll) {
       __evt_ScrollToBottomStop = false
     }
+    // 节流：不重置已排定的定时器，持续流式输出时按固定频率跟随到底
+    if (this._scrollTimer) return
+    this._scrollTimer = setTimeout(() => {
+      this._scrollTimer = null
+      this._doScrollToBottom()
+    }, 50)
+  }
 
-    const FN = () => {
-      this._Scroller && this._Scroller.update(true)
-      if (!__evt_ScrollToBottomStop) {
-        const $el = $(this._$messages)
-        $el.scrollTop($el[0].scrollHeight + 20)
-      }
-      this._updateScrollFab()
+  _doScrollToBottom() {
+    this._Scroller && this._Scroller.update(true)
+    if (!__evt_ScrollToBottomStop && this._$messages) {
+      const $el = $(this._$messages)
+      $el.scrollTop($el[0].scrollHeight + 20)
     }
-
-    this._scrollToBottomCalls = this._scrollToBottomCalls || 0
-    if (this._scrollToBottomCalls++ >= 20) {
-      this._scrollToBottomCalls = 0
-      FN()
-    }
-
-    $setTimeout(FN, 50, 'chat-scrollToBottom')
+    this._updateScrollFab()
   }
 }
 
-class ChatMessage extends React.Component {
+class ChatMessage extends React.PureComponent {
   constructor(props) {
     super(props)
     this.state = {
@@ -915,6 +920,10 @@ class ChatMessage extends React.Component {
       reasoningOpen: !!props.sendResp,
       stallHint: null,
     }
+    this._bufContent = ''
+    this._bufReasoning = ''
+    this._bufWaitResp = null
+    this._bufTimer = null
   }
 
   componentDidMount() {
@@ -926,11 +935,13 @@ class ChatMessage extends React.Component {
         data = data || {}
         if (data.type === '_done') {
           // 输出完成后自动收起思考过程
+          this._flushChunks()
           this._clearStallTimers()
           this.setState({ waitResp: -1, reasoningOpen: false, toolHint: null, stallHint: null })
           return
         }
         if (data.error) {
+          this._flushChunks()
           this._clearStallTimers()
           const msg = typeof data.error === 'string' ? data.error : (data.error && data.error.message) || $L('请求错误')
           // 与后端 Message.CODE_AGENT_DISABLED 对应，不按错误文案匹配
@@ -963,6 +974,7 @@ class ChatMessage extends React.Component {
 
         // 工具执行中的进度提示，收到正文或思考内容后清除
         if (data.type === '_tool') {
+          this._flushChunks()
           if (!data.content) {
             // 工具执行结束，清除残留提示并恢复等待提示
             this._clearStallTimers()
@@ -977,15 +989,14 @@ class ChatMessage extends React.Component {
         }
 
         if (data.content) {
-          if (data.type === '_reasoning') {
-            data.reasoning = (this.state.reasoning || '') + data.content
-            delete data.content
-            this.setState({ ...data, waitResp: 2, toolHint: null, stallHint: null })
-            this._startStallWatch()
-          } else {
-            data.content = (this.state.content || '') + data.content
-            this.setState({ ...data, waitResp: 0, toolHint: null, stallHint: null })
-            this._startStallWatch()
+          if (data.type === '_reasoning') this._bufReasoning += data.content
+          else this._bufContent += data.content
+          this._bufWaitResp = data.type === '_reasoning' ? 2 : 0
+          if (!this._bufTimer) {
+            this._bufTimer = setTimeout(() => {
+              this._bufTimer = null
+              this._flushChunks()
+            }, 50)
           }
         }
       })
@@ -1006,6 +1017,41 @@ class ChatMessage extends React.Component {
     }
   }
 
+  _flushChunks() {
+    if (this._bufTimer) {
+      clearTimeout(this._bufTimer)
+      this._bufTimer = null
+    }
+    const content = this._bufContent
+    const reasoning = this._bufReasoning
+    const waitResp = this._bufWaitResp
+    this._bufContent = ''
+    this._bufReasoning = ''
+    this._bufWaitResp = null
+    if (!content && !reasoning) return
+
+    const next = {}
+    if (content) next.content = (this.state.content || '') + content
+    if (reasoning) next.reasoning = (this.state.reasoning || '') + reasoning
+    if (waitResp !== null) {
+      next.waitResp = waitResp
+      next.toolHint = null
+      next.stallHint = null
+    }
+    this.setState(next)
+    this._startStallWatch()
+  }
+
+  _clearChunkBuffer() {
+    if (this._bufTimer) {
+      clearTimeout(this._bufTimer)
+      this._bufTimer = null
+    }
+    this._bufContent = ''
+    this._bufReasoning = ''
+    this._bufWaitResp = null
+  }
+
   _startStallWatch() {
     this._clearStallTimers()
     this._stallTimer = setTimeout(() => {
@@ -1016,12 +1062,14 @@ class ChatMessage extends React.Component {
 
   componentWillUnmount() {
     this._unmounted = true
+    this._clearChunkBuffer()
     this._clearStallTimers()
   }
 
   componentDidUpdate(props, prevState) {
     // 占位消息被真实消息替换（sendResp 消失），同步 state
     if (props.sendResp && !this.props.sendResp) {
+      this._clearChunkBuffer()
       this._clearStallTimers()
       this.setState({
         content: this.props.content,
@@ -1272,6 +1320,11 @@ class ChatMessage extends React.Component {
 
 // 富内容渲染组件
 class RichContent extends React.Component {
+  shouldComponentUpdate(nextProps) {
+    const props = this.props
+    return nextProps.content !== props.content || nextProps.md !== props.md || nextProps.ready !== props.ready || nextProps.noRich !== props.noRich
+  }
+
   render() {
     const { content, md } = this.props
     if (!content) return null
@@ -1312,7 +1365,7 @@ class RichContent extends React.Component {
     const ready = this.props.ready !== false
     if (!this._rnd) this._rnd = $random('rc-', true)
 
-    if ($el.find('.echarts-to-render:not(.echarts-rendered)').length) {
+    if (ready && $el.find('.echarts-to-render:not(.echarts-rendered)').length) {
       $setTimeout(() => this._renderEcharts($el, ready), 100, 'render-echarts-' + this._rnd)
     }
     if (ready && $el.find('.mermaid-to-render').length) {

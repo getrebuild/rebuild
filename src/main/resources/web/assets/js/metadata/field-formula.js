@@ -516,6 +516,7 @@ class EditorWithFieldVars extends CodeEditor {
         })
         this.setState({ funcVars }, () => {
           $(this._$funcVars).perfectScrollbar()
+          $dropdownMenuSearch(this._$funcVars)
         })
 
         if (window.AviatorCode) {
