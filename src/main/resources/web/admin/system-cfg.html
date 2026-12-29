@@ -203,11 +203,11 @@
                         <td th:data-id="${commercial > 0 ? 'MarkWatermarkFormat' : ''}" th:data-value="${MarkWatermarkFormat}" data-optional="true">[[${MarkWatermarkFormat ?:bundle.L('默认')}]]</td>
                       </tr>
                       <tr th:title="${bundle.L('关闭后，已生成的分享链接也会失效')}">
-                        <td>[[${bundle.L('允许分享文件')}]]</td>
+                        <td>[[${bundle.L('允许公开分享')}]]</td>
                         <td data-id="FileSharable" th:data-value="${FileSharable}">[[${FileSharable ? bundle.L('是') : bundle.L('否')}]]</td>
                       </tr>
                       <tr th:title="${bundle.L('允许用户 [自助注册](https://getrebuild.com/docs/admin/users#3.%20%E8%87%AA%E5%8A%A9%E6%B3%A8%E5%86%8C)')}">
-                        <td>[[${bundle.L('公开注册')}]]</td>
+                        <td>[[${bundle.L('允许公开注册')}]]</td>
                         <td data-id="OpenSignUp" th:data-value="${OpenSignUp}">[[${OpenSignUp ? bundle.L('是') : bundle.L('否')}]]</td>
                       </tr>
                       <tr th:title="${bundle.L('仅指定注册域的邮箱才能注册，每个域一行，例如 `getrebuild.com` `*.sina.com`')}">

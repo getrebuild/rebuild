@@ -84,7 +84,7 @@ public class FileShareController extends BaseController {
     public JSON makeShareFile(HttpServletRequest request) {
         Assert.isTrue(
                 RebuildConfiguration.getBool(ConfigurationItem.FileSharable),
-                Language.L("不允许分享文件"));
+                Language.L("系统不允许分享"));
 
         String fileUrl = getParameterNotNull(request, "url");
         int time = getIntParameter(request, "time", 5);
