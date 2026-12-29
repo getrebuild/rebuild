@@ -340,7 +340,7 @@ class DlgTempAuth extends RbAlert {
         <div className="form-group mb-5">
           <label className="text-dark text-bold">{$L('临时授权链接')}</label>
           <div className="input-group input-group-sm">
-            <input className="form-control form-control-sm bg-transparent" value={this.state.tempUrl || ''} readOnly onClick={(e) => $(e.target).select()} />
+            <input className="form-control form-control-sm bg-transparent text-dark" value={this.state.tempUrl || ''} readOnly onClick={(e) => $(e.target).select()} />
             <span className="input-group-append">
               <button type="button" className="btn btn-secondary" ref={(c) => (this._$copy = c)} title={$L('复制')}>
                 <i className="icon mdi mdi-content-copy" />
@@ -498,7 +498,7 @@ class DlgAccessKey extends RbAlert {
         <div className="form-group mb-5">
           <label className="text-dark text-bold">{$L('个人秘钥仅显示一次请复制保存')}</label>
           <div className="input-group input-group-sm">
-            <input className="form-control form-control-sm bg-transparent" value={this.props.token || ''} readOnly onClick={(e) => $(e.target).select()} />
+            <input className="form-control form-control-sm bg-transparent text-dark" value={this.props.token || ''} readOnly onClick={(e) => $(e.target).select()} />
             <span className="input-group-append">
               <button type="button" className="btn btn-secondary" ref={(c) => (this._$copy = c)} title={$L('复制')}>
                 <i className="icon mdi mdi-content-copy" />
