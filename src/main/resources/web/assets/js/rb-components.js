@@ -1988,6 +1988,7 @@ class PromptEditor extends React.Component {
     this.state = { tools: [], fields: [] }
     this._$menus = {}
     this._psMenus = {}
+    this._fullscreen = false
   }
 
   render() {
@@ -1995,14 +1996,15 @@ class PromptEditor extends React.Component {
     const tools = this.state.tools
 
     return (
-      <div className="rb-prompt-editor">
+      <div className="rb-prompt-editor" ref={(c) => (this._$element = c)}>
         <textarea ref={(c) => (this._$content = c)} defaultValue={this.props.value || ''} placeholder={this.props.placeholder || ''} />
-        {(fields.length > 0 || tools.length > 0) && (
-          <div className="code-editor-actions btm light">
-            {fields.length > 0 && this._renderFieldMenu(fields)}
-            {tools.length > 0 && this._renderToolMenu(tools)}
-          </div>
-        )}
+        <div className="code-editor-actions btm light">
+          {fields.length > 0 && this._renderFieldMenu(fields)}
+          {tools.length > 0 && this._renderToolMenu(tools)}
+          <a title={$L('全屏')} ref={(c) => (this._$fullscreenBtn = c)} onClick={() => this._toggleFullscreen()}>
+            <i className="mdi mdi-fullscreen" />
+          </a>
+        </div>
       </div>
     )
   }
@@ -2135,6 +2137,7 @@ class PromptEditor extends React.Component {
 
   componentWillUnmount() {
     this._unmounted = true
+    if (this._fullscreen) $('html').removeClass('mde-fullscreen')
     Object.keys(this._$menus).forEach((key) => {
       if (this._psMenus[key] && this._$menus[key]) {
         $(this._$menus[key]).perfectScrollbar('destroy')
@@ -2192,6 +2195,21 @@ class PromptEditor extends React.Component {
     cm.setSelection(pos, pos)
     cm.replaceSelection(text)
     cm.focus()
+  }
+
+  _toggleFullscreen() {
+    if (!this._mde) return
+    const isFull = !this._fullscreen
+    this._fullscreen = isFull
+    $('html').toggleClass('mde-fullscreen', isFull)
+    $(this._$element).toggleClass('code-editor-fullscreen', isFull)
+    if (this._$fullscreenBtn) {
+      $(this._$fullscreenBtn)
+        .attr('title', isFull ? $L('退出全屏') : $L('全屏'))
+        .find('i')
+        .attr('class', isFull ? 'mdi mdi-fullscreen-exit' : 'mdi mdi-fullscreen')
+    }
+    setTimeout(() => this._mde && this._mde.codemirror.refresh(), 0)
   }
 }
 
