@@ -1230,9 +1230,12 @@ html:not(.theme-dark2) body .tooltip-inner {
 
 /* ===== 10. 弹窗 ===== */
 
+body .modal-content {
+  border-radius: 12px;
+}
+
 html:not(.theme-dark2) body .modal-content {
   border: 0;
-  border-radius: 12px;
   box-shadow: 0 24px 64px rgba(var(--rex-ink-rgb), 0.18);
 }
 

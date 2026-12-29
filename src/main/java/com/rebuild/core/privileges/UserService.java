@@ -23,6 +23,7 @@ import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.bizz.User;
 import com.rebuild.core.service.BaseService;
 import com.rebuild.core.service.DataSpecificationException;
+import com.rebuild.core.service.TransactionManual;
 import com.rebuild.core.service.notification.Message;
 import com.rebuild.core.service.notification.MessageBuilder;
 import com.rebuild.core.service.query.QueryHelper;
@@ -298,7 +299,9 @@ public class UserService extends BaseService {
 
         // 邮件
         if (SMSender.availableMail() && newUser.hasValue("email")) {
-            SMSender.sendMailAsync(newUser.getString("email"), dl.L("你的账号已就绪"), content);
+            final String emailContent = content;
+            TransactionManual.registerAfterCommit(() ->
+                    SMSender.sendMailQuietly(newUser.getString("email"), dl.L("你的账号已就绪"), emailContent));
         }
 
         // v4.3 内部消息
@@ -424,10 +427,10 @@ public class UserService extends BaseService {
         // 邮件
         if (SMSender.availableMail() && user.getEmail() != null) {
             String homeUrl = RebuildConfiguration.getHomeUrl();
-            content = Language.L("%s 你的账户已激活！现在你可以登录并使用系统。 [][] 登录地址 : [%s](%s) [][] 首次登录，建议你立即修改密码！如有任何登录或使用问题，请与系统管理员联系。",
+            final String emailContent = Language.L("%s 你的账户已激活！现在你可以登录并使用系统。 [][] 登录地址 : [%s](%s) [][] 首次登录，建议你立即修改密码！如有任何登录或使用问题，请与系统管理员联系。",
                     user.getFullName(), homeUrl, homeUrl);
             String subject = Language.L("你的账户已激活");
-            SMSender.sendMailAsync(user.getEmail(), subject, content);
+            TransactionManual.registerAfterCommit(() -> SMSender.sendMailQuietly(user.getEmail(), subject, emailContent));
         }
         return true;
     }

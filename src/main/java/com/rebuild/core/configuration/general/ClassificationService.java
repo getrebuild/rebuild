@@ -17,9 +17,9 @@ import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.privileges.AdminGuard;
 import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.service.DataSpecificationException;
+import com.rebuild.core.service.TransactionManual;
 import com.rebuild.core.service.general.QuickCodeReindexTask;
 import com.rebuild.core.support.i18n.Language;
-import com.rebuild.core.support.task.TaskExecutors;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang.StringUtils;
 import org.springframework.stereotype.Service;
@@ -82,11 +82,7 @@ public class ClassificationService extends BaseConfigurationService implements A
         if (reindex) {
             final ID itemId = record.getPrimary();
             cleanCache(itemId);
-
-            // v4.1 延迟以便事物提交完成
-            TaskExecutors.schedule(() -> {
-                reindexFullNameByParent(itemId);
-            }, 1000);
+            TransactionManual.registerAfterCommit(() -> reindexFullNameByParent(itemId));
         }
         return record;
     }

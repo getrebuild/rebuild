@@ -28,6 +28,7 @@ import com.rebuild.core.privileges.UserService;
 import com.rebuild.core.privileges.bizz.InternalPermission;
 import com.rebuild.core.service.BaseService;
 import com.rebuild.core.service.DataSpecificationNoRollbackException;
+import com.rebuild.core.service.TransactionManual;
 import com.rebuild.core.service.general.GeneralEntityServiceContextHolder;
 import com.rebuild.core.service.general.OperatingContext;
 import com.rebuild.core.service.notification.MessageBuilder;
@@ -977,10 +978,12 @@ public class ApprovalStepService extends BaseService {
             String emailSubject = Language.L("审批通知");
             String emailMsg = MessageBuilder.formatMessage(ccMsg, Boolean.TRUE);
 
-            for (String me : ccAccounts) {
-                if (SMSender.availableSMS() && RegexUtils.isCNMobile(me)) SMSender.sendSMSAsync(me, mobileMsg);
-                if (SMSender.availableMail() && RegexUtils.isEMail(me)) SMSender.sendMailAsync(me, emailSubject, emailMsg);
-            }
+            TransactionManual.registerAfterCommit(() -> {
+                for (String me : ccAccounts) {
+                    if (SMSender.availableSMS() && RegexUtils.isCNMobile(me)) SMSender.sendSMSQuietly(me, mobileMsg);
+                    if (SMSender.availableMail() && RegexUtils.isEMail(me)) SMSender.sendMailQuietly(me, emailSubject, emailMsg);
+                }
+            });
         }
     }
 

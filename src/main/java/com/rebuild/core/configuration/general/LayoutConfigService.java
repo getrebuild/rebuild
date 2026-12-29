@@ -7,12 +7,12 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.configuration.general;
 
-import cn.devezhao.commons.ThreadPool;
 import cn.devezhao.persist4j.PersistManagerFactory;
 import cn.devezhao.persist4j.engine.ID;
 import com.rebuild.core.aibot2.JsonSchemaValidator;
 import com.rebuild.core.configuration.BaseConfigurationService;
 import com.rebuild.core.metadata.EntityHelper;
+import com.rebuild.core.service.TransactionManual;
 import com.rebuild.core.service.query.QueryHelper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -51,8 +51,7 @@ public class LayoutConfigService extends BaseConfigurationService {
         BaseLayoutManager.instance.clean(cfgid);
 
         if (BaseLayoutManager.TYPE_EASYACTION.equals(applyType)) {
-            // NOTE 异步执行
-            ThreadPool.exec(() -> {
+            TransactionManual.registerAfterCommit(() -> {
                 try {
                     EasyActionManager.instance.es5IfNeed(cfgid);
                 } catch (Exception e) {
