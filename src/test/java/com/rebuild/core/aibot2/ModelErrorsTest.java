@@ -3,6 +3,7 @@ package com.rebuild.core.aibot2;
 import com.openai.core.JsonMissing;
 import com.openai.core.JsonValue;
 import com.openai.core.http.Headers;
+import com.openai.errors.OpenAIInvalidDataException;
 import com.openai.errors.OpenAIIoException;
 import com.openai.errors.OpenAIServiceException;
 import com.rebuild.core.ApplicationTest;
@@ -11,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ModelErrorsTest extends ApplicationTest {
 
@@ -47,6 +49,55 @@ class ModelErrorsTest extends ApplicationTest {
         assertEquals("HTTP 429 code=rate_limit_exceeded type=requests Too many requests",
                 ModelErrors.logDetail(serviceException(429, "rate_limit_exceeded", "requests", "Too many requests")));
         assertEquals("timeout", ModelErrors.logDetail(new OpenAIIoException("timeout")));
+    }
+
+    @Test
+    void invalidErrorBody() {
+        // 网关错误体 code 为数字时，SDK 访问器抛 OpenAIInvalidDataException
+        OpenAIServiceException toolEx = brokenBodyException(400,
+                "400: \"auto\" tool choice requires --enable-auto-tool-choice and --tool-call-parser to be set");
+        assertEquals("AI 服务未开启工具调用功能，请联系管理员检查服务配置",
+                ModelErrors.userMessage(toolEx));
+        assertTrue(ModelErrors.logDetail(toolEx).startsWith("HTTP 400"));
+
+        assertEquals("对话内容超出模型可处理长度，请简化问题或新开会话后重试",
+                ModelErrors.userMessage(brokenBodyException(400, "400: This model's maximum context length is 98304 tokens")));
+        assertEquals("请求未被 AI 服务接受，请调整问题后重试",
+                ModelErrors.userMessage(brokenBodyException(400, "400: Invalid parameter")));
+    }
+
+    private static OpenAIServiceException brokenBodyException(int status, String message) {
+        return new OpenAIServiceException(message, null) {
+            @Override
+            public int statusCode() {
+                return status;
+            }
+
+            @Override
+            public Headers headers() {
+                return Headers.builder().build();
+            }
+
+            @Override
+            public JsonValue body() {
+                return JsonMissing.of();
+            }
+
+            @Override
+            public Optional<String> code() {
+                throw new OpenAIInvalidDataException("`code` is invalid, received 400");
+            }
+
+            @Override
+            public Optional<String> param() {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<String> type() {
+                throw new OpenAIInvalidDataException("`type` is not set");
+            }
+        };
     }
 
     private static OpenAIServiceException serviceException(int status, String code, String type, String message) {
