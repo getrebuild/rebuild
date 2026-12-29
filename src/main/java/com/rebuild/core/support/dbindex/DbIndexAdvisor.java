@@ -34,8 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 public class DbIndexAdvisor {
 
-    private static final long MIN_TOTAL_MS = 1000L;
-    private static final long MIN_AVG_MS = 100L;
+    private static final long MIN_AVG_MS = 2000L;
+    private static final long MIN_EXECUTE_COUNT = 100L;
     private static final int MAX_CANDIDATES = 20;
     private static final int MAX_SQL_LENGTH = 4000;
     private static final int MAX_SQL_LOG_LENGTH = 800;
@@ -97,8 +97,8 @@ public class DbIndexAdvisor {
 
                 long executeCount = longValue(stat.get("ExecuteCount"));
                 long totalTime = longValue(stat.get("TotalTime"));
-                if (executeCount <= 0) continue;
-                if (totalTime < MIN_TOTAL_MS && totalTime < executeCount * MIN_AVG_MS) continue;
+                if (executeCount <= MIN_EXECUTE_COUNT) continue;
+                if (totalTime < executeCount * MIN_AVG_MS) continue;
                 if (sql.length() > MAX_SQL_LENGTH) continue;
 
                 String lower = sql.toLowerCase(Locale.ROOT);
