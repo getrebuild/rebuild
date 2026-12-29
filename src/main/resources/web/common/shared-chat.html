@@ -60,10 +60,6 @@
           right: 16px;
         }
       }
-      .page-footer a.ai-color:hover {
-        text-decoration: underline !important;
-        text-decoration-color: #a928bf;
-      }
       html.theme-dark2 body {
         background-color: var(--rb-dark-bg);
       }
@@ -90,7 +86,7 @@
       <div class="chat-messages J_content hide"></div>
     </div>
 
-    <div th:if="${pageFooter != null}" class="page-footer">
+    <div th:if="${pageFooter != null}" class="page-footer aibot-footer">
       <a class="ai-color link" href="https://getrebuild.com/market/go/aibot?s=shared-aibot-chat" target="_blank">[(${pageFooter})]</a>
     </div>
     <div class="rb-scroll-top" style="bottom: 39px"></div>

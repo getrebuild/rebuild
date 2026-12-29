@@ -20,17 +20,17 @@ class ModelErrorsTest extends ApplicationTest {
     void userMessage() {
         assertEquals("AI 服务当前请求过多，请稍后重试",
                 ModelErrors.userMessage(serviceException(429, "rate_limit_exceeded", "requests", "Rate limit reached")));
-        assertEquals("AI 服务用量已超出限额，请联系管理员",
+        assertEquals("AI 服务用量已超出限额，请联系管理员检查服务配置",
                 ModelErrors.userMessage(serviceException(429, "insufficient_quota", null, "You exceeded your current quota")));
         assertEquals("AI 服务鉴权失败，请联系管理员检查服务配置",
                 ModelErrors.userMessage(serviceException(401, null, null, "Invalid API key")));
         assertEquals("AI 服务鉴权失败，请联系管理员检查服务配置",
                 ModelErrors.userMessage(serviceException(403, null, null, "Forbidden")));
-        assertEquals("AI 服务地址或模型配置有误，请联系管理员检查",
+        assertEquals("AI 服务地址或模型配置有误，请联系管理员检查服务配置",
                 ModelErrors.userMessage(serviceException(404, null, null, "Not Found")));
-        assertEquals("AI 服务地址或模型配置有误，请联系管理员检查",
+        assertEquals("AI 服务地址或模型配置有误，请联系管理员检查服务配置",
                 ModelErrors.userMessage(serviceException(400, "model_not_found", null, "The model does not exist")));
-        assertEquals("对话内容超出模型可处理长度，请简化问题或新开会话后重试",
+        assertEquals("对话内容超出模型上下文长度，请简化问题或新开会话后重试",
                 ModelErrors.userMessage(serviceException(400, "context_length_exceeded", null, "This model's maximum context length is 8192 tokens")));
         assertEquals("请求未被 AI 服务接受，请调整问题后重试",
                 ModelErrors.userMessage(serviceException(400, "invalid_request_error", null, "Invalid parameter")));
@@ -60,7 +60,7 @@ class ModelErrorsTest extends ApplicationTest {
                 ModelErrors.userMessage(toolEx));
         assertTrue(ModelErrors.logDetail(toolEx).startsWith("HTTP 400"));
 
-        assertEquals("对话内容超出模型可处理长度，请简化问题或新开会话后重试",
+        assertEquals("对话内容超出模型上下文长度，请简化问题或新开会话后重试",
                 ModelErrors.userMessage(brokenBodyException(400, "400: This model's maximum context length is 98304 tokens")));
         assertEquals("请求未被 AI 服务接受，请调整问题后重试",
                 ModelErrors.userMessage(brokenBodyException(400, "400: Invalid parameter")));
