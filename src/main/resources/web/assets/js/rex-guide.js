@@ -266,7 +266,7 @@ const __showMcpGuide = function () {
           doCopy(accessKey)
         } else {
           console.warn('[RexGuide] Generate AK failed:', res.error_msg)
-          RbHighbar.error($L('获取个人秘钥失败，请稍后重试'))
+          RbHighbar.error(res.error_msg)
         }
       })
     }

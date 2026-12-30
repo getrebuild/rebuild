@@ -564,7 +564,7 @@ const _renderMcpConfig = function () {
         $('.J_ak-generate').text($L('重置'))
         doCopy(accessKey)
       } else {
-        RbHighbar.error($L('获取个人秘钥失败，请稍后重试'))
+        RbHighbar.error(res.error_msg)
       }
     })
   }

@@ -192,7 +192,7 @@ class KbContent extends React.Component {
   _loadPages(forceDefault) {
     $.get(`/admin/integration/aibot/kb-pages?knowledgeId=${encodeURIComponent(this.props.knowledgeId)}`, (res) => {
       if (res.error_code !== 0) {
-        this.setState({ pages: [], loading: false, error: $L('内容加载失败，请稍后重试') })
+        this.setState({ pages: [], loading: false, error: res.error_msg })
         return
       }
 
@@ -253,7 +253,7 @@ class KbContent extends React.Component {
         RbHighbar.create($L('页面已更新，已打开最新内容'))
         this._loadPages(true)
       } else {
-        this.setState({ loading: false, error: $L('内容加载失败，请稍后重试') })
+        this.setState({ loading: false, error: res.error_msg })
       }
     }).fail(() => {
       if (seq !== this._reqSeq) return
