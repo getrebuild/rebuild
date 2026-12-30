@@ -17,23 +17,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
 // prettier-ignore
 !(function(){if(jQuery&&jQuery.fn&&jQuery.fn.select2&&jQuery.fn.select2.amd){var e=jQuery.fn.select2.amd}return(e.define('select2/i18n/zh_TW',[],function(){return{errorLoading:function(){return'無法載入結果'},inputTooLong:function(e){var t=e.input.length-e.maximum,n='請刪除'+t+'個字符';return n},inputTooShort:function(e){var t=e.minimum-e.input.length,n='请再输入至少'+t+'个字符';n='輸入關鍵詞搜索';return n},loadingMore:function(){return'載入更多結果'},maximumSelected:function(e){var t='最多只能選擇'+e.maximum+'項';return t},noResults:function(){return'未找到結果'},searching:function(){return'搜索中...'},removeAllItems:function(){return'清除'}}}),{define:e.define,require:e.require})})()
 
-function _GA() {
-  var gaScript = document.createElement('script')
-  gaScript.src = 'https://www.googletagmanager.com/gtag/js?id=G-ZCZHJPMEG7'
-  gaScript.async = true
-  gaScript.onload = function () {
-    window.dataLayer = window.dataLayer || []
-    function gtag() {
-      window.dataLayer.push(arguments)
-    }
-    gtag('js', new Date())
-    gtag('config', 'G-ZCZHJPMEG7')
-  }
-  var s = document.getElementsByTagName('script')[0]
-  s.parentNode.insertBefore(gaScript, s)
-}
-_GA()
-
 // 是否暗色模式（?theme=dark|light 或 Cookie，未指定时跟随系统）
 var $darkPref = function () {
   var t = $urlp('theme')
@@ -351,19 +334,23 @@ $(function () {
   }
 
   // 加载展示组件
-  $getScript('https://getrebuild.com/js/_market/rbm.js?v=4.6.0', function () {
-    var ctx = {
-      ver: rb.ver,
-      commercial: rb.commercial,
-      sn: rb.sn || '',
-      page: (location.pathname || '').replace(rb.baseUrl || '', ''),
-      url: location.href,
-      locale: rb.locale,
-      isAdmin: !!rb.isAdminUser,
-      aiBot: rb._allowUseAiBot ? rb._aibotName || 'Rex AI' : '',
-    }
-    window.__RBM && window.__RBM.load(ctx)
-  })
+  $getScript(
+    'https://getrebuild.com/js/_market/rbm.js?v=4.6.0',
+    function () {
+      var ctx = {
+        ver: rb.ver,
+        commercial: rb.commercial,
+        sn: rb.sn || '',
+        page: (location.pathname || '').replace(rb.baseUrl || '', ''),
+        url: location.href,
+        locale: rb.locale,
+        isAdmin: !!rb.isAdminUser,
+        aiBot: rb._allowUseAiBot ? rb._aibotName || 'Rex AI' : '',
+      }
+      window.__RBM && window.__RBM.load(ctx)
+    },
+    { defer: true },
+  )
 })
 
 $(window).on('load', function () {

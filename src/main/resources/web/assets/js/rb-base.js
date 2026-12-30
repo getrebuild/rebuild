@@ -85,7 +85,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
           }
         }
 
-        if (xhr.status === 429 || err && err.status === 429) {
+        if (xhr.status === 429 || (err && err.status === 429)) {
           err = (err && err.error_msg) || $L('请求过于频繁，请稍后重试')
         } else if (err && err.status) {
           if (err.status === 404) err = $L('访问的页面/资源不存在')
@@ -578,19 +578,28 @@ var $clearSelection = function () {
 }
 
 // $.getScript use cache
-var $getScript = function (url, callback) {
-  $.ajax({
-    type: 'GET',
-    url: url,
-    success: callback,
-    dataType: 'script',
-    cache: true,
-    complete: function (xhr) {
-      if (!(xhr.status === 200 || xhr.status === 0)) {
-        console.error('Failed to load script:', url, xhr)
-      }
-    },
-  })
+// opts.defer - 延后到 load 事件后加载（避免阻塞 iframe load 事件）
+var $getScript = function (url, callback, option) {
+  var load = function () {
+    $.ajax({
+      type: 'GET',
+      url: url,
+      success: callback,
+      dataType: 'script',
+      cache: true,
+      complete: function (xhr) {
+        if (!(xhr.status === 200 || xhr.status === 0)) {
+          console.error('Failed to load script:', url, xhr)
+        }
+      },
+    })
+  }
+
+  if (option && option.defer === true && document.readyState !== 'complete') {
+    window.addEventListener('load', load)
+  } else {
+    load()
+  }
 }
 
 // 通用脚本懒加载
