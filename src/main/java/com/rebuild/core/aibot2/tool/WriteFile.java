@@ -43,10 +43,10 @@ public class WriteFile implements Tool {
     // 单文件大小限制：2MB
     private static final long MAX_FILE_SIZE = 2 * 1024 * 1024;
 
-    // 下载链接有效期：2 天
-    private static final int DOWNLOAD_TOKEN_EXPIRES = 2 * 24 * 60 * 60;
+    // 下载链接有效期：7 天
+    private static final int DOWNLOAD_TOKEN_EXPIRES = 7 * 24 * 60 * 60;
 
-    private static final String DOWNLOAD_HINT = "（链接 2 天内有效）";
+    private static final String DOWNLOAD_HINT = "（链接 7 天内有效）";
 
     @Override
     public Object tool(String arguments) throws Exception {

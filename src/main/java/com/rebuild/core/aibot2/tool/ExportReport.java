@@ -72,10 +72,10 @@ public class ExportReport implements Tool {
     // 内置数据导出（无报表模板，同系统列表页的数据导出）
     private static final String BUILTIN_DATA_EXPORT_ID = "DATA-EXPORT";
 
-    // 下载链接有效期。AI 对话中的链接会被记入会话历史，不宜过长（Web 端预览用一次性 token）
-    private static final int DOWNLOAD_TOKEN_EXPIRES = 30;
+    // 下载链接有效期：7 天（与临时文件清理周期一致）
+    private static final int DOWNLOAD_TOKEN_EXPIRES = 7 * 24 * 60 * 60;
 
-    private static final String DOWNLOAD_HINT = "（链接 " + DOWNLOAD_TOKEN_EXPIRES + " 秒内有效，请尽快下载）";
+    private static final String DOWNLOAD_HINT = "（链接 7 天内有效）";
 
     @Override
     public Object tool(String arguments) throws Exception {
