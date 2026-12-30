@@ -1008,7 +1008,7 @@ html.theme-dark2 .chat-message .msg-images .msg-image:hover {
   box-shadow: 0 5px 14px rgba(0, 0, 0, 0.35);
 }
 
-@media (max-width: 900px) {
+@media (hover: none) and (pointer: coarse) {
   .chat-message .msg-text,
   .chat-message .msg-content,
   .chat-message .msg-text .markdown-body,
