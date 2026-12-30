@@ -154,13 +154,21 @@ public class RebuildWebConfigurer implements WebMvcConfigurer, ErrorViewResolver
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        registry.addInterceptor(new RebuildWebInterceptor())
-                .excludePathPatterns("/gw/api/**")
-                .excludePathPatterns("/gw/mcp/**")
+        registry.addInterceptor(new GlobalRateLimitInterceptor())
                 .excludePathPatterns("/language/**")
                 .excludePathPatterns("/assets/**")
                 .excludePathPatterns("/h5app/**")
-                .excludePathPatterns("/*.txt");
+                .excludePathPatterns("/*.txt")
+                .excludePathPatterns("/favicon.ico")
+                .excludePathPatterns("/error/**");
+        registry.addInterceptor(new RebuildWebInterceptor())
+                .excludePathPatterns("/language/**")
+                .excludePathPatterns("/assets/**")
+                .excludePathPatterns("/h5app/**")
+                .excludePathPatterns("/*.txt")
+                .excludePathPatterns("/favicon.ico")
+                .excludePathPatterns("/gw/api/**")
+                .excludePathPatterns("/gw/mcp/**");
     }
 
     @Override

@@ -30,7 +30,9 @@
                       </tr>
                       <tr>
                         <td>[[${bundle.L('服务地址')}]]</td>
-                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}" th:data-form-text="${bundle.L('例如 `https://api.deepseek.com/v1`')}">[[${AibotDSUrl ?:bundle.L('未配置')}]]</td>
+                        <td data-id="AibotDSUrl" th:data-value="${AibotDSUrl ?:''}" th:data-placeholder="${bundle.L('例如') + ' https://api.deepseek.com/v1'}">
+                          [[${AibotDSUrl ?:bundle.L('未配置')}]]
+                        </td>
                       </tr>
                       <tr>
                         <td>[[${bundle.L('秘钥')}]]</td>
@@ -38,7 +40,9 @@
                       </tr>
                       <tr th:title="${bundle.L('请正确填写模型名称（填写服务地址、秘钥后可自动获取可用模型列表）')}">
                         <td>[[${bundle.L('使用模型')}]]</td>
-                        <td class="position-relative" data-id="AibotBaseDefModel" th:data-value="${AibotBaseDefModel ?:''}">[[${AibotBaseDefModel ?:bundle.L('未配置')}]]</td>
+                        <td class="position-relative" data-id="AibotBaseDefModel" th:data-value="${AibotBaseDefModel ?:''}" th:data-placeholder="${bundle.L('例如') + ' deepseek-flash'}">
+                          [[${AibotBaseDefModel ?:bundle.L('未配置')}]]
+                        </td>
                       </tr>
                       <tr th:title="${bundle.L('用于识别图片内容，如聊天附件和知识库图片。可填写与使用模型相同的名称，留空不启用')}">
                         <td>[[${bundle.L('视觉模型')}]]</td>

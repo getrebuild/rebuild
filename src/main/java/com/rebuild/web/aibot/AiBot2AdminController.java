@@ -25,6 +25,7 @@ import com.rebuild.core.aibot2.ChatManager;
 import com.rebuild.core.aibot2.Config;
 import com.rebuild.core.aibot2.SkillDefs;
 import com.rebuild.core.aibot2.knowledge.KnowledgeBuilder;
+import com.rebuild.core.aibot2.ModelErrors;
 import com.rebuild.core.aibot2.service.AibotConfigManager;
 import com.rebuild.core.aibot2.service.AibotConfigService;
 import com.rebuild.core.aibot2.tool.CustomToolRegistry;
@@ -267,8 +268,8 @@ public class AiBot2AdminController extends BaseController {
             }
             return RespBody.ok(models);
         } catch (Exception e) {
-            log.error("Failed to list available models", e);
-            return RespBody.error(e);
+            log.error("Failed to list available models : {}", ModelErrors.logDetail(e), e);
+            return RespBody.error(ModelErrors.userMessage(e));
         }
     }
 

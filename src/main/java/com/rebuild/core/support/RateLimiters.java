@@ -5,10 +5,8 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-package com.rebuild.utils;
+package com.rebuild.core.support;
 
-import cn.devezhao.commons.ObjectUtils;
-import com.rebuild.core.support.CommandArgs;
 import es.moki.ratelimitj.core.limiter.request.RequestLimitRule;
 import es.moki.ratelimitj.core.limiter.request.RequestRateLimiter;
 import es.moki.ratelimitj.inmemory.request.InMemorySlidingWindowRequestRateLimiter;
@@ -54,42 +52,52 @@ public class RateLimiters {
         }
     };
 
-    // 限流系数，0 关闭限流；>=1 放宽 N 倍
-    private static int factor() {
+    // 限流系数，<=0 关闭限流；支持小数，>0 时按倍率缩放阈值
+    private static double factor() {
         String s = CommandArgs.getString(CommandArgs._RateLimitersFactor);
-        int f = s == null ? 1 : ObjectUtils.toInt(s, 1);
-        return f < 0 ? 1 : f;
+        if (s == null) return 1d;
+        try {
+            double f = Double.parseDouble(s.trim());
+            if (Double.isNaN(f) || Double.isInfinite(f)) return 1d;
+            return f > 0 ? f : 0d;
+        } catch (NumberFormatException e) {
+            return 1d;
+        }
     }
 
     // --
 
-    // 登录 Token（基于用户）
-    public static final RequestRateLimiter LOGIN_TOKEN_4USER = createRateLimiter(
-            new int[]{60, 600, 3600}, new int[]{5, 15, 30});
-    // 注册验证码（基于邮箱）
-    public static final RequestRateLimiter SIGNUP_4EMAIL = createRateLimiter(
-            new int[]{60, 600, 3600}, new int[]{2, 6, 12});
-    // 注册验证码（基于 IP）
-    public static final RequestRateLimiter SIGNUP_4IP = createRateLimiter(
-            new int[]{60, 600, 3600}, new int[]{20, 60, 120});
-
-    // API 网关（基于 IP）
-    public static final RequestRateLimiter API_GATEWAY_4IP = createRateLimiter(
-            new int[]{60, 3600}, new int[]{1000, 18000});
-
-    // 外部门户表单（基于 IP）
-    public static final RequestRateLimiter EXTFORM_4IP = createRateLimiter(
-            new int[]{60, 3600}, new int[]{20, 200});
-
-    // 公开页访问密码（基于 IP）
-    public static final RequestRateLimiter PUB_AUTH_4IP = createRateLimiter(
-            new int[]{60, 3600}, new int[]{5, 30});
-
-    // 公开对话（基于 IP）
-    public static final RequestRateLimiter PUB_CHAT_4IP = createRateLimiter(
-            new int[]{60, 3600}, new int[]{60, 1200});
+    // 登录 Token
+    public static final RequestRateLimiter LOGIN_TOKEN_4USER = createRateLimiter(5);
+    // 注册验证码
+    public static final RequestRateLimiter SIGNUP_4EMAIL = createRateLimiter(2);
+    // 注册验证码
+    public static final RequestRateLimiter SIGNUP_4IP = createRateLimiter(20);
+    // 外部门户表单
+    public static final RequestRateLimiter EXTFORM_4IP = createRateLimiter(20);
+    // 公开页访问密码
+    public static final RequestRateLimiter PUB_AUTH_4IP = createRateLimiter(10);
+    // 公开对话
+    public static final RequestRateLimiter PUB_CHAT_4IP = createRateLimiter(60);
+    // API 网关
+    public static final RequestRateLimiter API_GATEWAY_4IP = createRateLimiter(2000);
+    // 全站访问频率
+    public static final RequestRateLimiter GLOBAL_4USER = createRateLimiter(300);
+    // 全站访问频率
+    public static final RequestRateLimiter GLOBAL_4IP = createRateLimiter(3000);
 
     // --
+
+    // 按系数缩放阈值，至少 1 次
+    private static long scale(int limit, double factor) {
+        long scaled = Math.round(limit * factor);
+        return Math.max(1, Math.min(Integer.MAX_VALUE, scaled));
+    }
+
+    // m=m, h=m*30
+    private static RequestRateLimiter createRateLimiter(int minuteLimit) {
+        return createRateLimiter(new int[]{60, 60 * 60}, new int[]{minuteLimit, minuteLimit * 30});
+    }
 
     /**
      * @param seconds
@@ -98,13 +106,12 @@ public class RateLimiters {
      */
     public static RequestRateLimiter createRateLimiter(int[] seconds, int[] limits) {
         Assert.isTrue(seconds.length == limits.length, "Rule pair does not match");
-        int factor = factor();
-        if (factor == 0) return NO_LIMITS;
+        double factor = factor();
+        if (factor <= 0) return NO_LIMITS;
 
         Set<RequestLimitRule> rules = new HashSet<>();
         for (int i = 0; i < seconds.length; i++) {
-            long limit = Math.min(Integer.MAX_VALUE, (long) limits[i] * factor);
-            rules.add(RequestLimitRule.of(Duration.ofSeconds(seconds[i]), limit));
+            rules.add(RequestLimitRule.of(Duration.ofSeconds(seconds[i]), scale(limits[i], factor)));
         }
         return rules.isEmpty() ? NO_LIMITS : new InMemorySlidingWindowRequestRateLimiter(rules);
     }
@@ -116,13 +123,13 @@ public class RateLimiters {
      * @return
      */
     public static RequestRateLimiter createRateLimiter(Integer m, Integer h, Integer d) {
-        int factor = factor();
-        if (factor == 0) return NO_LIMITS;
+        double factor = factor();
+        if (factor <= 0) return NO_LIMITS;
 
         Set<RequestLimitRule> rules = new HashSet<>();
-        if (m != null && m > 0) rules.add(RequestLimitRule.of(Duration.ofSeconds(60), (long) m * factor));
-        if (h != null && h > 0) rules.add(RequestLimitRule.of(Duration.ofHours(1), (long) h * factor));
-        if (d != null && d > 0) rules.add(RequestLimitRule.of(Duration.ofDays(1), (long) d * factor));
+        if (m != null && m > 0) rules.add(RequestLimitRule.of(Duration.ofSeconds(60), scale(m, factor)));
+        if (h != null && h > 0) rules.add(RequestLimitRule.of(Duration.ofHours(1), scale(h, factor)));
+        if (d != null && d > 0) rules.add(RequestLimitRule.of(Duration.ofDays(1), scale(d, factor)));
 
         return rules.isEmpty() ? NO_LIMITS : new InMemorySlidingWindowRequestRateLimiter(rules);
     }
