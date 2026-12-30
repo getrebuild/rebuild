@@ -73,7 +73,7 @@ const enableEditMode = function () {
 
     renderRbcomp(
       <RF>
-        {React.cloneElement(c, { name: name, onChange: changeValue, defaultValue: value, placeholder: optional ? $L('选填') : null })}
+        {React.cloneElement(c, { name: name, onChange: changeValue, defaultValue: value, placeholder: optional ? ($isTrue(optional) ? $L('选填') : optional) : null })}
         {formText && <p className="form-text" dangerouslySetInnerHTML={{ __html: formText }} />}
       </RF>,
       $item,
