@@ -7,6 +7,7 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 package com.rebuild.core.configuration.general;
 
+import cn.devezhao.commons.ObjectUtils;
 import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.Field;
 import cn.devezhao.persist4j.Record;
@@ -27,7 +28,9 @@ import com.rebuild.core.metadata.easymeta.EasyField;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.metadata.easymeta.MixValue;
 import com.rebuild.core.metadata.impl.EasyFieldConfigProps;
+import com.rebuild.core.service.trigger.aviator.AviatorUtils;
 import com.rebuild.core.support.general.CalcFormulaSupport;
+import com.rebuild.core.support.general.ContentWithFieldVars;
 import com.rebuild.core.support.general.FieldValueHelper;
 import com.rebuild.utils.JSONUtils;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +47,8 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import static com.rebuild.core.service.trigger.impl.FieldWriteback.SOURCE_FIELD_VAR_PREFIX;
 
 /**
  * 表单自动回填。
@@ -69,14 +74,12 @@ public class AutoFillinManager implements ConfigManager {
     }
 
     /**
-     * 获取回填值
-     *
      * @param field
      * @param sourceId
-     * @param formdataOrRecord 前端传来的表单数据或后端的 Record
+     * @param targetData 目标记录数据（表单数据或 Record），供公式 `{^field}` 变量取值
      * @return
      */
-    public JSONArray getFillinValue(Field field, ID sourceId, Object formdataOrRecord) {
+    public JSONArray getFillinValue(Field field, ID sourceId, Object targetData) {
         final EasyField easyField = EasyMetaFactory.valueOf(field);
 
         // 内置字段无配置
@@ -124,7 +127,8 @@ public class AutoFillinManager implements ConfigManager {
         for (Iterator<ConfigBean> iter = config.iterator(); iter.hasNext(); ) {
             ConfigBean e = iter.next();
             String sourceField = e.getString("source");
-            if (MetadataHelper.getLastJoinField(sourceEntity, sourceField) == null) {
+            boolean useFormula = StringUtils.isNotBlank(e.getString("sourceFieldFormula"));
+            if (!useFormula && MetadataHelper.getLastJoinField(sourceEntity, sourceField) == null) {
                 log.warn("Unknown field `{}` in `{}`", sourceField, sourceEntity.getName());
                 iter.remove();
                 continue;
@@ -141,10 +145,29 @@ public class AutoFillinManager implements ConfigManager {
                 }
             }
 
-            sourceFields.add(sourceField);
+            if (useFormula) {
+                for (String v : ContentWithFieldVars.matchsVars(e.getString("sourceFieldFormula"))) {
+                    if ("NOW".equals(v)) continue;
+                    if (v.startsWith(SOURCE_FIELD_VAR_PREFIX)) {
+                        String tf = v.substring(1);
+                        if (MetadataHelper.getLastJoinField(targetEntity, tf) == null) {
+                            log.warn("Unknown field `{}` in `{}`", tf, targetEntity.getName());
+                        }
+                        continue;
+                    }
+
+                    if (MetadataHelper.getLastJoinField(sourceEntity, v) == null) {
+                        log.warn("Unknown field `{}` in `{}`", v, sourceEntity.getName());
+                        continue;
+                    }
+                    sourceFields.add(v);
+                }
+            } else {
+                sourceFields.add(sourceField);
+            }
         }
 
-        if (sourceFields.isEmpty()) return JSONUtils.EMPTY_ARRAY;
+        if (config.isEmpty()) return JSONUtils.EMPTY_ARRAY;
 
         sourceFields.add(sourceEntity.getPrimaryField().getName());
         Record sourceRecord = Application.getQueryFactory().recordNoFilter(sourceId, sourceFields.toArray(new String[0]));
@@ -153,6 +176,7 @@ public class AutoFillinManager implements ConfigManager {
 
         JSONArray fillin = new JSONArray();
         Map<String, Object> varsInFormula = null;  // Keep
+        JSONObject targetFormData = null;
         for (ConfigBean e : config) {
             String sourceField = e.getString("source");
             String targetField = e.getString("target");
@@ -169,47 +193,99 @@ public class AutoFillinManager implements ConfigManager {
 
             // v4.3, v4.0 使用公式回填
             String sourceFieldFormula40 = e.getString("sourceFieldFormula");
-            Object formulaEvalValue = null;
-            if (StringUtils.isNotBlank(sourceFieldFormula40)) {
-                if (formdataOrRecord != null && varsInFormula == null) {
-                    varsInFormula = new HashMap<>();
-
-                    JSONObject formdata;
-                    if (formdataOrRecord instanceof Record) {
-                        formdata = (JSONObject) ((Record) formdataOrRecord).serialize();
-                    } else {
-                        formdata = (JSONObject) formdataOrRecord;
-                    }
-
-                    formdata.remove(EntityRecordCreator.META_FIELD);
-                    JSONObject formdataMain = (JSONObject) formdata.remove("$$$main");
-                    // 明细可携带主记录
-                    if (formdataMain != null) {
-                        formdataMain.remove(EntityRecordCreator.META_FIELD);
-                        String dtmField = MetadataHelper.getDetailToMainField(field.getOwnEntity()).getName() + ".";
-                        for (Map.Entry<String, Object> item : formdataMain.entrySet()) {
-                            varsInFormula.put(dtmField + item.getKey(), item.getValue());
-                        }
-                    }
-
-                    varsInFormula.putAll(formdata);
-                }
-
-                formulaEvalValue = CalcFormulaSupport.evalCalcFormula(
-                        targetFieldMeta, varsInFormula, sourceFieldFormula40, true);
-            }
-
             Object value = null;
-            if (sourceRecord.hasValue(sourceField, false) || formulaEvalValue != null) {
-                Field sourceFieldMeta = MetadataHelper.getLastJoinField(sourceEntity, sourceField);
-                if (StringUtils.isNotBlank(sourceFieldFormula40)) {
-                    sourceFieldMeta = targetFieldMeta;
-                    value = formulaEvalValue;
-                } else {
-                    value = sourceRecord.getObjectValue(sourceField);
+            if (StringUtils.isNotBlank(sourceFieldFormula40)) {
+                if (varsInFormula == null) {
+                    varsInFormula = new HashMap<>();
+                    for (String sf : sourceFields) {
+                        varsInFormula.put(sf, sourceRecord.getObjectValue(sf));
+                    }
                 }
 
-                value = conversionCompatibleValue(sourceFieldMeta, targetFieldMeta, value);
+                Map<String, Object> formulaVars = new HashMap<>(varsInFormula);
+                String formula = sourceFieldFormula40;
+                for (String fv : ContentWithFieldVars.matchsVars(formula)) {
+                    if (!fv.startsWith(SOURCE_FIELD_VAR_PREFIX)) continue;
+                    String tf = fv.substring(1);
+                    Field tfMeta = MetadataHelper.getLastJoinField(targetEntity, tf);
+                    if (tfMeta == null) continue;
+
+                    if (targetFormData == null) {
+                        JSONObject td = null;
+                        if (targetData instanceof Record) {
+                            td = (JSONObject) ((Record) targetData).serialize();
+                        } else if (targetData instanceof JSONObject) {
+                            td = new JSONObject((JSONObject) targetData);
+                        }
+                        if (td != null) {
+                            td.remove(EntityRecordCreator.META_FIELD);
+                            JSONObject tdMain = (JSONObject) td.remove("$$$main");
+                            if (tdMain != null) {
+                                tdMain.remove(EntityRecordCreator.META_FIELD);
+                                String dtmField = MetadataHelper.getDetailToMainField(field.getOwnEntity()).getName() + ".";
+                                for (Map.Entry<String, Object> item : tdMain.entrySet()) {
+                                    td.put(dtmField + item.getKey(), item.getValue());
+                                }
+                            }
+                        }
+                        targetFormData = td == null ? new JSONObject() : td;
+                    }
+
+                    Object tv = AviatorUtils.convertValueOfFieldVar(targetFormData.get(tf), tfMeta);
+                    String varKey = "_" + tf.replace(".", "_");
+                    formulaVars.put(varKey, tv);
+                    formula = formula.replace("{" + fv + "}", "{" + varKey + "}");
+                }
+
+                formula = formula.trim()
+                        .replace("×", "*")
+                        .replace("÷", "/")
+                        .replace("{{NOW}}", "{NOW}");
+                Object formulaEvalValue = CalcFormulaSupport.evalCalcFormula(
+                        targetFieldMeta, sourceEntity, formulaVars,
+                        AviatorUtils.CODE_PREFIX + formula + AviatorUtils.CODE_SUFFIX, true);
+                if (formulaEvalValue == null) continue;
+
+                try {
+                    DisplayType targetType = EasyMetaFactory.getDisplayType(targetFieldMeta);
+                    Object preparedValue = formulaEvalValue;
+                    if (targetType == DisplayType.REFERENCE || targetType == DisplayType.ANYREFERENCE
+                            || targetType == DisplayType.CLASSIFICATION || targetType == DisplayType.PICKLIST) {
+                        preparedValue = preparedValue instanceof ID ? preparedValue
+                                : (ID.isId(preparedValue.toString()) ? ID.valueOf(preparedValue.toString()) : null);
+                    } else if (targetType == DisplayType.N2NREFERENCE) {
+                        List<ID> ids = new ArrayList<>();
+                        for (String id : preparedValue.toString().split(",")) {
+                            if (ID.isId(id.trim())) ids.add(ID.valueOf(id.trim()));
+                        }
+                        preparedValue = ids.isEmpty() ? null : ids.toArray(new ID[0]);
+                    } else if (targetType == DisplayType.BOOL && !(preparedValue instanceof Boolean)) {
+                        preparedValue = preparedValue instanceof Number
+                                ? ((Number) preparedValue).intValue() != 0 : BooleanUtils.toBoolean(preparedValue.toString());
+                    } else if (targetType == DisplayType.MULTISELECT && !(preparedValue instanceof Long)) {
+                        preparedValue = ObjectUtils.toLong(preparedValue);
+                    } else if (targetType == DisplayType.STATE && !(preparedValue instanceof Integer)) {
+                        preparedValue = preparedValue instanceof Number
+                                ? ((Number) preparedValue).intValue() : Integer.parseInt(preparedValue.toString().trim());
+                    }
+                    if (preparedValue == null) continue;
+
+                    if (targetType == DisplayType.DATE || targetType == DisplayType.DATETIME) {
+                        // 公式结果已按目标字段格式包装，无需二次转换
+                        value = preparedValue;
+                    } else {
+                        value = conversionCompatibleValue(targetFieldMeta, targetFieldMeta, preparedValue);
+                    }
+                } catch (Exception ex) {
+                    log.warn("Unsupported formula target field `{}` : {}", targetFieldMeta.getName(), ex.getMessage());
+                    continue;
+                }
+                if (NullValue.isNull(value)) continue;
+            } else if (sourceRecord.hasValue(sourceField, false)) {
+                value = conversionCompatibleValue(
+                        MetadataHelper.getLastJoinField(sourceEntity, sourceField),
+                        targetFieldMeta,
+                        sourceRecord.getObjectValue(sourceField));
             }
 
             final EasyField tfEasy = EasyMetaFactory.valueOf(targetFieldMeta);

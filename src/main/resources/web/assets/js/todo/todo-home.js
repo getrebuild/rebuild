@@ -5,6 +5,8 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
+/* global AiflowPickRouteDlg, AiflowRejectDlg */
+
 const TODO_PAGE_SIZE = 20
 
 class TodoSources extends React.Component {
@@ -131,17 +133,6 @@ class TodoList extends React.Component {
     const acting = !!this.props.acting
     const actions = item.actions || []
     return actions.map((act) => {
-      if (act.options && act.options.length > 0) {
-        return (
-          <React.Fragment key={act.action}>
-            {act.options.map((opt) => (
-              <button key={opt.value} type="button" className="btn btn-light btn-sm ml-1" title={act.label} disabled={acting} onClick={() => this.props.onAction(item, act, { target: opt.value })}>
-                {$L('选择')} {opt.label}
-              </button>
-            ))}
-          </React.Fragment>
-        )
-      }
       return (
         <button
           key={act.action}
@@ -152,36 +143,6 @@ class TodoList extends React.Component {
           {act.label}
         </button>
       )
-    })
-  }
-}
-
-class TodoCommentDlg extends RbAlert {
-  state = { comment: '', submitting: false }
-
-  renderContent() {
-    return (
-      <div>
-        {this.props.title && <h5 className="mt-0 mb-2">{this.props.title}</h5>}
-        {this.props.message && <div className="text-muted mb-2">{this.props.message}</div>}
-        <textarea className="form-control form-control-sm" rows="3" autoFocus value={this.state.comment} onChange={(e) => this.setState({ comment: e.target.value })} />
-        <div className="mt-3">
-          <button type="button" className="btn btn-secondary btn-space" disabled={this.state.submitting} onClick={() => this.hide()}>
-            {$L('取消')}
-          </button>
-          <button type="button" className="btn btn-danger btn-space" disabled={this.state.submitting} onClick={() => this._submit()}>
-            {this.props.submitText || $L('确定')}
-          </button>
-        </div>
-      </div>
-    )
-  }
-
-  _submit() {
-    if (this.state.submitting) return
-    const cb = this.props.onDone
-    this.setState({ submitting: true }, () => {
-      typeof cb === 'function' && cb(this.state.comment, () => this.hide())
     })
   }
 }
@@ -271,7 +232,7 @@ $(document).ready(function () {
     loadItems()
   }
 
-  function handleAction(item, act, extra) {
+  function handleAction(item, act) {
     const submit = (params, onClose) => {
       if (state.acting) {
         onClose && onClose()
@@ -299,11 +260,21 @@ $(document).ready(function () {
     }
 
     if (act.options && act.options.length > 0) {
-      submit(extra || {})
+      renderRbcomp(
+        <AiflowPickRouteDlg
+          title={act.label}
+          message={item.title}
+          options={act.options.map((o) => ({ value: o.value, label: o.label }))}
+          onConfirm={(value, close) => {
+            close()
+            submit({ target: value })
+          }}
+        />,
+      )
       return
     }
     if (act.needComment) {
-      renderRbcomp(<TodoCommentDlg title={act.label} message={act.confirm || ''} submitText={act.label} onDone={(comment, close) => submit({ comment: comment }, close)} />)
+      renderRbcomp(<AiflowRejectDlg title={act.label} message={act.confirm || ''} submitText={act.label} onDone={(comment, close) => submit({ comment: comment }, close)} />)
       return
     }
     if (act.confirm) {

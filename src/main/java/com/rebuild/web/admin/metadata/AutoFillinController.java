@@ -23,6 +23,7 @@ import com.rebuild.core.metadata.easymeta.EasyEntity;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
+import org.apache.commons.lang.StringUtils;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -68,7 +69,7 @@ public class AutoFillinController extends BaseController {
         }
 
         if (data.containsKey("sourceField")) {
-            record.setString("sourceField", data.getString("sourceField"));
+            record.setString("sourceField", StringUtils.defaultString(data.getString("sourceField")));
         }
         if (data.containsKey("targetField")) {
             String targetField = data.getString("targetField");
@@ -111,7 +112,10 @@ public class AutoFillinController extends BaseController {
             String sourceField = (String) o[1];
             String targetField = (String) o[2];
 
-            String sourceFieldLabel = EasyMetaFactory.getLabel(sourceEntity, sourceField);
+            JSONObject extConfig = JSON.parseObject((String) o[3]);
+            boolean useFormula = extConfig != null && StringUtils.isNotBlank(extConfig.getString("sourceFieldFormula"));
+
+            String sourceFieldLabel = useFormula ? null : EasyMetaFactory.getLabel(sourceEntity, sourceField);
             String targetFieldLabel = EasyMetaFactory.getLabel(targetEntity, targetField);
 
             JSON rule = JSONUtils.toJSONObject(
@@ -119,7 +123,7 @@ public class AutoFillinController extends BaseController {
                     new Object[]{ o[0],
                             sourceField, sourceFieldLabel,
                             targetField, targetFieldLabel,
-                            JSON.parse((String) o[3])});
+                            extConfig});
             rules.add(rule);
         }
         writeSuccess(response, rules);

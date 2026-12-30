@@ -867,7 +867,7 @@ class RbForm extends React.Component {
       const fieldComp = fieldRefs[key]
       let v = fieldComp.getValue()
       if (v && typeof v === 'object') v = v.id || v // array
-      if (v) data[fieldComp.props.field] = v
+      if (v || v === 0 || v === false) data[fieldComp.props.field] = v
     }
     return data
   }
@@ -2797,12 +2797,9 @@ class RbFormReference extends RbFormElement {
     }, 2000)
 
     const $$$form = this.props.$$$parent
-    let formData = null
-    if (this.props.fillinWithFormData) {
-      formData = $$$form.getFormData()
-      if ($$$form._InlineForm && $$$form.props.$$$main) {
-        formData.$$$main = $$$form.props.$$$main.getFormData()
-      }
+    const formData = $$$form.getFormData()
+    if ($$$form._InlineForm && $$$form.props.$$$main) {
+      formData.$$$main = $$$form.props.$$$main.getFormData()
     }
 
     const url = `/app/entity/extras/fillin-value?entity=${this.props.entity}&field=${this.props.field}&source=${id}`

@@ -93,7 +93,7 @@ public class FieldWriteback extends FieldAggregation {
     // 兼容老公式
     private static final String DATE_EXPR = "#";
     // 使用目标记录的字段变量（前缀）
-    private static final String SOURCE_FIELD_VAR_PREFIX = "^";
+    public static final String SOURCE_FIELD_VAR_PREFIX = "^";
 
     protected Set<ID> targetRecordIds;
     protected Record targetRecordData;

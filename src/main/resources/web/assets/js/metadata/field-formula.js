@@ -166,7 +166,7 @@ function verifyFormula(formula, entity, onConfirm) {
     } else {
       RbAlert.create(
         <RF>
-          <p>{$L('计算公式可能存在错误，这会导致触发器执行失败。是否继续？')}</p>
+          <p>{$L('计算公式可能存在错误，执行时可能失败。是否继续？')}</p>
           {res.error_msg && <pre className="text-danger p-2">{res.error_msg}</pre>}
         </RF>,
         {
@@ -530,13 +530,22 @@ class EditorWithFieldVars extends CodeEditor {
     if (!this._CodeMirror) {
       // eslint-disable-next-line no-undef
       autosize(this._$content)
-      setTimeout(() => {
+      this._autosizeTimer = setTimeout(() => {
+        if (!this._$content) return
         const evt = new Event('input')
         this._$content.dispatchEvent(evt)
       }, 200)
     }
     // search
-    setTimeout(() => $dropdownMenuSearch(this._$fieldVars), 200)
+    this._searchTimer = setTimeout(() => {
+      if (this._$fieldVars) $dropdownMenuSearch(this._$fieldVars)
+    }, 200)
+  }
+
+  componentWillUnmount() {
+    clearTimeout(this._autosizeTimer)
+    clearTimeout(this._searchTimer)
+    super.componentWillUnmount()
   }
 
   resize() {}

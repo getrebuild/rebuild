@@ -153,11 +153,27 @@ public class CalcFormulaSupport {
      * @return
      */
     public static Object evalCalcFormula(Field targetField, Map<String, Object> varsInFormula, String specFormula, boolean forceEval) {
-        final Entity entity = targetField.getOwnEntity();
+        return evalCalcFormula(targetField, targetField.getOwnEntity(), varsInFormula, specFormula, forceEval);
+    }
+
+    /**
+     * 变量字段自指定实体解析（如自动回填公式取自源实体记录）
+     *
+     * @param targetField
+     * @param varsEntity
+     * @param varsInFormula
+     * @param specFormula
+     * @param forceEval
+     * @return
+     */
+    public static Object evalCalcFormula(Field targetField, Entity varsEntity,
+                                         Map<String, Object> varsInFormula, String specFormula, boolean forceEval) {
+        final Entity entity = varsEntity == null ? targetField.getOwnEntity() : varsEntity;
         final EasyField easyField = EasyMetaFactory.valueOf(targetField);
         String formula = specFormula;
         if (formula == null) formula = easyField.getExtraAttr(EasyFieldConfigProps.NUMBER_CALCFORMULA);
         if (StringUtils.isBlank(formula)) return null;
+        if (varsInFormula == null) varsInFormula = new HashMap<>();
 
         // 高级公式代码
         if (isCodeFormula(formula)) {
@@ -246,6 +262,7 @@ public class CalcFormulaSupport {
      * @return
      */
     protected static Object evalValue(String formula, Map<String, Object> varsInFormula, EasyField targetField, boolean wrapValue, boolean forceEval) {
+        if (varsInFormula == null) varsInFormula = new HashMap<>();
         final boolean useCode = isCodeFormula(formula);
         String clearFormula;
         if (useCode) {
@@ -367,6 +384,12 @@ public class CalcFormulaSupport {
             }
         }
 
-        return null;
+        if (targetType == DisplayType.BOOL) {
+            if (evalVal instanceof Boolean) return evalVal;
+            if (evalVal instanceof Number) return ((Number) evalVal).intValue() != 0;
+            return BooleanUtils.toBoolean(evalVal.toString());
+        }
+
+        return evalVal;
     }
 }

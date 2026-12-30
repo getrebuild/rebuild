@@ -1,0 +1,80 @@
+/*!
+Copyright (c) REBUILD <https://getrebuild.com/> and/or its owners. All rights reserved.
+
+rebuild is dual-licensed under commercial and open source licenses (GPLv3).
+See LICENSE and COMMERCIAL in the project root for license information.
+*/
+
+/* eslint-disable no-undef */
+/* eslint-disable no-unused-vars */
+
+// AI 编排：驳回填写意见弹窗
+class AiflowRejectDlg extends RbAlert {
+  state = { comment: '', submitting: false }
+
+  renderContent() {
+    return (
+      <div className="pl-3 pr-3 pb-1">
+        {this.props.title && <h5 className="mt-0 mb-2 text-bold">{this.props.title}</h5>}
+        {this.props.message && <div className="text-muted mb-2">{this.props.message}</div>}
+        <textarea className="form-control form-control-sm" rows="3" autoFocus value={this.state.comment} onChange={(e) => this.setState({ comment: e.target.value })} />
+        <div className="mt-3">
+          <button type="button" className="btn btn-secondary btn-space" disabled={this.state.submitting} onClick={() => this.hide()}>
+            {$L('取消')}
+          </button>
+          <button type="button" className="btn btn-danger btn-space" disabled={this.state.submitting || !this.state.comment.trim()} onClick={() => this._submit()}>
+            {this.props.submitText || $L('确定')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  _submit() {
+    if (this.state.submitting || !this.state.comment.trim()) return
+    const cb = this.props.onDone
+    this.setState({ submitting: true }, () => {
+      typeof cb === 'function' && cb(this.state.comment.trim(), () => this.hide())
+    })
+  }
+}
+
+// AI 编排：人工选择去向弹窗，候选多时列表内滚动
+class AiflowPickRouteDlg extends RbAlert {
+  state = { value: this.props.value || '' }
+
+  renderContent() {
+    const options = this.props.options || []
+    const value = this.state.value
+    return (
+      <div className="pl-3 pr-3 pb-1">
+        {this.props.title && <h5 className="mt-0 mb-2 text-bold">{this.props.title}</h5>}
+        {this.props.message && <div className="text-muted mb-2">{this.props.message}</div>}
+        <div className="list-group" style={{ maxHeight: 260, overflowY: 'auto' }}>
+          {options.map((o) => (
+            <label key={o.value} className={`list-group-item list-group-item-action d-flex align-items-center py-2 px-3 mb-0${value === o.value ? ' active' : ''}`}>
+              <input type="radio" className="mr-2" name="rbPickOption" checked={value === o.value} onChange={() => this.setState({ value: o.value })} />
+              <span>{o.label}</span>
+            </label>
+          ))}
+        </div>
+        <div className="mt-3">
+          <button type="button" className="btn btn-secondary btn-space" onClick={() => this.hide()}>
+            {$L('取消')}
+          </button>
+          <button type="button" className="btn btn-primary btn-space" disabled={!value} onClick={() => this._confirm()}>
+            {this.props.confirmText || $L('确定')}
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  _confirm() {
+    if (!this.state.value) return
+    const cb = this.props.onConfirm
+    const close = () => this.hide()
+    if (typeof cb === 'function') cb(this.state.value, close)
+    else close()
+  }
+}

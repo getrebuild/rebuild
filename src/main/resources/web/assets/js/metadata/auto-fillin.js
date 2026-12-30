@@ -5,6 +5,8 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
+/* global EditorWithFieldVars verifyFormula */
+
 const wpc = window.__PageConfig
 const bProps = { sourceEntity: wpc.referenceEntity, targetEntity: wpc.entityName, field: wpc.fieldName }
 
@@ -18,29 +20,29 @@ const loadRules = () => {
     const $tbody = $('#dataList tbody').empty()
 
     $(res.data).each(function () {
+      const extConfig = this.extConfig || {}
       const $tr = $('<tr></tr>').appendTo($tbody)
       $(`<td><div>${this.targetFieldLabel}</div></td>`).appendTo($tr)
       const $sf = $(`<td><div>${this.sourceFieldLabel}</div></td>`).appendTo($tr)
-      if (this.extConfig.sourceFieldFormula) {
-        // $sf.find('div').text($L('高级表达式'))
-        $(`<div><span class="badge badge-warning badge-pill">${$L('高级表达式')}</div></span>`).appendTo($sf.empty())
+      if (extConfig.sourceFieldFormula) {
+        $sf.find('div').text($L('计算公式'))
       }
 
-      if (!this.extConfig.whenCreate && !this.extConfig.whenUpdate) {
+      if (!extConfig.whenCreate && !extConfig.whenUpdate) {
         $(`<td class="text-warning">(${$L('未启用')})</div></td>`).appendTo($tr)
       } else {
         const ruleLabels = []
-        if (this.extConfig.whenCreate) ruleLabels.push($L('新建时'))
-        if (this.extConfig.whenUpdate) ruleLabels.push($L('编辑时'))
-        if (this.extConfig.fillinForce) ruleLabels.push($L('强制回填'))
-        if (this.extConfig.readonlyTargetField) ruleLabels.push($L('目标字段只读'))
-        if (this.extConfig.fillinBackend) ruleLabels.push($L('后端回填'))
+        if (extConfig.whenCreate) ruleLabels.push($L('新建时'))
+        if (extConfig.whenUpdate) ruleLabels.push($L('编辑时'))
+        if (extConfig.fillinForce) ruleLabels.push($L('强制回填'))
+        if (extConfig.readonlyTargetField) ruleLabels.push($L('目标字段只读'))
+        if (extConfig.fillinBackend) ruleLabels.push($L('后端回填'))
         $(`<td>${ruleLabels.join(', ')}</div></td>`).appendTo($tr)
       }
 
       const $btns = $('<td class="actions"><a class="icon"><i class="zmdi zmdi-settings"></i></a><a class="icon danger-hover"><i class="zmdi zmdi-delete"></i></a></td>').appendTo($tr)
       $btns.find('a:eq(0)').on('click', () => {
-        renderRbcomp(<DlgRuleEdit {...bProps} {...this.extConfig} id={this.id} sourceField={this.sourceField} targetField={this.targetField} />)
+        renderRbcomp(<DlgRuleEdit {...bProps} {...extConfig} id={this.id} sourceField={this.sourceField} targetField={this.targetField} />)
       })
 
       const cfgid = this.id
@@ -83,13 +85,15 @@ class DlgRuleEdit extends RbFormHandler {
 
   render() {
     const sourceFieldType = this.state.sourceFieldType || 1
+    // 兼容旧版普通公式
+    const initFormula = (this.props.sourceFieldFormula || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/\{\{NOW\}\}/g, '{NOW}')
     return (
       <RbModal title={$L('回填规则')} ref={(c) => (this._dlg = c)} disposeOnHide>
         <div className="form" ref={(c) => (this._$form = c)}>
           <div className="form-group row">
             <label className="col-sm-3 col-form-label text-sm-right">{$L('源字段')}</label>
             <div className="col-sm-7">
-              <div className="mt-1 bosskey-show">
+              <div className="mt-1">
                 <label className="custom-control custom-control-sm custom-radio custom-control-inline mb-2">
                   <input
                     className="custom-control-input"
@@ -114,7 +118,7 @@ class DlgRuleEdit extends RbFormHandler {
                     checked={sourceFieldType === 2}
                     ref={(c) => (this._$sourceType2 = c)}
                   />
-                  <span className="custom-control-label">{$L('高级表达式')} (LAB)</span>
+                  <span className="custom-control-label">{$L('计算公式')} (LAB)</span>
                 </label>
               </div>
               <div className={sourceFieldType === 1 ? '' : 'hide'}>
@@ -128,16 +132,21 @@ class DlgRuleEdit extends RbFormHandler {
                   })}
                 </select>
               </div>
-              <div className={sourceFieldType === 2 ? 'fs-0' : 'hide'}>
-                <textarea
-                  className="formula-code"
-                  ref={(c) => (this._$sourceFieldFormula = c)}
-                  defaultValue={this.props.sourceFieldFormula || null}
-                  maxLength="2000"
+              {sourceFieldType === 2 && (
+                <EditorWithFieldVars
+                  showFuncs
+                  isCode
+                  entity={this.props.sourceEntity}
                   placeholder="## Support AviatorScript"
-                  spellCheck="false"
+                  cmOptions={{
+                    mode: 'text/x-aviator',
+                    lineWrapping: false,
+                  }}
+                  formatter={window.$formatAviator}
+                  value={initFormula}
+                  ref={(c) => (this._$formulaEditor = c)}
                 />
-              </div>
+              )}
             </div>
           </div>
 
@@ -240,26 +249,20 @@ class DlgRuleEdit extends RbFormHandler {
 
           if (this.props.sourceField) {
             $s2source.val(this.props.sourceField).trigger('change')
-            setTimeout(() => $s2target.val(this.props.targetField).trigger('change'), 100)
           } else {
             $s2source.trigger('change')
-          }
-
-          if (this.props.id) {
-            $s2target.prop('disabled', true)
-            $s2source.prop('disabled', true)
-            $([this._$sourceType2, this._$sourceType1]).prop('disabled', true)
           }
         })
       })
     })
 
     $(this._$form).find('[data-toggle="tooltip"]').tooltip()
-    // v4.3
-    if (this.state.sourceFieldType) $(this._$form).find('.bosskey-show').removeClass('bosskey-show')
   }
 
   _renderTargetFields(s) {
+    if (!this.__targetFieldsCache || !this.__sourceFieldsCache) return
+    if (s === undefined) s = $(this._sourceField).val()
+
     let source = this.__sourceFieldsCache.find((x) => s === x.name)
     if (this.state.sourceFieldType === 2) source = null
 
@@ -270,9 +273,13 @@ class DlgRuleEdit extends RbFormHandler {
         targetFields.push(this)
       }
     })
+
+    // 编辑时保留原目标字段（仍兼容时）
+    const prevTarget = this._targetField ? $(this._targetField).val() : null
+    const keepTarget = [prevTarget, this.props.targetField].find((t) => t && targetFields.some((x) => x.name === t))
     this.setState({ targetFields: targetFields }, () => {
       if (targetFields.length > 0) {
-        this.__select2[0].val(targetFields[0].name).trigger('change')
+        this.__select2[0].val(keepTarget || targetFields[0].name).trigger('change')
       }
     })
   }
@@ -280,10 +287,15 @@ class DlgRuleEdit extends RbFormHandler {
   save = () => {
     const _data = {
       field: this.props.field,
-      sourceField: $(this._sourceField).val(),
+      sourceField: this.state.sourceFieldType === 2 ? null : $(this._sourceField).val(),
       targetField: $(this._targetField).val(),
     }
     if (!_data.targetField) return RbHighbar.create($L('请选择目标字段'))
+
+    const sourceFieldFormula = this.state.sourceFieldType === 2 ? (this._$formulaEditor.val() || '').trim() : null
+    if (this.state.sourceFieldType === 2 && !sourceFieldFormula) {
+      return RbHighbar.create($L('请设置计算公式'))
+    }
 
     _data.extConfig = {
       whenCreate: this.state.whenCreate,
@@ -291,7 +303,7 @@ class DlgRuleEdit extends RbFormHandler {
       fillinForce: this.state.fillinForce,
       readonlyTargetField: this.state.readonlyTargetField,
       fillinBackend: this.state.fillinBackend,
-      sourceFieldFormula: this.state.sourceFieldType === 2 ? $(this._$sourceFieldFormula).val() || null : null,
+      sourceFieldFormula: sourceFieldFormula || null,
     }
     if (this.props.id) _data.id = this.props.id
 
@@ -299,15 +311,25 @@ class DlgRuleEdit extends RbFormHandler {
       return RbAlertFree43.create($L('免费版不支持使用后端回填 [(查看详情)](https://getrebuild.com/docs/rbv-features)'))
     }
 
-    this.disabled(true)
-    $.post('../auto-fillin-save', JSON.stringify(_data), (res) => {
-      if (res.error_code === 0) {
-        this.hide()
-        loadRules()
-      } else {
-        RbHighbar.create(res.error_msg)
-        this.disabled()
-      }
-    })
+    const _doSave = () => {
+      this.disabled(true)
+      $.post('../auto-fillin-save', JSON.stringify(_data), (res) => {
+        if (res.error_code === 0) {
+          this.hide()
+          loadRules()
+        } else {
+          RbHighbar.create(res.error_msg)
+          this.disabled()
+        }
+      })
+    }
+
+    if (this.state.sourceFieldType === 2) {
+      // 目标记录字段变量 {^field} 仅在运行时求值，校验时以占位值替代
+      const verifySource = sourceFieldFormula.replace(/\{\^[0-9a-zA-Z._$]{3,}\}/g, '0')
+      verifyFormula(verifySource, this.props.sourceEntity, _doSave)
+    } else {
+      _doSave()
+    }
   }
 }

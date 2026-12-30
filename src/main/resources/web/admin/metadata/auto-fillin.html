@@ -1,17 +1,21 @@
-<!DOCTYPE html>
+<!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
   <head>
     <th:block th:replace="~{/_include/header}" />
     <meta name="page-help" content="https://getrebuild.com/docs/admin/entity/field-reference#%E8%A1%A8%E5%8D%95%E5%9B%9E%E5%A1%AB" />
     <title>[[${bundle.L('表单回填')}]]</title>
     <style>
+      .code-editor textarea.formula-code,
+      .code-editor .CodeMirror,
+      .code-editor .CodeMirror .CodeMirror-scroll {
+        min-height: 224px;
+        height: auto;
+      }
       .dataTables_wrapper .rb-datatable-header {
         position: static;
       }
       .rb-datatable-header span.badge {
         font-size: 1rem;
-        padding: 4px 10px;
-        font-weight: normal;
       }
       #dataList tbody tr td > div {
         position: relative;
@@ -109,7 +113,9 @@
       }
     </script>
     <script th:src="@{/assets/js/metadata/field-compatible.js}" type="text/babel"></script>
+    <script th:src="@{/assets/js/metadata/field-formula.js}" type="text/babel"></script>
     <script th:src="@{/assets/js/metadata/auto-fillin.js}" type="text/babel"></script>
     <script th:src="@{/assets/js/metadata/entity-switch.js}" type="text/babel"></script>
+    <th:block th:replace="~{/_include/_CodeMirror}" />
   </body>
 </html>

@@ -1853,7 +1853,10 @@ class CodeEditor extends React.Component {
 
   componentDidMount() {
     if (this._isCode && window.CodeMirror) {
-      setTimeout(() => this.initCodeMirror(), 200)
+      this._initTimer = setTimeout(() => {
+        this._initTimer = null
+        if (this._$content) this.initCodeMirror()
+      }, 200)
     } else if (this.props.heightAuto) {
       autosize(this._$content)
     }
@@ -1912,6 +1915,10 @@ class CodeEditor extends React.Component {
   }
 
   destroy() {
+    if (this._initTimer) {
+      clearTimeout(this._initTimer)
+      this._initTimer = null
+    }
     if (this._CodeMirror) {
       this._CodeMirror.toTextArea()
       this._CodeMirror = null
