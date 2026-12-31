@@ -207,6 +207,29 @@ public class TodoController extends BaseController {
         return 0L;
     }
 
+    @GetMapping("trace")
+    public RespBody trace(HttpServletRequest request) {
+        ID user = getRequestUser(request);
+        String source = getParameter(request, "source");
+        String id = getParameter(request, "id");
+        if (StringUtils.isBlank(source) || StringUtils.isBlank(id)) return RespBody.error("参数无效");
+
+        TodoSource s = findSource(source);
+        if (s == null) return RespBody.error("来源不存在");
+        try {
+            JSONObject res = s.trace(user, id);
+            if (res == null) return RespBody.error("该事项暂不支持查看详情");
+            return RespBody.ok(res);
+        } catch (RebuildException ex) {
+            String msg = StringUtils.defaultIfBlank(CommonsUtils.getRootMessage(ex), "操作失败");
+            log.warn("Todo trace failed : {} {} - {}", source, id, msg);
+            return RespBody.error(msg);
+        } catch (Exception ex) {
+            log.error("Todo trace error : {} {}", source, id, ex);
+            return RespBody.error("加载失败，请稍后重试");
+        }
+    }
+
     @PostMapping("action")
     public RespBody action(@RequestBody JSONObject data) {
         String source = data.getString("source");

@@ -5,7 +5,7 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-/* global AiflowPickRouteDlg, AiflowRejectDlg */
+/* global AfxTraceDlg, AiflowPickRouteDlg, AiflowRejectDlg */
 
 const TODO_PAGE_SIZE = 20
 
@@ -111,6 +111,17 @@ class TodoList extends React.Component {
                   {it.badge[0]}
                 </span>
               )}
+              {it.source === 'aiflow' && (it.instanceId || it.id) && (
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm ml-2"
+                  onClick={(e) => {
+                    $stopEvent(e)
+                    this.props.onTrace(it)
+                  }}>
+                  {$L('详情')}
+                </button>
+              )}
               {this._ops(it)}
             </div>
           </div>
@@ -144,22 +155,18 @@ class TodoList extends React.Component {
     const actions = item.actions || []
     if (actions.length === 0) return null
 
-    return (
-      <span className="ml-4">
-        {actions.map((act) => {
-          return (
-            <button
-              key={act.action}
-              type="button"
-              className={`btn ${act.style === 'primary' ? 'btn-primary' : 'btn-light'} btn-sm ml-1`}
-              disabled={acting}
-              onClick={() => this.props.onAction(item, act, null)}>
-              {todoActionLabel(act)}
-            </button>
-          )
-        })}
-      </span>
-    )
+    return actions.map((act) => {
+      return (
+        <button
+          key={act.action}
+          type="button"
+          className={`btn ${act.style === 'primary' ? 'btn-light' : 'btn-light'} btn-sm ml-2`}
+          disabled={acting}
+          onClick={() => this.props.onAction(item, act, null)}>
+          {todoActionLabel(act)}
+        </button>
+      )
+    })
   }
 }
 
@@ -191,6 +198,7 @@ $(document).ready(function () {
         total={state.total}
         truncated={state.truncated}
         onAction={handleAction}
+        onTrace={openTrace}
         onMore={() => {
           if (state.loading) return
           loadItems(false)
@@ -246,6 +254,28 @@ $(document).ready(function () {
     state.currentSource = source
     renderSources()
     loadItems()
+  }
+
+  function openTrace(it) {
+    const instanceId = it.instanceId || it.id
+    renderRbcomp(
+      <AfxTraceDlg
+        readonly
+        instance={{
+          id: instanceId,
+          flowName: it.flowName || '',
+          mainRecordLabel: it.title,
+          state: it.instanceId ? undefined : 2,
+          waitKind: it.waitKind,
+          stateContent: it.description,
+          currentNodeName: it.currentNodeName,
+          startedOn: it.time,
+        }}
+        traceUrl="/todo/trace"
+        traceParams={{ source: it.source, id: instanceId }}
+        width={760}
+      />,
+    )
   }
 
   function handleAction(item, act) {
