@@ -26,12 +26,13 @@ class TodoSources extends React.Component {
     const item = (key, label, count) => (
       <li key={key} className={current === key ? 'active' : undefined}>
         <a
-          href="javascript:;"
+          href={`#!/Type/${key}`}
           onClick={(e) => {
-            e.preventDefault()
+            $stopEvent(e)
             this.props.onSelect(key)
           }}>
-          {label} <span className="badge badge-primary">{count}</span>
+          {label}
+          <span className="badge badge-primary">{count}</span>
         </a>
       </li>
     )
@@ -76,7 +77,7 @@ class TodoList extends React.Component {
               <div>
                 {it.recordId ? (
                   <a
-                    href="javascript:;"
+                    href="#/View"
                     title={$L('查看记录')}
                     onClick={(e) => {
                       $stopEvent(e)
@@ -89,10 +90,11 @@ class TodoList extends React.Component {
                 )}
               </div>
               <div className="extras">
+                {it.entityName && <span>{it.entityName}</span>}
                 {it.sourceLabel && <span>{it.sourceLabel}</span>}
                 {it.subtitle && <span>{it.subtitle}</span>}
                 {it.description && (
-                  <span className="desc" title={it.description}>
+                  <span className="text-dark" title={it.description}>
                     {it.description}
                   </span>
                 )}
@@ -109,7 +111,7 @@ class TodoList extends React.Component {
                   {it.badge[0]}
                 </span>
               )}
-              <span className="ml-3">{this._ops(it)}</span>
+              {this._ops(it)}
             </div>
           </div>
         ))}
@@ -140,18 +142,24 @@ class TodoList extends React.Component {
   _ops(item) {
     const acting = !!this.props.acting
     const actions = item.actions || []
-    return actions.map((act) => {
-      return (
-        <button
-          key={act.action}
-          type="button"
-          className={`btn ${act.style === 'primary' ? 'btn-primary' : 'btn-light'} btn-sm ml-1`}
-          disabled={acting}
-          onClick={() => this.props.onAction(item, act, null)}>
-          {todoActionLabel(act)}
-        </button>
-      )
-    })
+    if (actions.length === 0) return null
+
+    return (
+      <span className="ml-4">
+        {actions.map((act) => {
+          return (
+            <button
+              key={act.action}
+              type="button"
+              className={`btn ${act.style === 'primary' ? 'btn-primary' : 'btn-light'} btn-sm ml-1`}
+              disabled={acting}
+              onClick={() => this.props.onAction(item, act, null)}>
+              {todoActionLabel(act)}
+            </button>
+          )
+        })}
+      </span>
+    )
   }
 }
 
