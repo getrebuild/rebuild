@@ -274,7 +274,7 @@ $(document).ready(function () {
       return
     }
     if (act.needComment) {
-      renderRbcomp(<AiflowRejectDlg title={act.label} message={act.confirm || ''} submitText={act.label} onDone={(comment, close) => submit({ comment: comment }, close)} />)
+      renderRbcomp(<AiflowRejectDlg waitKind={act.waitKind} onDone={(comment, close) => submit({ comment: comment }, close)} />)
       return
     }
     if (act.confirm) {
