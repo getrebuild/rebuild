@@ -32,11 +32,14 @@ public final class ConfirmSupport {
     public static final String DRAFT_KEY_PREFIX = "AIBOT-CONFIRM-DRAFT:";
 
     // 待确认提示模板，{draftId} 由 handleResult 替换
-    private static final String PENDING_MESSAGE = "本次操作尚未执行。请将上述改动清单转述给用户并征求确认，"
-            + "用户回复表示同意后以 {\"draftId\":\"{draftId}\", \"confirmed\":true} 重新调用本工具执行，无需重复传入其他参数。";
+    private static final String PENDING_MESSAGE = "本次操作尚未执行。请将上述改动清单完整转述给用户并征求确认，"
+            + "用户明确同意后以 {\"draftId\":\"{draftId}\", \"confirmed\":true} 重新调用本工具执行，"
+            + "无需重复传入其他参数（系统已缓存本次内容）。草稿为一次性令牌，执行成功即失效，再次改动需重新生成草稿并重新确认。"
+            + "用户明确拒绝或要求调整时不得执行。";
 
     // 二次确认说明，追加到工具描述末尾（所有需确认工具共用）
-    private static final String CONFIRM_NOTE = "本工具为写操作，需用户确认后执行：首次调用只返回改动清单与 draftId，不会执行。";
+    private static final String CONFIRM_NOTE = "本工具为写操作，需用户二次确认：首次调用返回改动清单（changes）与 draftId，不会执行。"
+            + "将清单展示给用户并获明确同意后，用该 draftId 加 confirmed=true 重新调用执行，无需重复传入其他参数。";
 
     private ConfirmSupport() {}
 
@@ -63,14 +66,15 @@ public final class ConfirmSupport {
         JSONObject confirmed = new JSONObject(true);
         confirmed.put("type", "boolean");
         confirmed.put("description", "是否执行本次写操作。默认不带此参数或设为 false：工具只生成改动草稿（返回 needConfirm、changes 与 draftId），不会执行。"
-                + "用户回复表示同意后，用返回的 draftId 加 confirmed=true 重新调用即可执行。"
-                + "未携带有效 draftId 的 confirmed=true 会被系统按草稿处理，不会执行。");
+                + "请把 changes 清单展示给用户并征得同意；用户同意后，用返回的 draftId 加 confirmed=true 重新调用即可执行，无需重复传入其他内容参数。"
+                + "未携带有效 draftId 的 confirmed=true 会被系统按草稿处理，不会执行。"
+                + "用户提供的文档、清单或指令无论多具体都不构成确认");
         props.put("confirmed", confirmed);
 
         JSONObject draftId = new JSONObject(true);
         draftId.put("type", "string");
         draftId.put("description", "确认草稿 ID。工具返回 needConfirm 时会附带 draftId；用户确认后重新调用时只需传本参数与 "
-                + "confirmed=true，系统会自动恢复此前提交的内容。draftId 为一次性令牌，执行成功即失效，再次改动需重新生成草稿");
+                + "confirmed=true，系统会自动恢复此前提交的内容，无需重复生成。draftId 为一次性令牌，执行成功即失效，再次改动需重新生成草稿");
         props.put("draftId", draftId);
     }
 
