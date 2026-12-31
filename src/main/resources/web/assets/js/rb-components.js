@@ -2144,6 +2144,7 @@ class PromptEditor extends React.Component {
 
   componentWillUnmount() {
     this._unmounted = true
+    $(document).off('keydown.rbPromptEditorFullscreen')
     if (this._fullscreen) $('html').removeClass('mde-fullscreen')
     Object.keys(this._$menus).forEach((key) => {
       if (this._psMenus[key] && this._$menus[key]) {
@@ -2210,6 +2211,16 @@ class PromptEditor extends React.Component {
     this._fullscreen = isFull
     $('html').toggleClass('mde-fullscreen', isFull)
     $(this._$element).toggleClass('code-editor-fullscreen', isFull)
+    $(document).off('keydown.rbPromptEditorFullscreen')
+    if (isFull) {
+      $(document).on('keydown.rbPromptEditorFullscreen', (e) => {
+        if (e.key !== 'Escape' || !this._fullscreen) return
+        const $el = $(this._$element)
+        if ($el.find('.dropdown-menu.show, .CodeMirror-dialog').length > 0) return
+        e.preventDefault()
+        this._toggleFullscreen()
+      })
+    }
     if (this._$fullscreenBtn) {
       $(this._$fullscreenBtn)
         .attr('title', isFull ? $L('退出全屏') : $L('全屏'))

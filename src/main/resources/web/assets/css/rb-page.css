@@ -7490,6 +7490,8 @@ input[type='password']::-ms-clear {
 
 .rb-prompt-editor.code-editor-fullscreen {
   padding: 20px;
+  max-width: none !important;
+  z-index: 1035;
   background-color: var(--rex-card, #fff);
 }
 
