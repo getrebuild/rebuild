@@ -270,7 +270,7 @@ $(document).ready(function () {
     if (act.options && act.options.length > 0) {
       renderRbcomp(
         <AiflowPickRouteDlg
-          message={item.description}
+          message={item.description ? `${item.title} · ${item.description}` : item.title}
           options={act.options.map((o) => ({ value: o.value, label: o.label }))}
           onConfirm={(value, close) => {
             close()
