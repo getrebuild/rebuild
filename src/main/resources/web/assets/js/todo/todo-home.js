@@ -9,6 +9,14 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 const TODO_PAGE_SIZE = 20
 
+function todoActionLabel(act) {
+  const isReview = act.waitKind === 2
+  if (act.action === 'confirm') return isReview ? $L('认可执行') : $L('确认执行')
+  if (act.action === 'reject') return isReview ? $L('驳回重做') : $L('驳回')
+  if (act.action === 'pick-route') return $L('选择去向')
+  return act.label
+}
+
 class TodoSources extends React.Component {
   render() {
     const list = this.props.sources || []
@@ -140,7 +148,7 @@ class TodoList extends React.Component {
           className={`btn ${act.style === 'primary' ? 'btn-primary' : 'btn-light'} btn-sm ml-1`}
           disabled={acting}
           onClick={() => this.props.onAction(item, act, null)}>
-          {act.label}
+          {todoActionLabel(act)}
         </button>
       )
     })
@@ -262,8 +270,7 @@ $(document).ready(function () {
     if (act.options && act.options.length > 0) {
       renderRbcomp(
         <AiflowPickRouteDlg
-          title={act.label}
-          message={item.title}
+          message={item.description}
           options={act.options.map((o) => ({ value: o.value, label: o.label }))}
           onConfirm={(value, close) => {
             close()
@@ -277,10 +284,11 @@ $(document).ready(function () {
       renderRbcomp(<AiflowRejectDlg waitKind={act.waitKind} onDone={(comment, close) => submit({ comment: comment }, close)} />)
       return
     }
-    if (act.confirm) {
-      RbAlert.create(act.confirm, {
+    if (act.action === 'confirm') {
+      const isReview = act.waitKind === 2
+      RbAlert.create(isReview ? $L('认可执行该节点？') : $L('确认执行该节点？'), {
         type: 'primary',
-        confirmText: act.label,
+        confirmText: isReview ? $L('认可执行') : $L('确认执行'),
         confirm: function () {
           this.hide()
           submit({})

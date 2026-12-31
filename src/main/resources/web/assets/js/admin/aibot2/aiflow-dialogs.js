@@ -8,21 +8,18 @@ See LICENSE and COMMERCIAL in the project root for license information.
 /* eslint-disable no-undef */
 /* eslint-disable no-unused-vars */
 
-// AI 编排：驳回弹窗文案，按等待类型区分（2=待人工复核，3=待确认）
-const aiflowRejectCopy = (waitKind) => {
-  return waitKind === 2 ? { title: $L('驳回重做'), message: $L('驳回意见（会发给智能体修改后重做）') } : { title: $L('驳回'), message: $L('驳回原因（驳回后流程任务将终止，已保存的业务记录会保留）') }
-}
-
 // AI 编排：驳回填写意见弹窗
 class AiflowRejectDlg extends RbAlert {
   state = { comment: '', submitting: false }
 
   renderContent() {
-    const copy = aiflowRejectCopy(this.props.waitKind)
+    const isReview = this.props.waitKind === 2
+    const title = isReview ? $L('驳回重做') : $L('驳回')
+    const message = isReview ? $L('驳回意见（会发给智能体修改后重做）') : $L('驳回原因（驳回后流程任务将终止，已保存的业务记录会保留）')
     return (
       <div className="pl-3 pr-3 pb-1">
-        <h5 className="mt-0 mb-2 text-bold">{copy.title}</h5>
-        <div className="text-muted mb-2">{copy.message}</div>
+        <h5 className="mt-0 mb-2 text-bold">{title}</h5>
+        <div className="text-muted mb-2">{message}</div>
         <textarea className="form-control form-control-sm" rows="3" autoFocus value={this.state.comment} onChange={(e) => this.setState({ comment: e.target.value })} />
         <div className="mt-3">
           <button type="button" className="btn btn-secondary btn-space" disabled={this.state.submitting} onClick={() => this.hide()}>
@@ -54,7 +51,7 @@ class AiflowPickRouteDlg extends RbAlert {
     const value = this.state.value
     return (
       <div className="pl-3 pr-3 pb-1">
-        {this.props.title && <h5 className="mt-0 mb-2 text-bold">{this.props.title}</h5>}
+        <h5 className="mt-0 mb-2 text-bold">{$L('选择去向')}</h5>
         {this.props.message && <div className="text-muted mb-2">{this.props.message}</div>}
         <div className="list-group" style={{ maxHeight: 260, overflowY: 'auto' }}>
           {options.map((o) => (
@@ -69,7 +66,7 @@ class AiflowPickRouteDlg extends RbAlert {
             {$L('取消')}
           </button>
           <button type="button" className="btn btn-primary btn-space" disabled={!value} onClick={() => this._confirm()}>
-            {this.props.confirmText || $L('确定')}
+            {$L('确认去向')}
           </button>
         </div>
       </div>

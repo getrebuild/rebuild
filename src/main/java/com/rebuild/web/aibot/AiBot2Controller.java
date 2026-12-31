@@ -138,7 +138,7 @@ public class AiBot2Controller extends BaseController {
             useDefault = agentId == null;
             // 会话所用智能体已被禁用、取消共享或删除
             if (!useDefault && !AibotConfigManager.instance.isAgentAvailable(agentId, user)) {
-                return unavailable(Language.L("智能体已禁用，不能继续对话"), Message.CODE_AGENT_DISABLED);
+                return unavailable(Language.L("智能体已禁用，不能继续发送消息"), Message.CODE_AGENT_DISABLED);
             }
         } else {
             ID agentId = getIdParameter(req, "agent");
@@ -160,7 +160,7 @@ public class AiBot2Controller extends BaseController {
             if (Config.availableAiBot()) {
                 // 历史会话无法切换智能体，只能提示不能继续
                 if (chatid != null) {
-                    return unavailable(Language.L("智能体已禁用，不能继续对话"), Message.CODE_AGENT_DISABLED);
+                    return unavailable(Language.L("智能体已禁用，不能继续发送消息"), Message.CODE_AGENT_DISABLED);
                 }
                 return unavailable(Language.L("请先选择智能体"));
             }
@@ -242,7 +242,7 @@ public class AiBot2Controller extends BaseController {
     }
 
     private static String getViewingHint(JSONObject viewing) {
-        return Language.L("正在查看 %s 会话，不能继续对话", viewing.getString("owner"));
+        return Language.L("正在查看 %s 会话，不能继续发送消息", viewing.getString("owner"));
     }
 
     private ID getOwnedChatIdNotNull(HttpServletRequest req) {

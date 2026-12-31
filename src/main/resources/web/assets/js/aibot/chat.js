@@ -312,17 +312,7 @@ class Chat extends React.Component {
 
   // 流空闲超时或网络中断后改为轮询落库结果（后端不中断，继续生成并保存）
   _onStreamInterrupted(onChunk) {
-    const chatid = this.state.chatid
-    if (!chatid) {
-      typeof onChunk === 'function' && onChunk({ error: $L('请求超时，请重试') })
-      typeof onChunk === 'function' && onChunk({ type: '_done' })
-      this._ChatInput && this._ChatInput.setState({ postState: 0 })
-      return
-    }
-
-    typeof onChunk === 'function' && onChunk({ type: '_tool', content: $L('连接中断，后台仍在处理…') })
-    this._notifyPending = onChunk
-    this._startPendingPoll(chatid)
+    aibotStreamInterrupted(this, onChunk, (chatid) => this._startPendingPoll(chatid))
   }
 
   // 轮询检测 AI 回答是否已落库（刷新中断场景）
@@ -336,12 +326,7 @@ class Chat extends React.Component {
       // 约 20 分钟仍未落库则放弃轮询
       if (++this._pendingTicks > 400) {
         this._stopPendingPoll()
-        this._ChatInput && this._ChatInput.setState({ postState: 0 })
-        if (typeof this._notifyPending === 'function') {
-          this._notifyPending({ error: $L('AI 回答超时，请重新提问') })
-        } else {
-          this._ChatMessages.appendMessage({ error: $L('AI 回答超时，请重新提问') })
-        }
+        aibotPendingPollTimeout(this)
         return
       }
 
@@ -396,7 +381,7 @@ class ChatInput extends React.Component {
           <div className="chat-input text-muted">
             <div className="w-100 text-center">
               <i className="mdi mdi-lock-outline mr-1" />
-              {$L('正在查看 %s 会话，不能继续对话', viewing.owner)}
+              {$L('正在查看 %s 会话，不能继续发送消息', viewing.owner)}
             </div>
           </div>
         </div>
@@ -411,7 +396,7 @@ class ChatInput extends React.Component {
           <div className="chat-input text-muted">
             <div className="w-100 text-center">
               <i className="mdi mdi-alert-circle-outline mr-1" />
-              {$L('智能体已禁用，不能继续对话')}
+              {$L('智能体已禁用，不能继续发送消息')}
             </div>
           </div>
         </div>
@@ -1540,6 +1525,29 @@ class RichContent extends React.Component {
       if (chart && typeof chart.dispose === 'function') chart.dispose()
     })
   }
+}
+
+// 流空闲超时或网络中断：提示并改为轮询落库结果（Chat 与公开分享页共用）
+function aibotStreamInterrupted(chat, onChunk, startPoll) {
+  const chatid = chat.state.chatid
+  if (!chatid) {
+    typeof onChunk === 'function' && onChunk({ error: $L('请求超时，请重试') })
+    typeof onChunk === 'function' && onChunk({ type: '_done' })
+    chat._ChatInput && chat._ChatInput.setState({ postState: 0 })
+    return
+  }
+
+  typeof onChunk === 'function' && onChunk({ type: '_tool', content: $L('连接中断，后台仍在处理…') })
+  chat._notifyPending = onChunk
+  startPoll(chatid)
+}
+
+// 轮询超时：恢复输入并提示（Chat 与公开分享页共用）
+function aibotPendingPollTimeout(chat) {
+  chat._ChatInput && chat._ChatInput.setState({ postState: 0 })
+  const msg = $L('AI 回答超时，请重新提问')
+  if (typeof chat._notifyPending === 'function') chat._notifyPending({ error: msg })
+  else chat._ChatMessages.appendMessage({ error: msg })
 }
 
 function fetchStream(url, data, onChunk, onDone) {
