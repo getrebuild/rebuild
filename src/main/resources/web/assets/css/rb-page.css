@@ -7489,8 +7489,13 @@ input[type='password']::-ms-clear {
 }
 
 .rb-prompt-editor.code-editor-fullscreen {
-  padding: 16px;
+  padding: 20px;
   background-color: var(--rex-card, #fff);
+}
+
+.rb-prompt-editor.code-editor-fullscreen .code-editor-actions.btm {
+  right: 30px;
+  bottom: 30px;
 }
 
 .rb-prompt-editor.code-editor-fullscreen .EasyMDEContainer {
