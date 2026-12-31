@@ -273,13 +273,13 @@ $(document).ready(function () {
       )
       return
     }
-    if (act.needComment) {
+    if (act.action === 'reject') {
       renderRbcomp(<AiflowRejectDlg waitKind={act.waitKind} onDone={(comment, close) => submit({ comment: comment }, close)} />)
       return
     }
     if (act.confirm) {
       RbAlert.create(act.confirm, {
-        type: act.action === 'reject' ? 'danger' : 'primary',
+        type: 'primary',
         confirmText: act.label,
         confirm: function () {
           this.hide()
