@@ -1715,3 +1715,29 @@ html:not(.theme-dark2) body .timeline.approved-steps .timeline-item.state1.w::be
   background-color: var(--rex-card);
   color: var(--rex-warn);
 }
+
+/* ===== 圆角工具类 ===== */
+
+html:not(.theme-dark2) body .rounded {
+  border-radius: 10px !important;
+}
+
+html:not(.theme-dark2) body .rounded-top {
+  border-top-left-radius: 10px !important;
+  border-top-right-radius: 10px !important;
+}
+
+html:not(.theme-dark2) body .rounded-right {
+  border-top-right-radius: 10px !important;
+  border-bottom-right-radius: 10px !important;
+}
+
+html:not(.theme-dark2) body .rounded-bottom {
+  border-bottom-right-radius: 10px !important;
+  border-bottom-left-radius: 10px !important;
+}
+
+html:not(.theme-dark2) body .rounded-left {
+  border-top-left-radius: 10px !important;
+  border-bottom-left-radius: 10px !important;
+}
