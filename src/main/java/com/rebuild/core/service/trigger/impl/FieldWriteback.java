@@ -448,7 +448,7 @@ public class FieldWriteback extends FieldAggregation {
                 }
 
                 EntityRecordCreator.setValueByLiteral(
-                        targetFieldEasy.getRawMeta(), sourceAny, targetRecord, false);
+                        targetFieldEasy.getRawMeta(), sourceAny, targetRecord);
             }
 
             // 字段
