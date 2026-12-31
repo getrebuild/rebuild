@@ -391,7 +391,7 @@ public class ListConfigs implements Tool, AdminGuard {
         }
 
         String message = String.format("共 %d 个 AI 编排（启用 %d 个，停用 %d 个）。"
-                        + "请基于 config 分析后向用户报告：梳理入口时机与条件、从开始到结束的节点与连线、AI 节点指令与智能体、条件与路由去向、人工确认与等待节点；"
+                        + "请基于 config 分析后向用户报告：梳理入口时机与条件、从开始到结束的节点与连线、AI 节点执行指令与智能体、条件与路由去向、人工确认与等待节点；"
                         + "结合 ListEntities 核对条件与引用字段是否仍然存在，指出无效引用、孤立节点、缺少结束节点等问题；"
                         + "涉及智能体或跨实体关联时一并说明影响范围。修改现有 AI 编排请直接引导用户到设计页操作（见各流程的 url 字段）",
                 count, enabled, count - enabled);
