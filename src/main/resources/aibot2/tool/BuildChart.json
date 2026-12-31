@@ -4,7 +4,7 @@
   "aiShortDescription": "构建数据图表与可视化统计（数据表、指标卡、折线、柱状、饼图、漏斗、地图、词云、排行榜等），可加入仪表盘展示",
   "function": {
     "name": "BuildChart",
-    "description": "新建数据图表（可视化）。当用户想统计分析与可视化业务数据时使用，如客户分布饼图、按月销售额趋势、数据表看板、转化漏斗等。调用前必须先用 GetConfigSchema(schema=chart-config) 获取 axis/option 结构及各图表类型对维度/数值数量的约束，并用 ListEntities 查真实字段名（axis.field 支持点号跨引用实体如 refField.subField）。维度项必填 field，可选 label/sort/calc（日期字段需指定 calc 如 Y/M/D）；数值项必填 field 和 calc（SUM/AVG/MAX/MIN/COUNT/COUNT2/COUNT_DISTINCT/_FORMULA），可选 label/scale/unit/formula/filter。filter 结构见 GetConfigSchema(schema=adv-filter)",
+    "description": "新建数据图表（可视化）。当用户想统计分析与可视化业务数据时使用，如客户分布饼图、按月销售额趋势、数据表看板、转化漏斗等。调用前必须先用 GetConfigSchema(schema=chart-config) 获取 axis/option 结构及各图表类型对维度/数值数量的约束，并用 ListEntities 查真实字段名（axis.field 支持点号跨引用实体如 refField.subField）。filter 结构见 GetConfigSchema(schema=adv-filter)",
     "parameters": {
       "type": "object",
       "properties": {
@@ -24,7 +24,7 @@
         },
         "axis": {
           "type": "object",
-          "description": "轴配置，含 dimension（维度数组）和 numerical（数值数组）。维度项必填 field，可选 label/sort/calc；数值项必填 field 和 calc，可选 label/sort/scale/unit/formula/filter；各类型对维度/数值数量的约束见 chart-config Schema",
+          "description": "轴配置，含 dimension（维度数组）和 numerical（数值数组）。维度项必填 field，可选 label/sort/calc（日期字段需指定 calc 如 Y/M/D）；数值项必填 field 和 calc（SUM/AVG/MAX/MIN/COUNT/COUNT2/COUNT_DISTINCT/_FORMULA），可选 label/sort/scale/unit/formula/filter；各类型对维度/数值数量的约束见 chart-config Schema",
           "properties": {
             "dimension": {
               "type": "array",

@@ -57,7 +57,7 @@
         },
         "summary": {
           "type": "boolean",
-          "description": "摘要模式（可选，默认 false）。为 true 时不返回 whenFilter、actionContent、flowDefinition、config、templateContent 等配置内容，只返回 id、name、url、启用状态、触发时机、动作类型等概要，仅用于快速确认是否存在同类配置；需要查看配置内容时用完整模式"
+          "description": "摘要模式（可选，默认 false）。为 true 时不返回 whenFilter、actionContent、flowDefinition、config、templateContent 等配置内容，只返回 id、name、url、启用状态、触发时机、动作类型等概要"
         }
       },
       "required": ["configType"],

@@ -18,11 +18,11 @@
         },
         "html": {
           "type": "string",
-          "description": "页面内容源码（仅内容片段，不含 doctype/html/head/body 等文档标签，以自定义根容器开始）。CSS 与脚本全部内联，系统模板已引入的库勿重复引入，扩展库按 /assets/ 绝对路径引入；数据操作用 FrontJS.MinApp，业务逻辑写在 window load 事件内。编写前先获取 minapp-page 开发参考"
+          "description": "页面内容源码（仅内容片段，不含 doctype/html/head/body 等文档标签，以自定义根容器开始）。CSS 与脚本全部内联，编写前先获取 minapp-page 开发参考"
         },
         "edits": {
           "type": "array",
-          "description": "局部修改已有页面的替换列表。仅修改已有页面时使用，需传 id 且不能与 html 同时传入。每项按 find 原样匹配页面源码且必须唯一出现，再替换为 replace（传空字符串表示删除片段）；建议先读取当前源码再构造。小改动优先用本方式，避免重新输出整页源码",
+          "description": "局部修改已有页面的替换列表。仅修改已有页面时使用，需传 id 且不能与 html 同时传入。每项按 find 原样匹配页面源码且必须唯一出现，再替换为 replace（传空字符串表示删除片段）；建议先读取当前源码再构造",
           "items": {
             "type": "object",
             "properties": {
