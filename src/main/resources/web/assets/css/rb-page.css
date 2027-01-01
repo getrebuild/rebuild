@@ -5704,7 +5704,7 @@ pre.unstyle {
 .rb-prompt-editor .code-editor-actions > span > a {
   display: inline-block;
   font-size: 1.3rem;
-  padding: 6px;
+  padding: 7px;
   line-height: 1;
   transition: all 0.2s;
   opacity: 0.8;
