@@ -51,6 +51,9 @@
     <script>
       ;(function () {
         var KEY = 'rb_share_loading'
+        function toV1() {
+          location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'v=1' + location.hash)
+        }
         var triedAt
         try {
           triedAt = +sessionStorage.getItem(KEY) || 0
@@ -58,12 +61,16 @@
           triedAt = 1 / 0
         }
         if (Date.now() - triedAt < 5000) {
-          location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'v=1' + location.hash)
+          toV1()
           return
         }
-        document.cookie = 'rb_share_loading=1; path=/; max-age=60; SameSite=Lax'
-        if (document.cookie.indexOf('rb_share_loading=1') === -1) {
-          document.body.innerHTML = 'Please allow cookies and refresh to try again'
+        var cookieOk = false
+        try {
+          document.cookie = 'rb_share_loading=1; path=/; max-age=60; SameSite=Lax'
+          cookieOk = document.cookie.indexOf('rb_share_loading=1') > -1
+        } catch (e) {}
+        if (!cookieOk) {
+          toV1()
           return
         }
         try {
