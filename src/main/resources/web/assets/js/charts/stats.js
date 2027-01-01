@@ -17,29 +17,16 @@ function $renderStats(data, $el, valueFormatter) {
     series.push(item[1])
   })
 
+  const base = $clone(ECHART_BASE)
   const option = {
+    ...base,
     grid: { left: 0, right: 0, top: 4, bottom: 4 },
-    animation: true,
     tooltip: {
+      ...base.tooltip,
       trigger: 'axis',
       formatter: valueFormatter
         ? (params) => `${params[0].axisValue} : <b>${valueFormatter(params[0].value)}</b>`
         : '{b} : <b>{c}</b>',
-      textStyle: {
-        fontSize: 12,
-        lineHeight: 1.3,
-        color: '#333',
-      },
-      axisPointer: {
-        lineStyle: { color: '#ddd' },
-      },
-      backgroundColor: '#fff',
-      extraCssText: 'border-radius:0;box-shadow:0 0 6px 0 rgba(0, 0, 0, .1), 0 8px 10px 0 rgba(170, 182, 206, .2);',
-      confine: true,
-      position: 'top',
-    },
-    textStyle: {
-      fontFamily: '"Hiragina Sans GB", San Francisco, "Helvetica Neue", Helvetica, Arial, PingFangSC-Light, "WenQuanYi Micro Hei", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif',
     },
     xAxis: {
       show: false,
@@ -56,12 +43,6 @@ function $renderStats(data, $el, valueFormatter) {
       {
         data: series,
         areaStyle: { opacity: 0.2 },
-        itemStyle: {
-          normal: {
-            color: '#4285f4',
-            lineStyle: { color: '#4285f4' },
-          },
-        },
         type: 'line',
         smooth: true,
         connectNulls: true,
@@ -69,6 +50,8 @@ function $renderStats(data, $el, valueFormatter) {
     ],
   }
 
-  const c = echarts.init($el.find('span')[0])
+  const c = echarts.init($el.find('span')[0], 'light', {
+    renderer: navigator.userAgent.match(/(iPhone|iPod|Android|ios|SymbianOS)/i) ? 'svg' : 'canvas',
+  })
   c.setOption(option)
 }

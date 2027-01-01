@@ -101,7 +101,8 @@ public class AdvFilterText {
      * @return
      */
     public static JSONArray toTexts(JSONObject filterExpr) {
-        if (filterExpr == null) return new JSONArray();
+        if (!ParseHelper.validAdvFilter(filterExpr)) return new JSONArray();
+
         return toTexts(
                 MetadataHelper.getEntity(filterExpr.getString("entity")),
                 filterExpr.getJSONArray("items"));
@@ -117,8 +118,8 @@ public class AdvFilterText {
 
         JSONArray texts = new JSONArray();
         for (int i = 0; i < items.size(); i++) {
-            JSONObject item = items.getJSONObject(i);
-            texts.add(item == null ? "" : toText(entity, item));
+            Object item = items.get(i);
+            texts.add(item instanceof JSONObject ? toText(entity, (JSONObject) item) : "");
         }
         return texts;
     }

@@ -5555,6 +5555,15 @@ pre.unstyle {
   border-bottom: 1px solid #dee2e6;
 }
 
+.table.table-nohead > tbody:first-child > tr:first-child > td,
+.table.table-nohead > tbody:first-child > tr:first-child > th {
+  border-top: 0;
+}
+
+.table.table-nohead > tbody:last-child {
+  border-bottom: 1px solid var(--rex-line, #dee2e6);
+}
+
 .code-viewport {
   position: relative;
 }

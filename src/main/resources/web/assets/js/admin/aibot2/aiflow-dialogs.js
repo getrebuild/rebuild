@@ -260,9 +260,9 @@ class AfxTraceDlg extends RbAlert {
               {rd.reason && <div className="border-top mt-2 pt-2 text-muted">{rd.reason}</div>}
             </div>
           )}
-          {gate && gate.unmet && gate.unmet.length > 0 && (
+          {gate && gate.unmet && gate.unmet.length > 0 && this.state.gateTexts[s.id] && (
             <div className={infoCls}>
-              <span className="text-muted">{$L('未满足条件')}</span> {this.state.gateTexts[s.id] || ''}
+              <span className="text-muted">{$L('未满足条件')}</span> {this.state.gateTexts[s.id]}
             </div>
           )}
           {gate && gate.progress && (
