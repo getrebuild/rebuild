@@ -478,6 +478,11 @@ html:not(.theme-dark2) body .main-content > .card.card-table.card-topcolor {
   border-top-right-radius: 14px;
 }
 
+/* 无页签的列表卡片不显示顶部主色边，保留 2px 厚度避免影响高度计算 */
+html:not(.theme-dark2) body .main-content > .card.card-table.card-topcolor:first-child {
+  border-top-color: transparent;
+}
+
 /* 紧接页签的列表卡片保持方角，与页签衔接 */
 html:not(.theme-dark2) body .main-content > .nav-tabs + .card.card-table.card-topcolor {
   border-top-left-radius: 0;
