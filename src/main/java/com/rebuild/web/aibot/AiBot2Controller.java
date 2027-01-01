@@ -345,7 +345,7 @@ public class AiBot2Controller extends BaseController {
     public RespBody chatList(HttpServletRequest req) {
         ID user = getRequestUser(req);
 
-        StringBuilder sql = new StringBuilder("select chatId,subject,modifiedOn from AibotChat where createdBy = ? and "
+        StringBuilder sql = new StringBuilder("select chatId,subject,modifiedOn,summary from AibotChat where createdBy = ? and "
                 + ChatManager.VISIBLE_WHERE);
         // 仅轮询指定会话（回答中）时使用
         String[] filterChatids = req.getParameterValues("chatid");
@@ -433,13 +433,28 @@ public class AiBot2Controller extends BaseController {
         JSONArray itemsJson = new JSONArray();
         for (Object[] c : items) {
             itemsJson.add(JSONUtils.toJSONObject(
-                    new String[]{"chatid", "subject", "modifiedOn", "answering"},
-                    new Object[]{c[0], c[1], ((Date) c[2]).getTime(), ChatManager.isChatRunning((ID) c[0])}));
+                    new String[]{"chatid", "subject", "modifiedOn", "answering", "summary"},
+                    new Object[]{c[0], c[1], ((Date) c[2]).getTime(), ChatManager.isChatRunning((ID) c[0]),
+                            chatSummaryText(c[3])}));
         }
 
         data.add(JSONUtils.toJSONObject(
                 new String[]{"group", "items"},
                 new Object[]{group, itemsJson}));
+    }
+
+    // 会话摘要（short + long）供会话列表搜索匹配
+    private static String chatSummaryText(Object summary) {
+        if (summary == null) return null;
+        String raw = summary.toString();
+        if (!JSONUtils.wellFormat(raw)) return null;
+        Object parsed = JSONUtils.parseSafe(raw);
+        if (!(parsed instanceof JSONObject)) return null;
+        JSONObject s = (JSONObject) parsed;
+        String shortText = StringUtils.trimToNull(s.getString("short"));
+        String longText = StringUtils.trimToNull(s.getString("long"));
+        if (shortText == null && longText == null) return null;
+        return StringUtils.defaultString(shortText) + ' ' + StringUtils.defaultString(longText);
     }
 
     @PostMapping("post/chat-rename")

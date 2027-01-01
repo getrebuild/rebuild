@@ -368,23 +368,47 @@ html.theme-dark2 .chat-sidebar .chat-list ul > li.active {
   background-color: rgba(255, 255, 255, 0.12);
 }
 
-.chat-sidebar .chat-new a.btn {
-  border-radius: 10px;
-  background-color: var(--rb-theme-color);
-  color: #fff;
-  width: 100%;
-}
-
-.chat-sidebar .chat-new a.btn:hover {
-  opacity: 0.9;
-}
-
-.chat-sidebar .chat-new a.btn:active {
-  opacity: 1;
-}
-
-.chat-sidebar .chat-new {
+.chat-sidebar .chat-search {
+  position: relative;
   padding: 12px;
+}
+
+.chat-sidebar .chat-search > .mdi {
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #999;
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.chat-sidebar .chat-search > input.form-control {
+  height: 36px;
+  padding: 0 30px 0 34px;
+  border-radius: 10px;
+  border-color: #dce5f3;
+  background-color: #fff;
+  color: inherit;
+  font-size: 13px;
+}
+
+.chat-sidebar .chat-search > input.form-control:focus {
+  border-color: var(--rb-theme-color);
+  box-shadow: none;
+}
+
+.chat-sidebar .chat-search > .chat-search-clear {
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #999;
+  cursor: pointer;
+}
+
+.chat-sidebar .chat-search > .chat-search-clear:hover {
+  color: #666;
 }
 
 .chat-sidebar .chat-list {

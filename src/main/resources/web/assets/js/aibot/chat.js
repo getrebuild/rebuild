@@ -1661,7 +1661,7 @@ function fetchStream(url, data, onChunk, onDone) {
 class ChatSidebar extends React.Component {
   constructor(props) {
     super(props)
-    this.state = { ...props, list: [], expandAll: false }
+    this.state = { ...props, list: [], expandAll: false, keyword: '' }
     // 移动端通过 iframe 嵌入（frame=1）
     this._frame1 = ~~$urlp('frame') === 1
     try {
@@ -1723,7 +1723,7 @@ class ChatSidebar extends React.Component {
         $storage.set('__AiBotLastChatId', this.state.current)
       }
     }
-    if (prevState.list !== this.state.list || prevState.expandAll !== this.state.expandAll) {
+    if (prevState.list !== this.state.list || prevState.expandAll !== this.state.expandAll || prevState.keyword !== this.state.keyword) {
       this._Scroller && this._Scroller.update(true)
     }
   }
@@ -1795,19 +1795,17 @@ class ChatSidebar extends React.Component {
   }
 
   render() {
+    const keyword = this.state.keyword || ''
     return (
       <div className={`chat-sidebar ${this.state.show && 'show'}`} ref={(c) => (this._$el = c)}>
-        <div className="chat-new">
-          <a
-            className="btn"
-            onClick={() => {
-              this.props._Chat.initChat()
-              this.setState({ current: null })
-              if (!this.props._Chat.props.standalone || window.innerWidth < 900) this.toggleShow(false)
-            }}>
-            <i className="mdi mdi-chat-plus-outline mr-1 icon" />
-            {$L('新会话')}
-          </a>
+        <div className="chat-search">
+          <i className="mdi mdi-magnify" />
+          <input type="text" className="form-control" placeholder={$L('搜索会话')} value={keyword} onChange={(e) => this.setState({ keyword: e.target.value })} />
+          {keyword && (
+            <a className="chat-search-clear" role="button" tabIndex="0" title={$L('清除')} onClick={() => this.setState({ keyword: '' })}>
+              <i className="mdi mdi-close-circle" />
+            </a>
+          )}
         </div>
         <RbScroller className="chat-list auto-scroller" ref={(c) => (this._Scroller = c)}>
           {this._renderGroupedList()}
@@ -1817,17 +1815,23 @@ class ChatSidebar extends React.Component {
   }
 
   _renderGroupedList() {
-    const list = (this.state.list || []).filter((g) => g.items && g.items.length > 0)
+    const kw = $trim(this.state.keyword || '').toLowerCase()
+    const list = (this.state.list || [])
+      .map((g) => ({
+        ...g,
+        items: (g.items || []).filter((item) => !kw || `${item.subject || ''} ${item.summary || ''}`.toLowerCase().indexOf(kw) > -1),
+      }))
+      .filter((g) => g.items.length > 0)
     if (list.length === 0) {
       return (
         <ul className="list-unstyled m-0">
-          <li className="text-muted text-center fs-md m-3">{$L('暂无会话')}</li>
+          <li className="text-muted text-center fs-md m-3">{$L(kw ? '无匹配会话' : '暂无会话')}</li>
         </ul>
       )
     }
 
     const labels = { pinned: $L('置顶'), today: $L('今天'), recent3d: $L('近三天'), week: $L('近一周'), earlier: $L('更早') }
-    let remain = this.state.expandAll ? Infinity : 20
+    let remain = this.state.expandAll || kw ? Infinity : 20
     let hidden = 0
     const ret = list.map((g) => {
       const items = g.items.slice(0, remain)
