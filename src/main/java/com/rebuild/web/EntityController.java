@@ -125,25 +125,20 @@ public abstract class EntityController extends BaseController {
         into.getModel().put("entityLabel", easyMeta.getLabel());
         into.getModel().put("entityIcon", easyMeta.getIcon());
 
-        EasyEntity main = null;
+        EasyEntity main = easyMeta;
         EasyEntity detail = null;
         if (entity.getMainEntity() != null) {
             main = EasyMetaFactory.valueOf(entity.getMainEntity());
-            detail = EasyMetaFactory.valueOf(entity);
+            detail = easyMeta;
         } else if (entity.getDetailEntity() != null) {
-            main = EasyMetaFactory.valueOf(entity);
             detail = EasyMetaFactory.valueOf(entity.getDetailEntity());
-        } else {
-            into.getModel().put("mainEntity", easyMeta.getName());
         }
 
-        if (main != null) {
-            into.getModel().put("mainEntity", main.getName());
-            into.getModel().put("mainEntityLabel", main.getLabel());
-            into.getModel().put("mainEntityIcon", main.getIcon());
-            into.getModel().put("detailEntity", detail.getName());
-            into.getModel().put("detailEntities", buildDetailEntities(detail.getRawMeta().getMainEntity()));
-        }
+        into.getModel().put("mainEntity", main.getName());
+        into.getModel().put("mainEntityLabel", main.getLabel());
+        into.getModel().put("mainEntityIcon", main.getIcon());
+        into.getModel().put("detailEntities", detail == null ? new Object[0] : buildDetailEntities(main.getRawMeta()));
+        if (detail != null) into.getModel().put("detailEntity", detail.getName());
     }
 
     /**

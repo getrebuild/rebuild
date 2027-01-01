@@ -723,6 +723,15 @@ html:not(.theme-dark2) body .btn-group.switch-view-mode > .btn {
   border-radius: 9px;
 }
 
+/* 高级查询：视图下拉与筛选按钮拼接，仅外端取主题圆角 */
+html:not(.theme-dark2) body .adv-search .btn-group > .btn.dropdown-toggle {
+  border-radius: 9px 0 0 9px !important;
+}
+
+html:not(.theme-dark2) body .adv-search .btn-group > .input-group-append > .btn {
+  border-radius: 0 9px 9px 0 !important;
+}
+
 /* ===== 7. 表单与选择控件 ===== */
 
 html:not(.theme-dark2) body .form-control,
@@ -1591,6 +1600,41 @@ body .gritter-item-wrapper .gritter-item {
 
 body .gritter-title {
   text-shadow: none;
+}
+
+html:not(.theme-dark2) body .gritter-item-wrapper.primary,
+html:not(.theme-dark2) body .gritter-item-wrapper.loading {
+  background-color: var(--rex-primary);
+  background-image: linear-gradient(135deg, var(--rex-primary), var(--rex-info));
+}
+
+html:not(.theme-dark2) body .gritter-item-wrapper.success {
+  background-color: var(--rex-ok);
+}
+
+html:not(.theme-dark2) body .gritter-item-wrapper.warning {
+  background-color: var(--rex-warn);
+}
+
+html:not(.theme-dark2) body .gritter-item-wrapper.danger {
+  background-color: var(--rex-err);
+}
+
+html.theme-dark2 body .gritter-item-wrapper.primary,
+html.theme-dark2 body .gritter-item-wrapper.loading {
+  background-color: #3d82f4;
+}
+
+html.theme-dark2 body .gritter-item-wrapper.success {
+  background-color: #3fb950;
+}
+
+html.theme-dark2 body .gritter-item-wrapper.warning {
+  background-color: #bb8009;
+}
+
+html.theme-dark2 body .gritter-item-wrapper.danger {
+  background-color: #f85149;
 }
 
 html:not(.theme-dark2) body .announcement-wrapper > div {
