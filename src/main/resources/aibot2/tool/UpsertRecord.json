@@ -10,7 +10,7 @@
       "properties": {
         "entity": {
           "type": "string",
-          "description": "目标实体名称（可通过 ListEntities 工具查询的 name）"
+          "description": "目标实体名称（可通过 ListEntities 工具查询的 name）。新建记录时必填；更新已有记录时可省略，按 recordId 前3位实体编码自动识别所属实体"
         },
         "recordData": {
           "type": "object",
@@ -18,10 +18,10 @@
         },
         "recordId": {
           "type": "string",
-          "description": "要更新的记录 ID（可选，不传则新建）。可通过 QueryRecords 工具查询获取"
+          "description": "要更新的记录 ID（可选，不传则新建）。可通过 QueryRecords 工具查询获取；传了 recordId 时 entity 可省略，按前3位实体编码自动识别"
         }
       },
-      "required": ["entity", "recordData"],
+      "required": ["recordData"],
       "additionalProperties": false
     }
   }

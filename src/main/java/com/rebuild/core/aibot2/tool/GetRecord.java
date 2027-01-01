@@ -14,10 +14,10 @@ import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
+import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.ArrayUtils;
-import org.apache.commons.lang3.StringUtils;
 
 import java.util.List;
 
@@ -37,18 +37,13 @@ public class GetRecord implements Tool {
     public Object tool(String arguments) throws Exception {
         final JSONObject args = JSON.parseObject(arguments);
 
-        String entityName = args.getString("entity");
-        if (StringUtils.isBlank(entityName)) {
-            throw new KnownToolException("实体名称不能为空");
-        }
-
-        Entity entity = ToolHelper.resolveEntity(entityName);
-        if (entity == null) {
-            throw new KnownToolException("未知实体 : " + entityName + ToolHelper.suggestEntity(entityName));
-        }
-
         ID recordId = ToolHelper.resolveId(args.getString("recordId"), "recordId");
-        ToolHelper.checkRecordEntity(recordId, entity);
+
+        int entityCode = recordId.getEntityCode();
+        if (!MetadataHelper.containsEntity(entityCode)) {
+            throw new KnownToolException("记录 ID 不属于当前系统的任何实体 : " + recordId);
+        }
+        Entity entity = MetadataHelper.getEntity(entityCode);
 
         String fields = args.getString("fields");
         JSONArray invalidFields = new JSONArray();

@@ -18,6 +18,7 @@ import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.metadata.MetadataHelper;
 import com.rebuild.core.metadata.easymeta.EasyField;
 import com.rebuild.core.metadata.easymeta.EasyMetaFactory;
 import com.rebuild.core.metadata.easymeta.MediaValue;
@@ -82,19 +83,27 @@ public class ExportReport implements Tool {
         final JSONObject args = JSON.parseObject(arguments);
 
         String entityName = args.getString("entity");
-        if (StringUtils.isBlank(entityName)) {
-            throw new KnownToolException("实体名称不能为空");
-        }
-
-        Entity entity = ToolHelper.resolveEntity(entityName);
-        if (entity == null) {
-            throw new KnownToolException("未知实体 : " + entityName + ToolHelper.suggestEntity(entityName));
-        }
-
         String report = args.getString("reportId");
         String record = args.getString("record");
 
+        Entity entity = null;
+        if (StringUtils.isNotBlank(entityName)) {
+            entity = ToolHelper.resolveEntity(entityName);
+            if (entity == null) {
+                throw new KnownToolException("未知实体 : " + entityName + ToolHelper.suggestEntity(entityName));
+            }
+        } else if (ID.isId(record)) {
+            ID recordId = ID.valueOf(record);
+            if (!MetadataHelper.containsEntity(recordId.getEntityCode())) {
+                throw new KnownToolException("记录 ID 不属于当前系统的任何实体 : " + record);
+            }
+            entity = MetadataHelper.getEntity(recordId.getEntityCode());
+        }
+
         if (StringUtils.isBlank(report)) {
+            if (entity == null) {
+                throw new KnownToolException("请指定实体 (entity)，或提供记录 ID (record) / 报表模板 ID (reportId) 以识别所属实体");
+            }
             return listReports(entity);
         }
 
@@ -103,6 +112,9 @@ public class ExportReport implements Tool {
 
         // 内置数据导出（无报表模板）
         if (BUILTIN_DATA_EXPORT_ID.equalsIgnoreCase(report)) {
+            if (entity == null) {
+                throw new KnownToolException("实体名称 (entity) 不能为空，或提供记录 ID (record) 以识别所属实体");
+            }
             return exportBuiltInList(entity, args.getString("format"), args.getJSONArray("fields"), record, filter, equation);
         }
 
@@ -111,7 +123,10 @@ public class ExportReport implements Tool {
         }
 
         ID reportId = ID.valueOf(report);
-        TemplateFile tt = DataReportManager.instance.buildTemplateFile(reportId, entity);
+        TemplateFile tt = entity == null
+                ? DataReportManager.instance.buildTemplateFile(reportId)
+                : DataReportManager.instance.buildTemplateFile(reportId, entity);
+        if (entity == null) entity = tt.entity;
 
         // LIST 报表按条件导出多条记录，其他为单记录报表
         if (tt.type == DataReportManager.TYPE_LIST) {

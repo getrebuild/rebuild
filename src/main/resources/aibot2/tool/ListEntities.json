@@ -10,7 +10,7 @@
       "properties": {
         "name": {
           "type": "string",
-          "description": "实体名称（可选，不传则返回所有实体列表）。多个实体用逗号分隔，如 Account,Contact,Lead；名称或标签的简称亦可，唯一匹配时自动返回"
+          "description": "实体名称（可选，不传则返回所有实体列表）。多个实体用逗号分隔，如 Account,Contact,Lead；名称或标签的简称亦可，唯一匹配时自动返回；也可传三位实体编码，如 983"
         },
         "keyword": {
           "type": "string",

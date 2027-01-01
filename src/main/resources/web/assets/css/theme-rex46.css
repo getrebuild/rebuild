@@ -1577,20 +1577,19 @@ html:not(.theme-dark2) body .alert-danger.alert-sm .icon {
   border-color: var(--rex-err);
 }
 
-html:not(.theme-dark2) body .gritter-item-wrapper {
+body .gritter-item-wrapper {
   border-radius: 12px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24);
   overflow: hidden;
 }
 
-html:not(.theme-dark2) body .gritter-item {
+body .gritter-item-wrapper .gritter-item {
   background-image: none;
-  background-color: #13284f;
-  color: var(--rex-bg);
+  color: #fff;
   font-family: inherit;
 }
 
-html:not(.theme-dark2) body .gritter-title {
+body .gritter-title {
   text-shadow: none;
 }
 

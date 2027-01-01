@@ -1737,6 +1737,7 @@ class RbGritter extends React.Component {
 
   _updateItem(rawId, message, icon) {
     const itemid = 'gritter-item-' + rawId
+    if (!(this.state.items || []).some((item) => item.itemid === itemid)) return
     this.setState((state) => ({
       items: (state.items || []).map((item) => {
         if (item.itemid !== itemid) return item
@@ -1749,6 +1750,7 @@ class RbGritter extends React.Component {
   }
 
   _removeItem(itemid) {
+    if (!(this.state.items || []).some((item) => item.itemid === itemid)) return
     this.setState((state) => ({ items: (state.items || []).filter((item) => item.itemid !== itemid) }))
   }
 
