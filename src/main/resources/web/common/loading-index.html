@@ -1,0 +1,78 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>[[${appName}]]</title>
+    <script>
+      // prettier-ignore
+      !function(){var e=document.cookie.match(/(?:^|;\s*)rb\.ThemeDark2=(dark|light)/);(e?"dark"===e[1]:matchMedia("(prefers-color-scheme: dark)").matches)&&document.documentElement.classList.add("theme-dark2")}();
+    </script>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background-color: #f3f5f9;
+      }
+      .loading-spinner {
+        width: 36px;
+        height: 36px;
+        border: 3px solid rgba(66, 133, 244, 0.16);
+        border-top-color: #4285f4;
+        border-radius: 50%;
+        animation: spin45 0.8s linear infinite;
+      }
+      @supports ((mask: radial-gradient(#000, #000)) or (-webkit-mask: radial-gradient(#000, #000))) {
+        .loading-spinner {
+          border: 0;
+          background: conic-gradient(from 0deg, transparent 25%, #4285f4 75%);
+          -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+          mask: radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px));
+        }
+      }
+      @keyframes spin45 {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      html.theme-dark2 body {
+        background-color: #0d1117;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="loading-spinner"></div>
+    <script>
+      ;(function () {
+        var KEY = 'rb_share_loading'
+        var triedAt
+        try {
+          triedAt = +sessionStorage.getItem(KEY) || 0
+        } catch (e) {
+          triedAt = 1 / 0
+        }
+        if (Date.now() - triedAt < 5000) {
+          location.replace(location.pathname + (location.search ? location.search + '&' : '?') + 'v=1' + location.hash)
+          return
+        }
+        document.cookie = 'rb_share_loading=1; path=/; max-age=60; SameSite=Lax'
+        if (document.cookie.indexOf('rb_share_loading=1') === -1) {
+          document.body.innerHTML = 'Please allow cookies and refresh to try again'
+          return
+        }
+        try {
+          sessionStorage.setItem(KEY, Date.now())
+        } catch (e) {}
+        setTimeout(function () {
+          location.reload()
+        }, 200)
+      })()
+    </script>
+  </body>
+</html>
