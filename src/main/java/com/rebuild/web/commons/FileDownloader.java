@@ -63,8 +63,10 @@ public class FileDownloader extends BaseController {
         filepath = filepath.split("/filex/img/")[1];
         filepath = CodecUtils.urlDecode(filepath);
 
+        // 外链图片不跳转，返回占位图；需要查看时由用户主动点击
         if (CommonsUtils.isExternalUrl(filepath)) {
-            response.sendRedirect(filepath);
+            response.setContentType("image/png");
+            writeStream(CommonsUtils.getStreamOfRes("web/assets/img/image.png"), response);
             return;
         }
 
