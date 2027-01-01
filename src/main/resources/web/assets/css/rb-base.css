@@ -21510,6 +21510,20 @@ fieldset[disabled] .full-calendar .fc-button:hover {
   background: #4285f4;
 }
 
+.gritter-item-wrapper.loading {
+  background: #4285f4;
+}
+
+.gritter-item-wrapper.loading .gritter-image {
+  line-height: 48px;
+}
+
+.gritter-item-wrapper.loading .gritter-image .spinner-border {
+  width: 28px;
+  height: 28px;
+  vertical-align: middle;
+}
+
 .gritter-item-wrapper.success {
   background: #34a853;
 }

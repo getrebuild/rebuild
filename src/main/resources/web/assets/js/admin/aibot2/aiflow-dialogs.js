@@ -90,38 +90,6 @@ const AFX_STATE_CLAZZ = { 1: 'primary', 2: 'warning', 3: 'success', 4: 'danger',
 // 步骤状态映射到系统 approved-steps 的圆点态：10 通过、11 失败、21 等待、1 未进行
 const AFX_STEP_STATE = { 1: 21, 2: 10, 3: 11, 4: 1, 5: 21, 6: 21, 7: 21, 8: 21 }
 
-const afxFieldOf = (fields, name) => {
-  const raw = String(name || '').replace(/^&/, '')
-  return (fields || []).find((f) => f.name === raw) || null
-}
-
-const afxConditionValue = (item, field) => {
-  if (!item || OP_NOVALUE.indexOf(item.op) > -1) return ''
-  const value = item.value
-  if (value === undefined || value === null || value === '') return ''
-  if (field && field.type === 'BOOL') {
-    const boolVal = String(value)
-    if (boolVal === 'T' || boolVal === 'true' || boolVal === '1') return $L('是')
-    if (boolVal === 'F' || boolVal === 'false' || boolVal === '0') return $L('否')
-  }
-  const value2 = item.value2
-  if (value2 !== undefined && value2 !== null && value2 !== '') return `${value} ~ ${value2}`
-  return String(value)
-}
-
-const afxConditionText = (fields, item) => {
-  const field = afxFieldOf(fields, item.field)
-  const label = field ? field.label || field.name : String(item.field || '').replace(/^&/, '')
-  const op = OP_TYPE[item.op] || item.op || ''
-  const value = afxConditionValue(item, field)
-  return `${label} ${op}${value ? ' ' + value : ''}`.trim()
-}
-
-const afxGateUnmetText = (fieldsByEntity, gate) => {
-  const fields = fieldsByEntity[(gate.filter && gate.filter.entity) || '']
-  return (gate.unmet || []).map((u) => afxConditionText(fields, u)).join('，')
-}
-
 const afxRouteTarget = (rd) => {
   if (rd.humanPick) return rd.humanPickName || rd.humanPick
   return rd.nextName || rd.next || '-'
@@ -133,7 +101,7 @@ const AFX_MD_MAX = 150
 
 // AI 编排：流程任务节点轨迹弹窗（管理端监控与任务中心共用，只读模式隐藏操作区）
 class AfxTraceDlg extends RbAlert {
-  state = { ...this.props, inst: this.props.instance, fields: {}, mdOpen: {}, mdOver: {}, reviewSel: {} }
+  state = { ...this.props, inst: this.props.instance, gateTexts: {}, mdOpen: {}, mdOver: {}, reviewSel: {} }
   _mdEls = {}
 
   componentDidMount() {
@@ -152,8 +120,8 @@ class AfxTraceDlg extends RbAlert {
       const data = res && res.data
       const trace = Array.isArray(data) ? data : (data && data.trace) || []
       const inst = !Array.isArray(data) && data && data.instance ? data.instance : this.state.inst
-      this.setState({ trace, inst }, () => {
-        this._loadGateFields(trace)
+      this.setState({ trace, inst, gateTexts: {} }, () => {
+        this._loadGateTexts(trace)
         setTimeout(() => this._measureMd(), 0)
       })
     })
@@ -172,16 +140,21 @@ class AfxTraceDlg extends RbAlert {
     if (changed) this.setState({ mdOver })
   }
 
-  _loadGateFields(trace) {
-    const entities = []
+  _loadGateTexts(trace) {
     trace.forEach((s) => {
       const gate = s.gateSnapshot
       const entity = gate && gate.filter && gate.filter.entity
-      if (entity && entities.indexOf(entity) === -1 && !this.state.fields[entity]) entities.push(entity)
-    })
-    entities.forEach((entity) => {
-      $.get(`/commons/metadata/fields?entity=${entity}`, (res) => {
-        this.setState((st) => ({ fields: { ...st.fields, [entity]: (res && res.data) || [] } }))
+      const unmet = gate && gate.unmet
+      if (!entity || !unmet || unmet.length === 0) return
+      $.post(`/app/${entity}/advfilter/text`, JSON.stringify({ entity, items: unmet }), (res) => {
+        if (!res || res.error_code !== 0) {
+          if (res && res.error_msg) RbHighbar.error(res.error_msg)
+          return
+        }
+        const texts = Array.isArray(res.data) ? res.data : []
+        if (texts.length) {
+          this.setState((st) => ({ gateTexts: { ...st.gateTexts, [s.id]: texts.join('，') } }))
+        }
       })
     })
   }
@@ -289,7 +262,7 @@ class AfxTraceDlg extends RbAlert {
           )}
           {gate && gate.unmet && gate.unmet.length > 0 && (
             <div className={infoCls}>
-              <span className="text-muted">{$L('未满足条件')}</span> {afxGateUnmetText(this.state.fields, gate)}
+              <span className="text-muted">{$L('未满足条件')}</span> {this.state.gateTexts[s.id] || ''}
             </div>
           )}
           {gate && gate.progress && (
