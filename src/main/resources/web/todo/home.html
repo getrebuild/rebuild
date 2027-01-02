@@ -4,6 +4,7 @@
     <th:block th:replace="~{/_include/header}" />
     <title>[[${bundle.L('任务中心')}]]</title>
     <link rel="stylesheet" type="text/css" th:href="@{/assets/css/files.css}" />
+    <link rel="stylesheet" type="text/css" th:href="@{/assets/css/aiflow.css}" />
     <style>
       .todo-center .file-operator h5 {
         margin: 0;
@@ -18,13 +19,6 @@
         min-width: 21px;
         line-height: 1;
         border-radius: 99px;
-      }
-      .todo-center .file-list-item > div.detail .extras > span.desc {
-        max-width: 420px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: #222;
       }
     </style>
   </head>

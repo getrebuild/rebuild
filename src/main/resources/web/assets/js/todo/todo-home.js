@@ -5,9 +5,17 @@ rebuild is dual-licensed under commercial and open source licenses (GPLv3).
 See LICENSE and COMMERCIAL in the project root for license information.
 */
 
-/* global AiflowPickRouteDlg, AiflowRejectDlg */
+/* global AfxTraceDlg, AiflowPickRouteDlg, AiflowRejectDlg */
 
 const TODO_PAGE_SIZE = 20
+
+function todoActionLabel(act) {
+  const isReview = act.waitKind === 2
+  if (act.action === 'confirm') return isReview ? $L('认可执行') : $L('确认执行')
+  if (act.action === 'reject') return isReview ? $L('驳回重做') : $L('驳回')
+  if (act.action === 'pick-route') return $L('选择去向')
+  return act.label
+}
 
 class TodoSources extends React.Component {
   render() {
@@ -18,12 +26,13 @@ class TodoSources extends React.Component {
     const item = (key, label, count) => (
       <li key={key} className={current === key ? 'active' : undefined}>
         <a
-          href="javascript:;"
+          href={`#!/Type/${key}`}
           onClick={(e) => {
-            e.preventDefault()
+            $stopEvent(e)
             this.props.onSelect(key)
           }}>
-          {label} <span className="badge badge-primary">{count}</span>
+          {label}
+          <span className="badge badge-primary">{count}</span>
         </a>
       </li>
     )
@@ -68,7 +77,7 @@ class TodoList extends React.Component {
               <div>
                 {it.recordId ? (
                   <a
-                    href="javascript:;"
+                    href="#/View"
                     title={$L('查看记录')}
                     onClick={(e) => {
                       $stopEvent(e)
@@ -81,10 +90,11 @@ class TodoList extends React.Component {
                 )}
               </div>
               <div className="extras">
+                {it.entityName && <span>{it.entityName}</span>}
                 {it.sourceLabel && <span>{it.sourceLabel}</span>}
                 {it.subtitle && <span>{it.subtitle}</span>}
                 {it.description && (
-                  <span className="desc" title={it.description}>
+                  <span className="text-dark" title={it.description}>
                     {it.description}
                   </span>
                 )}
@@ -101,7 +111,18 @@ class TodoList extends React.Component {
                   {it.badge[0]}
                 </span>
               )}
-              <span className="ml-3">{this._ops(it)}</span>
+              {it.source === 'aiflow' && (it.instanceId || it.id) && (
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm ml-2"
+                  onClick={(e) => {
+                    $stopEvent(e)
+                    this.props.onTrace(it)
+                  }}>
+                  {$L('详情')}
+                </button>
+              )}
+              {this._ops(it)}
             </div>
           </div>
         ))}
@@ -132,15 +153,17 @@ class TodoList extends React.Component {
   _ops(item) {
     const acting = !!this.props.acting
     const actions = item.actions || []
+    if (actions.length === 0) return null
+
     return actions.map((act) => {
       return (
         <button
           key={act.action}
           type="button"
-          className={`btn ${act.style === 'primary' ? 'btn-primary' : 'btn-light'} btn-sm ml-1`}
+          className={`btn ${act.style === 'primary' ? 'btn-light' : 'btn-light'} btn-sm ml-2`}
           disabled={acting}
           onClick={() => this.props.onAction(item, act, null)}>
-          {act.label}
+          {todoActionLabel(act)}
         </button>
       )
     })
@@ -175,6 +198,7 @@ $(document).ready(function () {
         total={state.total}
         truncated={state.truncated}
         onAction={handleAction}
+        onTrace={openTrace}
         onMore={() => {
           if (state.loading) return
           loadItems(false)
@@ -232,6 +256,28 @@ $(document).ready(function () {
     loadItems()
   }
 
+  function openTrace(it) {
+    const instanceId = it.instanceId || it.id
+    renderRbcomp(
+      <AfxTraceDlg
+        readonly
+        instance={{
+          id: instanceId,
+          flowName: it.flowName || '',
+          mainRecordLabel: it.title,
+          state: it.instanceId ? undefined : 2,
+          waitKind: it.waitKind,
+          stateContent: it.description,
+          currentNodeName: it.currentNodeName,
+          startedOn: it.time,
+        }}
+        traceUrl="/todo/trace"
+        traceParams={{ source: it.source, id: instanceId }}
+        width={760}
+      />,
+    )
+  }
+
   function handleAction(item, act) {
     const submit = (params, onClose) => {
       if (state.acting) {
@@ -262,8 +308,7 @@ $(document).ready(function () {
     if (act.options && act.options.length > 0) {
       renderRbcomp(
         <AiflowPickRouteDlg
-          title={act.label}
-          message={item.title}
+          message={item.description ? `${item.title} · ${item.description}` : item.title}
           options={act.options.map((o) => ({ value: o.value, label: o.label }))}
           onConfirm={(value, close) => {
             close()
@@ -273,14 +318,15 @@ $(document).ready(function () {
       )
       return
     }
-    if (act.needComment) {
-      renderRbcomp(<AiflowRejectDlg title={act.label} message={act.confirm || ''} submitText={act.label} onDone={(comment, close) => submit({ comment: comment }, close)} />)
+    if (act.action === 'reject') {
+      renderRbcomp(<AiflowRejectDlg waitKind={act.waitKind} onDone={(comment, close) => submit({ comment: comment }, close)} />)
       return
     }
-    if (act.confirm) {
-      RbAlert.create(act.confirm, {
-        type: act.action === 'reject' ? 'danger' : 'primary',
-        confirmText: act.label,
+    if (act.action === 'confirm') {
+      const isReview = act.waitKind === 2
+      RbAlert.create(isReview ? $L('认可执行该节点？') : $L('确认执行该节点？'), {
+        type: 'primary',
+        confirmText: isReview ? $L('认可执行') : $L('确认执行'),
         confirm: function () {
           this.hide()
           submit({})

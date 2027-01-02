@@ -42,7 +42,7 @@ public class HistoryChats implements Tool {
     public Object tool(String arguments) throws Exception {
         ID user = UserContextHolder.getUser();
         if (user == null || UserService.SYSTEM_USER.equals(user) || UserService.AIBOT_USER.equals(user)) {
-            throw new KnownToolException("仅支持登录用户查询本人的历史对话");
+            throw new KnownToolException("仅支持登录用户查询本人的历史会话");
         }
         final JSONObject args = JSON.parseObject(arguments);
         return doList(user, args);
@@ -110,7 +110,7 @@ public class HistoryChats implements Tool {
         result.put("limit", limit);
         result.put("items", items);
         if (items.isEmpty()) {
-            result.put("message", "未找到匹配的历史对话，可尝试调整关键词或时间范围");
+            result.put("message", "未找到匹配的历史会话，可尝试调整关键词或时间范围");
         }
         return result;
     }

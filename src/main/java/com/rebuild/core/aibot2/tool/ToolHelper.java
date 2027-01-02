@@ -18,6 +18,7 @@ import com.alibaba.fastjson.JSONObject;
 import com.rebuild.api.user.AuthTokenManager;
 import com.rebuild.core.Application;
 import com.rebuild.core.UserContextHolder;
+import com.rebuild.core.aibot2.AibotContextHolder;
 import com.rebuild.core.aibot2.JsonSchemaValidator;
 import com.rebuild.core.aibot2.vector.FileData;
 import com.rebuild.core.configuration.ConfigBean;
@@ -76,50 +77,60 @@ public class ToolHelper {
     private static final String URL_NOT_ALLOWED = "该地址不允许访问，仅支持公网 HTTP/HTTPS 地址";
 
     /**
-     * 归一化并校验外部 URL；请求须使用返回值，保证校验与请求地址一致
+     * 归一化并校验外部 URL；请求须使用返回值，保证校验与请求地址一致。
+     * 匿名会话（公开访问）拒绝内网地址，登录用户不受限
      *
      * @param url
      * @return
      */
     public static HttpUrl checkUrlSafe(String url) {
+        return checkUrlSafe(url, AibotContextHolder.isAnonymous());
+    }
+
+    private static HttpUrl checkUrlSafe(String url, boolean anonymous) {
         HttpUrl parsed = HttpUrl.parse(StringUtils.trimToEmpty(url));
         if (parsed == null || !("http".equals(parsed.scheme()) || "https".equals(parsed.scheme()))
                 || StringUtils.isBlank(parsed.host())
                 || StringUtils.isNotBlank(parsed.username()) || StringUtils.isNotBlank(parsed.password())) {
             throw new KnownToolException("地址格式不正确，需为不含用户名密码的 http/https 完整地址");
         }
-        try {
-            CommonsUtils.checkUrlSafe(parsed.toString());
-        } catch (Exception ex) {
-            throw new KnownToolException(URL_NOT_ALLOWED);
+        if (anonymous) {
+            try {
+                CommonsUtils.checkUrlSafe(parsed.toString());
+            } catch (Exception ex) {
+                throw new KnownToolException(URL_NOT_ALLOWED);
+            }
         }
         return parsed;
     }
 
     /**
-     * 构建外部 URL 请求客户端，对每个实际请求（含重定向）做地址安全校验
+     * 构建外部 URL 请求客户端，对每个实际请求（含重定向）做地址安全校验。匿名会话同时拒绝内网地址
      *
      * @param timeoutSeconds <=0 使用默认超时
      * @param followRedirects
      * @return
      */
     public static OkHttpClient newSafeHttpClient(int timeoutSeconds, boolean followRedirects) {
+        final boolean anonymous = AibotContextHolder.isAnonymous();
         OkHttpClient.Builder builder = OkHttpUtils.getHttpClient().newBuilder()
                 .hostnameVerifier(OkHostnameVerifier.INSTANCE)
                 .followRedirects(followRedirects)
-                .dns(hostname -> {
-                    List<InetAddress> addrs = Dns.SYSTEM.lookup(hostname);
-                    for (InetAddress addr : addrs) {
-                        if (CommonsUtils.isInternalAddress(addr)) {
-                            throw new KnownToolException(URL_NOT_ALLOWED);
-                        }
-                    }
-                    return addrs;
-                })
                 .addNetworkInterceptor(chain -> {
-                    checkUrlSafe(chain.request().url().toString());
+                    checkUrlSafe(chain.request().url().toString(), anonymous);
                     return chain.proceed(chain.request());
                 });
+        if (anonymous) {
+            builder.dns(hostname -> {
+                List<InetAddress> addrs = Dns.SYSTEM.lookup(hostname);
+                for (InetAddress addr : addrs) {
+                    if (CommonsUtils.isInternalAddress(addr)) {
+                        throw new KnownToolException(URL_NOT_ALLOWED);
+                    }
+                }
+                return addrs;
+            });
+        }
         if (timeoutSeconds > 0) {
             builder.connectTimeout(timeoutSeconds, TimeUnit.SECONDS)
                     .readTimeout(timeoutSeconds, TimeUnit.SECONDS)

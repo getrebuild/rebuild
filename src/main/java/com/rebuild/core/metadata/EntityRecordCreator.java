@@ -8,7 +8,6 @@ See LICENSE and COMMERCIAL in the project root for license information.
 package com.rebuild.core.metadata;
 
 import cn.devezhao.commons.CalendarUtils;
-import cn.devezhao.commons.CodecUtils;
 import cn.devezhao.persist4j.Entity;
 import cn.devezhao.persist4j.Field;
 import cn.devezhao.persist4j.Record;
@@ -49,32 +48,18 @@ import java.util.Set;
 @Slf4j
 public class EntityRecordCreator extends JsonRecordCreator {
 
-    // 安全URL（即附件/图片不允许外链）
-    private final boolean safetyUrl;
-
     /**
      * @param entity
      * @param source
      * @param editor
      */
     public EntityRecordCreator(Entity entity, JSONObject source, ID editor) {
-        this(entity, source, editor, true);
-    }
-
-    /**
-     * @param entity
-     * @param source
-     * @param editor
-     * @param safedUrl
-     */
-    public EntityRecordCreator(Entity entity, JSONObject source, ID editor, boolean safedUrl) {
         super(entity, source, editor);
-        this.safetyUrl = safedUrl;
     }
 
     @Override
     public boolean setFieldValue(Field field, String value, Record record) {
-        value = setValueByLiteralBefore(field, value, record, true);
+        value = setValueByLiteralBefore(field, value, record);
         return super.setFieldValue(field, value, record);
     }
 
@@ -103,16 +88,8 @@ public class EntityRecordCreator extends JsonRecordCreator {
 
     @Override
     protected void afterCreate(Record record) {
-        final int e = entity.getEntityCode();
-
         // 记录验证
-        if (MetadataHelper.isBusinessEntity(entity)) {
-            verify(record);
-        } else if (e == EntityHelper.Feeds || e == EntityHelper.FeedsComment
-                || e == EntityHelper.ProjectTask || e == EntityHelper.ProjectTaskComment
-                || e == EntityHelper.User || e == EntityHelper.Department || e == EntityHelper.Role || e == EntityHelper.Team) {
-            keepFieldValueSafe(record);
-        }
+        if (MetadataHelper.isBusinessEntity(entity)) verify(record);
 
         EntityHelper.bindCommonsFieldsValue(record, record.getPrimary() == null);
     }
@@ -197,8 +174,6 @@ public class EntityRecordCreator extends JsonRecordCreator {
             throw new DataSpecificationException(
                     Language.L("%s 格式不正确", StringUtils.join(notWells, " / ")));
         }
-
-        keepFieldValueSafe(record);
     }
 
     // 强制可新建的字段
@@ -215,37 +190,6 @@ public class EntityRecordCreator extends JsonRecordCreator {
         }
 
         return false;
-    }
-
-    // 是否需要去除外链
-    private void keepFieldValueSafe(Record record) {
-        for (String fieldName : record.getAvailableFields()) {
-            final Object value = record.getObjectValue(fieldName);
-            if (NullValue.isNull(value)) continue;
-
-            final EasyField field = EasyMetaFactory.valueOf(entity.getField(fieldName));
-
-            // 不能外链
-            // https://github.com/getrebuild/rebuild/issues/596
-            if (safetyUrl) {
-                if (field.getDisplayType() == DisplayType.IMAGE
-                        || field.getDisplayType() == DisplayType.FILE
-                        || field.getDisplayType() == DisplayType.AVATAR) {
-
-                    String s = value.toString().toLowerCase();
-                    boolean unsafe = CommonsUtils.isExternalUrl(s);
-                    if (!unsafe) {
-                        s = CodecUtils.urlDecode(s);
-                        unsafe = CommonsUtils.isExternalUrl(s);
-                    }
-
-                    if (unsafe) {
-                        log.warn("Remove not-safe field : {} < {}", field.getRawMeta(), value);
-                        record.removeValue(fieldName);
-                    }
-                }
-            }
-        }
     }
 
     @Override
@@ -267,10 +211,9 @@ public class EntityRecordCreator extends JsonRecordCreator {
      * @param field
      * @param value
      * @param record
-     * @param checkPattern
      * @return
      */
-    protected static String setValueByLiteralBefore(Field field, String value, Record record, boolean checkPattern) {
+    protected static String setValueByLiteralBefore(Field field, String value, Record record) {
         Type fieldType = field.getType();
 
         // v4.0, 4.2 处理 {CURRENT} 变量
@@ -311,12 +254,11 @@ public class EntityRecordCreator extends JsonRecordCreator {
      * @param field
      * @param value
      * @param record
-     * @param checkPattern
-     * @see #setValueByLiteralBefore(Field, String, Record, boolean)
+     * @see #setValueByLiteralBefore(Field, String, Record)
      * @see RecordVisitor#setValueByLiteral(Field, String, Record)
      */
-    public static void setValueByLiteral(Field field, String value, Record record, boolean checkPattern) {
-        value = value == null ? null : setValueByLiteralBefore(field, value, record, checkPattern);
+    public static void setValueByLiteral(Field field, String value, Record record) {
+        value = value == null ? null : setValueByLiteralBefore(field, value, record);
         RecordVisitor.setValueByLiteral(field, value, record);
     }
 }

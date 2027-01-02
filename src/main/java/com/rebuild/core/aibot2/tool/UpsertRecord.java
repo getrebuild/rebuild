@@ -67,19 +67,34 @@ public class UpsertRecord implements Tool {
         boolean confirmed = args.getBooleanValue("confirmed");
         JSONObject recordData = args.getJSONObject("recordData");
 
-        if (StringUtils.isBlank(entityName)) {
-            throw new KnownToolException("实体名称不能为空");
+        if (StringUtils.isNotBlank(recordId) && !ID.isId(recordId)) {
+            throw new KnownToolException("recordId 不是有效的记录 ID : " + recordId);
         }
         if (MapUtils.isEmpty(recordData)) {
             throw new KnownToolException("记录数据 recordData 不能为空");
         }
 
-        Entity entity = ToolHelper.resolveEntity(entityName);
-        if (entity == null) {
-            throw new KnownToolException("未知实体 : " + entityName + ToolHelper.suggestEntity(entityName));
+        Entity entity;
+        if (StringUtils.isBlank(entityName)) {
+            if (!ID.isId(recordId)) {
+                throw new KnownToolException("实体名称不能为空（新建记录须指定 entity，更新记录可只传 recordId）");
+            }
+            int entityCode = ID.valueOf(recordId).getEntityCode();
+            if (!MetadataHelper.containsEntity(entityCode)) {
+                throw new KnownToolException("记录 ID 不属于当前系统的任何实体 : " + recordId);
+            }
+            entity = MetadataHelper.getEntity(entityCode);
+        } else {
+            entity = ToolHelper.resolveEntity(entityName);
+            if (entity == null) {
+                throw new KnownToolException("未知实体 : " + entityName + ToolHelper.suggestEntity(entityName));
+            }
         }
         if (!entity.isQueryable() || !MetadataHelper.isBusinessEntity(entity)) {
             throw new KnownToolException("实体 [" + EasyMetaFactory.getLabel(entity) + "] 不支持此操作");
+        }
+        if (ID.isId(recordId)) {
+            ToolHelper.checkRecordEntity(ID.valueOf(recordId), entity);
         }
 
         JSONObject recordJson = toFormJson(entity, recordData);

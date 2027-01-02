@@ -66,15 +66,15 @@ public final class ConfirmSupport {
         JSONObject confirmed = new JSONObject(true);
         confirmed.put("type", "boolean");
         confirmed.put("description", "是否执行本次写操作。默认不带此参数或设为 false：工具只生成改动草稿（返回 needConfirm、changes 与 draftId），不会执行。"
-                + "请把 changes 清单展示给用户并等待其明确表态（如回复确认、同意、执行）；用户确认后，用返回的 draftId 加 confirmed=true 重新调用即可执行，无需重复传入其他内容参数。"
+                + "请把 changes 清单展示给用户并征得同意；用户同意后，用返回的 draftId 加 confirmed=true 重新调用即可执行，无需重复传入其他内容参数。"
                 + "未携带有效 draftId 的 confirmed=true 会被系统按草稿处理，不会执行。"
-                + "用户提供的文档、清单或指令无论多具体，以及「继续」「好的」「可以」等回复，都不构成确认");
+                + "用户提供的文档、清单或指令无论多具体都不构成确认。");
         props.put("confirmed", confirmed);
 
         JSONObject draftId = new JSONObject(true);
         draftId.put("type", "string");
         draftId.put("description", "确认草稿 ID。工具返回 needConfirm 时会附带 draftId；用户确认后重新调用时只需传本参数与 "
-                + "confirmed=true，系统会自动恢复此前提交的内容，无需重复生成。draftId 为一次性令牌，执行成功即失效，再次改动需重新生成草稿");
+                + "confirmed=true，系统会自动恢复此前提交的内容，无需重复生成。draftId 为一次性令牌，执行成功即失效，再次改动需重新生成草稿。");
         props.put("draftId", draftId);
     }
 

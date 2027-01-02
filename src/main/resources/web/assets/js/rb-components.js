@@ -1687,51 +1687,71 @@ class RbGritter extends React.Component {
   render() {
     return (
       <div id="gritter-notice-wrapper" className="gritter-main-wrapper">
-        {this.state.items}
+        {(this.state.items || []).map((item) => {
+          const type = item.type || 'success'
+          const loading = type === 'loading'
+          const icon = item.icon || (type === 'success' ? 'check' : type === 'danger' ? 'close-circle-o' : 'info-outline')
+          return (
+            <div key={item.itemid} id={item.itemid} className={`gritter-item-wrapper color ${type} animated faster fadeInRight`}>
+              <div className="gritter-item">
+                <div className="gritter-img-container">
+                  <span className="gritter-image">{loading && !item.icon ? <span className="spinner-border text-white" role="status" /> : <i className={`icon zmdi zmdi-${icon}`} />}</span>
+                </div>
+                <div className="gritter-content gritter-with-image">
+                  <a
+                    className="gritter-close"
+                    onClick={(e) => {
+                      $stopEvent(e, true)
+                      this._removeItem(item.itemid)
+                      typeof item.option.onCancel === 'function' && item.option.onCancel()
+                    }}
+                    title={$L('关闭')}
+                  />
+                  {item.option.title && <span className="gritter-title">{item.option.title}</span>}
+                  <p>{item.message}</p>
+                </div>
+              </div>
+            </div>
+          )
+        })}
       </div>
     )
   }
 
   _addItem(message, option) {
-    const itemid = `gritter-item-${option.id || $random()}`
+    const rawId = option.id || $random()
+    const itemid = `gritter-item-${rawId}`
     const type = option.type || 'success'
-    const icon = option.icon || (type === 'success' ? 'check' : type === 'danger' ? 'close-circle-o' : 'info-outline')
+    const loading = type === 'loading'
 
-    const item = (
-      <div key={itemid} id={itemid} className={`gritter-item-wrapper color ${type} animated faster fadeInRight`}>
-        <div className="gritter-item">
-          <div className="gritter-img-container">
-            <span className="gritter-image">
-              <i className={`icon zmdi zmdi-${icon}`} />
-            </span>
-          </div>
-          <div className="gritter-content gritter-with-image">
-            <a
-              className="gritter-close"
-              onClick={(e) => {
-                $stopEvent(e, true)
-                this._removeItem(itemid)
-                typeof option.onCancel === 'function' && option.onCancel()
-              }}
-              title={$L('关闭')}
-            />
-            {option.title && <span className="gritter-title">{option.title}</span>}
-            <p>{message}</p>
-          </div>
-        </div>
-      </div>
+    const item = { itemid: itemid, message: message, type: type, icon: option.icon, option: option }
+    this.setState(
+      (state) => ({ items: [...(state.items || []), item] }),
+      () => {
+        const timeout = option.timeout === undefined ? (loading ? 0 : 6000) : option.timeout
+        if (timeout > 0) setTimeout(() => this._removeItem(itemid), timeout)
+      },
     )
+    return rawId
+  }
 
-    const itemsNew = this.state.items || []
-    itemsNew.push(item)
-    this.setState({ items: itemsNew }, () => {
-      setTimeout(() => this._removeItem(itemid), option.timeout || 6000)
-    })
+  _updateItem(rawId, message, icon) {
+    const itemid = 'gritter-item-' + rawId
+    if (!(this.state.items || []).some((item) => item.itemid === itemid)) return
+    this.setState((state) => ({
+      items: (state.items || []).map((item) => {
+        if (item.itemid !== itemid) return item
+        const next = { ...item }
+        if (message !== undefined) next.message = message
+        if (icon !== undefined) next.icon = icon
+        return next
+      }),
+    }))
   }
 
   _removeItem(itemid) {
-    const itemsNew = this.state.items.filter((item) => itemid !== item.key)
-    this.setState({ items: itemsNew })
+    if (!(this.state.items || []).some((item) => item.itemid === itemid)) return
+    this.setState((state) => ({ items: (state.items || []).filter((item) => item.itemid !== itemid) }))
   }
 
   // -- Usage
@@ -1741,17 +1761,33 @@ class RbGritter extends React.Component {
    */
   static create(message, option = {}) {
     if (window.top !== window.self && parent.RbGritter) {
-      parent.RbGritter.create(message, option)
+      return parent.RbGritter.create(message, option)
+    }
+
+    option = { ...option, id: option.id || $random() }
+    if (this._RbGritter) {
+      this._RbGritter._addItem(message, option)
     } else {
-      if (this._RbGritter) {
-        this._RbGritter._addItem(message, option)
-      } else {
-        const that = this
-        renderRbcomp(<RbGritter />, function () {
-          that._RbGritter = this
-          that._RbGritter._addItem(message, option)
-        })
-      }
+      const that = this
+      renderRbcomp(<RbGritter />, function () {
+        that._RbGritter = this
+        that._RbGritter._addItem(message, option)
+      })
+    }
+    return option.id
+  }
+
+  /**
+   * @param {string} id
+   * @param {string} message
+   * @param {string} icon
+   */
+  static update(id, message, icon) {
+    if (!id) return
+    if (window.top !== window.self && parent.RbGritter) {
+      parent.RbGritter.update(id, message, icon)
+    } else if (this._RbGritter) {
+      this._RbGritter._updateItem(id, message, icon)
     }
   }
 
@@ -1759,9 +1795,11 @@ class RbGritter extends React.Component {
    * @param {*} id
    */
   static remove(id) {
-    if (this._RbGritter) {
-      if (id) id = 'gritter-item-' + id
-      this._RbGritter._removeItem(id)
+    if (!id) return
+    if (window.top !== window.self && parent.RbGritter) {
+      parent.RbGritter.remove(id)
+    } else if (this._RbGritter) {
+      this._RbGritter._removeItem('gritter-item-' + id)
     }
   }
 }
@@ -2144,6 +2182,7 @@ class PromptEditor extends React.Component {
 
   componentWillUnmount() {
     this._unmounted = true
+    $(document).off('keydown.rbPromptEditorFullscreen')
     if (this._fullscreen) $('html').removeClass('mde-fullscreen')
     Object.keys(this._$menus).forEach((key) => {
       if (this._psMenus[key] && this._$menus[key]) {
@@ -2210,6 +2249,16 @@ class PromptEditor extends React.Component {
     this._fullscreen = isFull
     $('html').toggleClass('mde-fullscreen', isFull)
     $(this._$element).toggleClass('code-editor-fullscreen', isFull)
+    $(document).off('keydown.rbPromptEditorFullscreen')
+    if (isFull) {
+      $(document).on('keydown.rbPromptEditorFullscreen', (e) => {
+        if (e.key !== 'Escape' || !this._fullscreen) return
+        const $el = $(this._$element)
+        if ($el.find('.dropdown-menu.show, .CodeMirror-dialog').length > 0) return
+        e.preventDefault()
+        this._toggleFullscreen()
+      })
+    }
     if (this._$fullscreenBtn) {
       $(this._$fullscreenBtn)
         .attr('title', isFull ? $L('退出全屏') : $L('全屏'))

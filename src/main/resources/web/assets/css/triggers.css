@@ -23,7 +23,8 @@ See LICENSE and COMMERCIAL in the project root for license information.
 
 .timeline.timeline-spare form.simple input.form-control-sm,
 .timeline.timeline-spare form.simple select.form-control-sm,
-.timeline.timeline-spare form.simple .select2 {
+.timeline.timeline-spare form.simple .select2,
+.timeline.timeline-spare form.simple .rb-prompt-editor {
   max-width: 485px;
 }
 

@@ -46,22 +46,22 @@ public class EntityHelper {
     /**
      * @param data
      * @return
-     * @see #parse(JSONObject, ID, boolean, boolean)
+     * @see #parse(JSONObject, ID, boolean)
      */
     public static Record parse(JSONObject data) {
         ID user = (ID) ObjectUtils.defaultIfNull(UserContextHolder.getUser(true), UserService.SYSTEM_USER);
         log.info("Using '{}' for parsing", user);
-        return parse(data, user, true, false);
+        return parse(data, user, false);
     }
 
     /**
      * @param data
      * @param user
      * @return
-     * @see #parse(JSONObject, ID, boolean, boolean)
+     * @see #parse(JSONObject, ID, boolean)
      */
     public static Record parse(JSONObject data, ID user) {
-        return parse(data, user, true, false);
+        return parse(data, user, false);
     }
 
     /**
@@ -69,12 +69,11 @@ public class EntityHelper {
      *
      * @param data
      * @param user
-     * @param safetyUrl 附件/图片字段值是否不允许外链（默认是）
      * @param forceFillin 是否强制表单回填（默认否）
      * @return
      * @see EntityRecordCreator
      */
-    public static Record parse(JSONObject data, ID user, boolean safetyUrl, boolean forceFillin) {
+    public static Record parse(JSONObject data, ID user, boolean forceFillin) {
         JSONObject metadata = data.getJSONObject(EntityRecordCreator.META_FIELD);
         if (metadata == null) {
             throw new FieldValueException(
@@ -106,7 +105,7 @@ public class EntityHelper {
         }
 
         Record record = new EntityRecordCreator(
-                MetadataHelper.getEntity(entityName), data, user, safetyUrl)
+                MetadataHelper.getEntity(entityName), data, user)
                 .create(false);
         if (_id40 != null) record.addExtra(KEEP_ID, _id40);
 

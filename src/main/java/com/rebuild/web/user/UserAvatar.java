@@ -22,6 +22,7 @@ import com.rebuild.utils.AppUtils;
 import com.rebuild.utils.CommonsUtils;
 import com.rebuild.web.BaseController;
 import com.rebuild.web.commons.FileDownloader;
+import com.rebuild.web.commons.UrlSafe;
 import lombok.extern.slf4j.Slf4j;
 import net.coobird.thumbnailator.Thumbnails;
 import org.springframework.stereotype.Controller;
@@ -101,7 +102,13 @@ public class UserAvatar extends BaseController {
 
         // 外部地址
         if (CommonsUtils.isExternalUrl(avatarUrl)) {
-            response.sendRedirect(avatarUrl);
+            if (UrlSafe.isTrusted(avatarUrl)) {
+                response.sendRedirect(avatarUrl);
+                return;
+            }
+
+            response.setContentType("image/png");
+            FileDownloader.writeStream(CommonsUtils.getStreamOfRes("web/assets/img/avatar.png"), response);
             return;
         }
 

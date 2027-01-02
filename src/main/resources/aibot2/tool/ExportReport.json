@@ -10,7 +10,7 @@
       "properties": {
         "entity": {
           "type": "string",
-          "description": "实体名称（ListEntities 返回的 name，用于查询可用报表模板）"
+          "description": "实体名称（ListEntities 返回的 name，用于查询可用报表模板）。可选，不传时按记录 ID (record) 前3位实体编码或报表模板 (reportId) 自动识别所属实体"
         },
         "reportId": {
           "type": "string",
@@ -63,7 +63,6 @@
           }
         }
       },
-      "required": ["entity"],
       "additionalProperties": false
     }
   }

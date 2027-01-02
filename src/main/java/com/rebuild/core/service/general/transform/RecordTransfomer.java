@@ -363,7 +363,7 @@ public class RecordTransfomer extends SetUser {
                     }
 
                     EntityRecordCreator.setValueByLiteral(
-                            targetFieldEasy.getRawMeta(), sourceValue.toString(), targetRecord, false);
+                            targetFieldEasy.getRawMeta(), sourceValue.toString(), targetRecord);
 
                 } else if ("VFORMULA".equals(sourceType)) {
                     // v4.3

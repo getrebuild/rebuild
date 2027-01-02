@@ -56,15 +56,19 @@ const ChatRows = ({ rows }) => {
   return rows.map((row) => (
     <tr key={row.id}>
       <td>
-        <a className="d-inline-block text-truncate align-bottom" style={{ maxWidth: 280 }} href={`${rb.baseUrl}/aibot/chat#chatid=${row.id}`} target="_blank" rel="noreferrer" title={row.subject}>
-          {row.subject || $L('（无主题）')}
-        </a>
-        {row.summary && (
-          <div className="aibot-chat-summary" title={row.summary}>
-            <i className="mdi mdi-shimmer ai-color aibot-chat-summary-icon" />
-            <span>{row.summary}</span>
+        <div className="aibot-chat-subject">
+          <div className="aibot-chat-title">
+            <a className="aibot-chat-link" href={`${rb.baseUrl}/aibot/chat#chatid=${row.id}`} target="_blank" rel="noreferrer" title={row.subject}>
+              {row.subject || $L('（无主题）')}
+            </a>
           </div>
-        )}
+          {row.summary && (
+            <div className="aibot-chat-summary" title={row.summary}>
+              <i className="mdi mdi-shimmer ai-color aibot-chat-summary-icon" />
+              <span>{row.summary}</span>
+            </div>
+          )}
+        </div>
       </td>
       <td className="text-muted">{row.userName || '-'}</td>
       <td>{ovFormatToken(row.token)}</td>
@@ -80,16 +84,16 @@ const ovRenderChatChart = (chatBars) => {
     const old = echarts.getInstanceByDom(el)
     if (old) old.dispose()
 
-    const chart = echarts.init(el)
+    const chart = echarts.init(el, 'light', {
+      renderer: navigator.userAgent.match(/(iPhone|iPod|Android|ios|SymbianOS)/i) ? 'svg' : 'canvas',
+    })
+    const base = $clone(ECHART_BASE)
     chart.setOption({
-      animationDuration: 500,
+      ...base,
       grid: { left: 0, right: 0, top: 6, bottom: 24 },
       tooltip: {
+        ...base.tooltip,
         trigger: 'axis',
-        confine: true,
-        backgroundColor: 'rgba(7, 16, 31, 0.92)',
-        borderWidth: 0,
-        textStyle: { color: '#fff', fontSize: 12 },
         formatter: (params) => {
           const item = chatBars[params[0].dataIndex]
           return `${item[0].slice(5)} ${$L('%s 个会话', item[1])}`
@@ -100,7 +104,7 @@ const ovRenderChatChart = (chatBars) => {
         data: chatBars.map((item) => item[0].slice(5)),
         axisLine: { show: false },
         axisTick: { show: false },
-        axisLabel: { color: '#8f959e', fontSize: 10.5, interval: 0 },
+        axisLabel: { color: '#555', fontSize: 12, interval: 0 },
       },
       yAxis: { type: 'value', show: false },
       series: [
@@ -110,10 +114,6 @@ const ovRenderChatChart = (chatBars) => {
           barWidth: 24,
           itemStyle: {
             borderRadius: [5, 5, 2, 2],
-            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-              { offset: 0, color: '#69b1ff' },
-              { offset: 1, color: '#2f6bff' },
-            ]),
           },
         },
       ],

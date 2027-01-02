@@ -198,7 +198,7 @@ public class DataImporter extends HeavyTask<Integer> {
         // Verify new record
         // Throws DataSpecificationException
         if (checkout.getPrimary() == null) {
-            new EntityRecordCreator(rule.getToEntity(), JSONUtils.EMPTY_OBJECT, null, false)
+            new EntityRecordCreator(rule.getToEntity(), JSONUtils.EMPTY_OBJECT, null)
                     .verify(checkout);
         }
 

@@ -157,8 +157,11 @@ class ToolList extends React.Component {
           </td>
           <td>
             <div className="custom-tool-attrs">
+              {item.needConfirm && <span className="badge badge-light text-uppercase">{$L('需批准')}</span>}
               {item.adminOnly && <span className="badge badge-light text-uppercase">{$L('管理员')}</span>}
+              {!item.adminOnly && !item.anonymous && <span className="badge badge-light text-uppercase">{$L('不可匿名')}</span>}
               {commercialTool && <span className="badge badge-info text-uppercase">{$L('商业工具')}</span>}
+              {!item.needConfirm && !item.adminOnly && item.anonymous && !commercialTool && <NoValue />}
             </div>
           </td>
           <td className="actions kit-actions">
@@ -309,7 +312,7 @@ class DlgToolAttrs extends RbModalHandler {
     return (
       <div className="form-group row" key={name}>
         <div className="col-sm-7 offset-sm-3">
-          <label className="custom-control custom-checkbox custom-control-inline mb-0">
+          <label className="custom-control custom-control-sm custom-checkbox custom-control-inline mb-0">
             <input
               type="checkbox"
               className="custom-control-input"
@@ -381,7 +384,15 @@ class DlgCustomToolEdit extends RbModalHandler {
     super(props)
     const item = props.item || {}
     const conf = item.config || {}
-    this.state = { types: [], toolType: item.toolType || '', suffix: conf.suffix || '', template: '' }
+    const isEdit = !!item.configId
+    this.state = {
+      types: [],
+      toolType: item.toolType || '',
+      suffix: conf.suffix || '',
+      template: '',
+      noAnonymous: isEdit ? conf.anonymous !== true : true,
+      needConfirm: isEdit ? item.needConfirm === true : true,
+    }
     this._$fields = {}
   }
 
@@ -433,6 +444,32 @@ class DlgCustomToolEdit extends RbModalHandler {
               <p className="form-text">{$L('请描述这个工具能做什么')}</p>
             </div>
           </div>
+          <div className="form-group row">
+            <label className="col-sm-3 col-form-label text-sm-right" />
+            <div className="col-sm-7">
+              <label className="custom-control custom-control-sm custom-checkbox custom-control-inline mt-0">
+                <input
+                  type="checkbox"
+                  className="custom-control-input"
+                  id="custom-tool-attr-noAnonymous"
+                  checked={this.state.noAnonymous === true}
+                  onChange={(e) => this.setState({ noAnonymous: e.target.checked })}
+                />
+                <span className="custom-control-label">{$L('不可匿名')}</span>
+              </label>
+              <label className="custom-control custom-control-sm custom-checkbox custom-control-inline mt-0">
+                <input
+                  type="checkbox"
+                  className="custom-control-input"
+                  id="custom-tool-attr-needConfirm"
+                  checked={this.state.needConfirm === true}
+                  onChange={(e) => this.setState({ needConfirm: e.target.checked })}
+                />
+                <span className="custom-control-label">{$L('需批准')}</span>
+              </label>
+            </div>
+          </div>
+
           {typeDef && typeDef.templates && typeDef.templates.length > 0 && (
             <div className="form-group row">
               <label className="col-sm-3 col-form-label text-sm-right">{$L('模板')}</label>
@@ -620,6 +657,8 @@ class DlgCustomToolEdit extends RbModalHandler {
       if (!value) continue
       config[f.name] = value
     }
+    config.anonymous = this.state.noAnonymous !== true
+    config.needConfirm = this.state.needConfirm === true
     return config
   }
 

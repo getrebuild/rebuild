@@ -127,7 +127,7 @@ public final class ModelErrors {
             if (containsAny(detail, "context_length_exceeded", "context length", "context window",
                     "maximum context", "too many tokens", "token limit", "input length", "reduce the length",
                     "上下文长度", "上下文超", "输入过长")) {
-                return Language.L("对话内容超出模型上下文长度，请简化问题或新开会话后重试");
+                return Language.L("会话内容超出模型上下文长度，请简化问题或新开会话后重试");
             }
             return Language.L("请求未被 AI 服务接受，请调整问题后重试");
         }

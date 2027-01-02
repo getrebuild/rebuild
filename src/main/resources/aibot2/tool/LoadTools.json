@@ -10,7 +10,7 @@
       "properties": {
         "tools": {
           "type": "array",
-          "description": "要加载的工具名称列表，名称取自 <capabilities> 中标注「按需加载」的项，如 [\"GetConfigSchema\",\"BuildTrigger\"]。已加载过的工具无需重复传入",
+          "description": "要加载的工具名称列表，名称取自 <capabilities> 中标注「按需加载」的项，如 [\"GetConfigSchema\",\"BuildTrigger\"]",
           "items": {
             "type": "string"
           }

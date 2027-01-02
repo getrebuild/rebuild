@@ -386,6 +386,10 @@ html.theme-dark2 .table-bordered td {
   border-color: var(--rb-dark-border);
 }
 
+html.theme-dark2 .table.table-nohead > tbody:last-child {
+  border-bottom-color: var(--rb-dark-border);
+}
+
 html.theme-dark2 .table-striped tbody tr:nth-of-type(odd) {
   background-color: rgba(255, 255, 255, 0.04);
 }

@@ -854,8 +854,8 @@ class DlgNForm extends RbModalHandler {
                 </label>
               </div>
             </div>
-            <div className="form-group row bosskey-show">
-              <label className="col-sm-3 col-form-label text-sm-right">{$L('显示样式')} (LAB)</label>
+            <div className="form-group row">
+              <label className="col-sm-3 col-form-label text-sm-right">{$L('显示样式')}</label>
               <div className="col-sm-7">
                 <select className="form-control form-control-sm" ref={(c) => (this._$verticalLayout = c)} defaultValue={this.state.verticalLayout}>
                   <option value="0">{$L('默认')}</option>

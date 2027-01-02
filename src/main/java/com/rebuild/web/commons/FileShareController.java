@@ -48,7 +48,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.ModelAndView;
+import org.springframework.web.util.WebUtils;
 
+import javax.servlet.http.Cookie;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
@@ -101,6 +103,12 @@ public class FileShareController extends BaseController {
         if (!RebuildConfiguration.getBool(ConfigurationItem.FileSharable)) {
             response.sendError(403, Language.L("系统不允许分享"));
             return null;
+        }
+
+        // 先返回极简初始页
+        Cookie viewCookie = WebUtils.getCookie(request, "rb_share_loading");
+        if (viewCookie == null && !"1".equals(getParameter(request, "v"))) {
+            return createModelAndView("/common/loading-index");
         }
 
         String fileUrl = ShortUrls.retrieveUrl(shareKey);

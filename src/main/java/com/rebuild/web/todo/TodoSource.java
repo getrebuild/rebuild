@@ -116,6 +116,17 @@ public interface TodoSource {
     }
 
     /**
+     * 查看条目详情轨迹（只读）。不支持则返回 null；无权限或不存在时抛出 {@link com.rebuild.core.RebuildException}
+     *
+     * @param user
+     * @param itemId
+     * @return
+     */
+    default JSONObject trace(ID user, String itemId) {
+        return null;
+    }
+
+    /**
      * 执行条目上的动作。校验归属与并发冲突，失败抛出 {@link com.rebuild.core.RebuildException}
      *
      * @param user

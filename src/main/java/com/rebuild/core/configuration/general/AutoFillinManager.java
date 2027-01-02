@@ -511,7 +511,7 @@ public class AutoFillinManager implements ConfigManager {
 
         Record temp4Value = new StandardRecord(target.getOwnEntity());
         try {
-            EntityRecordCreator.setValueByLiteral(target, value.toString(), temp4Value, false);
+            EntityRecordCreator.setValueByLiteral(target, value.toString(), temp4Value);
             return temp4Value.getObjectValue(target.getName());
         } catch (Exception ex) {
             log.error("Cannot convert value of record : {} = {}", target.getName(), value);

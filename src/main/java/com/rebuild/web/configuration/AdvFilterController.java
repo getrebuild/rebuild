@@ -21,6 +21,7 @@ import com.rebuild.core.configuration.general.AdvFilterService;
 import com.rebuild.core.metadata.EntityHelper;
 import com.rebuild.core.privileges.UserHelper;
 import com.rebuild.core.service.query.AdvFilterParser;
+import com.rebuild.core.service.query.AdvFilterText;
 import com.rebuild.core.support.i18n.Language;
 import com.rebuild.utils.JSONUtils;
 import com.rebuild.web.BaseController;
@@ -121,6 +122,21 @@ public class AdvFilterController extends BaseController implements ShareTo {
 
         String valid = AdvFilterParser.validEquation(equation);
         return valid == null ? RespBody.error() : RespBody.ok();
+    }
+
+    @PostMapping("advfilter/text")
+    public RespBody text(@PathVariable String entity, HttpServletRequest request) {
+        getRequestUser(request);
+
+        Object body = getRequestBody(request, true);
+        JSONObject data = body instanceof JSONObject ? (JSONObject) body : null;
+        if (data == null) return RespBody.errorl("参数无效");
+        JSONObject filter = data.getJSONObject("filter");
+        if (filter != null) data = filter;
+
+        if (data.getString("entity") == null) data.put("entity", entity);
+
+        return RespBody.ok(AdvFilterText.toTexts(data));
     }
 
     @Deprecated
