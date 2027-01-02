@@ -23,6 +23,7 @@ import org.springframework.web.servlet.ModelAndView;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URL;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -75,7 +76,7 @@ public class UrlSafe extends BaseController {
         if (RebuildConfiguration.getBool(ConfigurationItem.TrustedAllUrl)) return true;
 
         url = url.split("\\?")[0];
-        if (url.contains(RebuildConfiguration.getHomeUrl())) return true;
+        if (url.startsWith(RebuildConfiguration.getHomeUrl())) return true;
 
         // 首次加载
         if (TRUSTED_URLS == null) {
@@ -84,8 +85,19 @@ public class UrlSafe extends BaseController {
             TRUSTED_URLS.add("getrebuild.com");
         }
 
+        String host;
+        try {
+            host = new URL(url).getHost();
+        } catch (Exception e) {
+            return false;
+        }
+        if (host == null) return false;
+        host = host.toLowerCase();
+
         for (Object t : TRUSTED_URLS) {
-            if (url.contains((String) t)) return true;
+            String domain = ((String) t).toLowerCase();
+            if (domain.startsWith(".")) domain = domain.substring(1);
+            if (host.equals(domain) || host.endsWith("." + domain)) return true;
         }
         return false;
     }
