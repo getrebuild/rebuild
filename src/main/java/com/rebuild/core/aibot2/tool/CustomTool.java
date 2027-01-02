@@ -86,6 +86,27 @@ public abstract class CustomTool extends RbvTool {
     }
 
     /**
+     * @param key
+     * @return 本实例配置的布尔属性，未配置返回 null
+     */
+    public Boolean attr(String key) {
+        JSONObject conf = getConfig();
+        if (conf == null) return null;
+        Object value = conf.get(key);
+        return value instanceof Boolean ? (Boolean) value : null;
+    }
+
+    /**
+     * @param key
+     * @param def
+     * @return 本实例配置的布尔属性，未配置时返回默认值
+     */
+    public boolean attrBoolean(String key, boolean def) {
+        Boolean value = attr(key);
+        return value != null ? value : def;
+    }
+
+    /**
      * @return 类型标识，默认取实现类名
      */
     public String type() {
@@ -120,6 +141,11 @@ public abstract class CustomTool extends RbvTool {
      * @return
      */
     public String validate(JSONObject config) {
+        for (String key : new String[]{"anonymous", "needConfirm"}) {
+            Object value = config.get(key);
+            if (value != null && !(value instanceof Boolean)) return "工具属性取值无效";
+        }
+
         JSONArray fields = configFields();
         if (fields == null) return null;
 

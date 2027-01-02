@@ -271,6 +271,7 @@ public class ToolDefs {
     }
 
     private static boolean isAnonymous(JSONObject attrs, String toolName, Tool tool) {
+        if (tool instanceof CustomTool) return ((CustomTool) tool).attrBoolean("anonymous", false);
         // 仅工具本身可匿名时才可被管理员关闭，管理员/个人工具等不可匿名
         if (tool == null || !tool.isAnonymous()) return false;
         Boolean attr = toolAttr(attrs, toolName, "anonymous");
@@ -283,8 +284,13 @@ public class ToolDefs {
     }
 
     private static boolean isNeedConfirm(JSONObject attrs, String toolName, Tool tool) {
+        if (tool == null) return false;
+        if (tool instanceof CustomTool) {
+            Boolean attr = ((CustomTool) tool).attr("needConfirm");
+            return attr != null ? attr : tool.isNeedConfirm();
+        }
         // 仅工具本身支持二次确认时才可被管理员关闭
-        if (tool == null || !tool.isNeedConfirm()) return false;
+        if (!tool.isNeedConfirm()) return false;
         Boolean attr = toolAttr(attrs, toolName, "needConfirm");
         return attr != null ? attr : true;
     }
@@ -393,7 +399,7 @@ public class ToolDefs {
             JSONObject funcJson = toolJson.getJSONObject("function");
 
             boolean adminOnly = tool instanceof AdminGuard;
-            boolean anonymousCapable = !adminOnly && tool.isAnonymous();
+            boolean anonymousCapable = tool instanceof CustomTool || (!adminOnly && tool.isAnonymous());
             boolean anonymous = isAnonymous(attrs, toolName, tool);
 
             JSONObject d = new JSONObject(true);
