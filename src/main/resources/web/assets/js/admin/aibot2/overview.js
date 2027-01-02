@@ -56,15 +56,19 @@ const ChatRows = ({ rows }) => {
   return rows.map((row) => (
     <tr key={row.id}>
       <td>
-        <a className="d-inline-block text-truncate align-bottom" style={{ maxWidth: 280 }} href={`${rb.baseUrl}/aibot/chat#chatid=${row.id}`} target="_blank" rel="noreferrer" title={row.subject}>
-          {row.subject || $L('（无主题）')}
-        </a>
-        {row.summary && (
-          <div className="aibot-chat-summary" title={row.summary}>
-            <i className="mdi mdi-shimmer ai-color aibot-chat-summary-icon" />
-            <span>{row.summary}</span>
+        <div className="aibot-chat-subject">
+          <div className="aibot-chat-title">
+            <a className="aibot-chat-link" href={`${rb.baseUrl}/aibot/chat#chatid=${row.id}`} target="_blank" rel="noreferrer" title={row.subject}>
+              {row.subject || $L('（无主题）')}
+            </a>
           </div>
-        )}
+          {row.summary && (
+            <div className="aibot-chat-summary" title={row.summary}>
+              <i className="mdi mdi-shimmer ai-color aibot-chat-summary-icon" />
+              <span>{row.summary}</span>
+            </div>
+          )}
+        </div>
       </td>
       <td className="text-muted">{row.userName || '-'}</td>
       <td>{ovFormatToken(row.token)}</td>

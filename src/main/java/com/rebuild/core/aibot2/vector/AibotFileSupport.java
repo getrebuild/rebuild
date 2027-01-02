@@ -401,7 +401,7 @@ class AibotFileSupport {
     }
 
     /**
-     * 下载远程图片到指定文件。每个请求（含重定向）都做内网地址校验。
+     * 下载远程图片到指定文件。每个请求（含重定向）都做地址安全校验。
      *
      * @param url
      * @param target

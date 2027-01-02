@@ -113,17 +113,19 @@
                   <a class="fs-13" th:href="@{/admin/aibot2/chats}">[[${bundle.L('查看全部')}]]</a>
                 </div>
                 <div class="card-body card-body-loading">
-                  <table class="table table-hover mb-0">
-                    <thead>
-                      <tr>
-                        <th>[[${bundle.L('主题')}]]</th>
-                        <th width="140">[[${bundle.L('用户')}]]</th>
-                        <th width="110">[[${bundle.L('词元')}]]</th>
-                        <th width="170">[[${bundle.L('最后更新')}]]</th>
-                      </tr>
-                    </thead>
-                    <tbody id="chatsList"></tbody>
-                  </table>
+                  <div class="table-responsive">
+                    <table class="table table-hover aibot-chat-table mb-0">
+                      <thead>
+                        <tr>
+                          <th>[[${bundle.L('主题')}]]</th>
+                          <th width="140">[[${bundle.L('用户')}]]</th>
+                          <th width="110">[[${bundle.L('词元')}]]</th>
+                          <th width="170">[[${bundle.L('最后更新')}]]</th>
+                        </tr>
+                      </thead>
+                      <tbody id="chatsList"></tbody>
+                    </table>
+                  </div>
                   <div class="spinner"></div>
                   <div class="list-nodata hide">
                     <span class="mdi mdi-message-text-outline"></span>
@@ -143,7 +145,7 @@
                   <span class="text-muted fs-13">[[${bundle.L('近 90 天')}]]</span>
                 </div>
                 <div class="card-body card-body-loading">
-                  <table class="table table-hover table-nohead mb-0">
+                  <table class="table table-hover table-nohead aibot-usage-table mb-0">
                     <tbody id="usageList"></tbody>
                   </table>
                   <div class="spinner"></div>

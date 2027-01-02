@@ -427,6 +427,10 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   padding: 20px;
 }
 
+.aibot-overview .aibot-usage-table {
+  table-layout: fixed;
+}
+
 .aibot-overview .bars-wrap {
   margin-top: 16px;
   padding-top: 14px;
@@ -476,29 +480,29 @@ html.theme-dark2 .agent-editor .sub-agent-item {
 
 /* 会话列表 */
 
-.aibot-chats .aibot-chat-table {
+.aibot-chat-table {
   min-width: 720px;
   table-layout: fixed;
 }
 
-.aibot-chats .aibot-chat-table th,
-.aibot-chats .aibot-chat-table td {
+.aibot-chat-table th,
+.aibot-chat-table td {
   padding: 12px 16px;
   vertical-align: middle;
 }
 
-.aibot-chats .aibot-chat-subject {
+.aibot-chat-subject {
   min-width: 0;
 }
 
-.aibot-chats .aibot-chat-title {
+.aibot-chat-title {
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
 }
 
-.aibot-chats .aibot-chat-link {
+.aibot-chat-link {
   display: block;
   width: 100%;
   overflow: hidden;
@@ -507,13 +511,13 @@ html.theme-dark2 .agent-editor .sub-agent-item {
   white-space: nowrap;
 }
 
-.aibot-chats .aibot-chat-title .aibot-chat-link {
+.aibot-chat-title .aibot-chat-link {
   flex: 1;
   width: auto;
   min-width: 0;
 }
 
-.aibot-chats .aibot-chat-link:hover {
+.aibot-chat-link:hover {
   text-decoration: none;
 }
 

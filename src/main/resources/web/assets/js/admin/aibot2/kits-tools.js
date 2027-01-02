@@ -309,7 +309,7 @@ class DlgToolAttrs extends RbModalHandler {
     return (
       <div className="form-group row" key={name}>
         <div className="col-sm-7 offset-sm-3">
-          <label className="custom-control custom-checkbox custom-control-inline mb-0">
+          <label className="custom-control custom-control-sm custom-checkbox custom-control-inline mb-0">
             <input
               type="checkbox"
               className="custom-control-input"
